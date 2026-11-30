@@ -1,12 +1,18 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Search, ShoppingBag, Store, X } from 'lucide-react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthPage, AccountArea } from './account';
 import { Directory, Catalog, BusinessDetail } from './discovery';
 import { useSession } from './session';
 import { PublicOpportunities } from './trade';
-import { money } from './api';
+import { api, money } from './api';
 
+const ExpansionPublic = lazy(() => import('./expansion').then(m => ({default:m.ExpansionPublic})));
+const ExpansionDetail = lazy(() => import('./expansion').then(m => ({default:m.ExpansionDetail})));
+const CapitalArea = lazy(() => import('./expansion').then(m => ({default:m.CapitalArea})));
+const DiscussionPage = lazy(() => import('./expansion').then(m => ({default:m.DiscussionPage})));
+const AdminArea = lazy(() => import('./platform').then(m => ({default:m.AdminArea})));
 const MapPage = lazy(() => import('./map'));
 export function Notice({children, error = false}: {children: ReactNode; error?: boolean}) {
   return <p className={error ? 'notice error' : 'notice'} role={error ? 'alert' : 'status'}>{children}</p>;
@@ -70,6 +76,13 @@ function ReceiptDemo() {
   </div>;
 }
 
+type LandingOpportunity = { id:string;title:string;region:string;quantity:number;unit:string;seeking:string };
+function LandingOpportunities(){
+  const list=useQuery({queryKey:['discovery','landing-opportunities'],queryFn:({signal})=>api<LandingOpportunity[]>('/opportunities',{signal}).then(r=>r.data.slice(0,3))});
+  if(!list.data?.length)return <div className="actions"><Link className="button outline" to="/kemitraan/peluang">Buka peluang kemitraan <ArrowRight size={17}/></Link></div>;
+  return <div className="opportunity-preview">{list.data.map(item=><Link key={item.id} to={'/kemitraan/peluang?'+new URLSearchParams({q:item.title})}><span>{item.seeking==='producer'?'Mencari produk':'Mencari toko'}</span><h3>{item.title}</h3><p>{item.region} · {item.quantity} {item.unit}</p></Link>)}</div>;
+}
+
 function Landing() {
   const navigate=useNavigate();
   function search(e: FormEvent<HTMLFormElement>) {
@@ -96,6 +109,7 @@ function Landing() {
         <Link className="path-card" to="/umkm?position=retailer"><PackageOpen/><div><h3>Punya produk?</h3><p>Cari toko yang menerima titipan di wilayah tujuanmu.</p></div><ArrowRight className="path-arrow"/></Link>
         <Link className="path-card" to="/umkm?position=producer"><Store/><div><h3>Punya toko?</h3><p>Temukan produsen lokal dengan produk yang sesuai untuk tokomu.</p></div><ArrowRight className="path-arrow"/></Link>
       </div>
+      <LandingOpportunities/>
     </section>
     <section className="container section find-band"><div><h2>Jelajahi usaha di sekitarmu</h2><p>Buka peta untuk melihat usaha yang membagikan titik perkiraan lokasinya.</p></div><Link className="button outline" to="/peta"><MapPin size={18}/>Buka Peta UMKM<ArrowRight size={16}/></Link></section>
     <section className="container section"><div className="section-title"><h2>Cara kerja titip jual</h2></div><div className="steps">
@@ -103,6 +117,22 @@ function Landing() {
       <article><PackageOpen/><h3>Sepakati dan kirim</h3><p>Produsen dan toko menyepakati harga, jadwal setoran, serta ketentuan retur sebelum barang dikirim.</p></article>
       <article><ShoppingBag/><h3>Catat dan cocokkan</h3><p>Produk sendiri dan titipan bisa masuk satu struk. Hak produsen dan bagian toko dihitung terpisah.</p></article>
     </div><Link className="text-link" to="/cara-kerja">Pelajari konsinyasi <ArrowRight size={16}/></Link></section>
+    <section className="container section operating-section">
+      <div className="section-title"><h2>Pantau kerja sama setelah barang dikirim</h2><p>Setiap penjualan menghubungkan stok, hak produsen, dan bagian toko.</p></div>
+      <div className="operating-grid">
+        <div className="editor"><h3>Persediaan dan kesepakatan</h3><p>Catat penerimaan, pantau selisih atau retur, dan cek batch menjelang kedaluwarsa.</p>
+          <Link className="text-link" to="/app/stok/kedaluwarsa">Peringatan kedaluwarsa <ArrowRight size={16}/></Link>
+          <Link className="text-link" to="/app/kemitraan/kondisi">Kondisi kemitraan <ArrowRight size={16}/></Link>
+        </div>
+        <div className="editor"><h3>Laporan dan kebutuhan berikutnya</h3><p>Gunakan AI untuk membuat draf stok awal atau meninjau laporan. Ajukan tambahan pasokan saat produk dibutuhkan.</p>
+          <Link className="text-link" to="/app/ai">Asisten Lokama <ArrowRight size={16}/></Link>
+          <Link className="text-link" to="/app/pasokan">Permintaan pasokan <ArrowRight size={16}/></Link>
+        </div>
+      </div>
+      <div className="find-band"><div><h2>Simulasikan rencana ekspansi</h2><p>Susun target dan anggaran, lalu catat hasil penjajakan dengan calon mitra modal simulasi.</p></div>
+        <Link className="button outline" to="/ekspansi">Lihat peluang ekspansi <ArrowRight size={16}/></Link>
+      </div>
+    </section>
     <section className="container section final-cta"><h2>Daftarkan usahamu di Lokama</h2><Link className="button light" to="/daftar">Mulai buat profil <ArrowRight size={17}/></Link></section>
   </>;
 }
@@ -110,7 +140,6 @@ function Landing() {
 const info = {
   'cara-kerja': { title:'Cara kerja konsinyasi', text:'Produsen menitipkan produk di toko mitra. Kepemilikan produk tetap pada produsen sampai produk terjual.', entries:[['Temukan mitra','Cari produsen atau toko melalui direktori dan katalog.'],['Sepakati ketentuan','Diskusikan harga, bagian toko, jadwal setoran, pengiriman, dan retur.'],['Catat penjualan','Pisahkan hak produsen dan bagian toko ketika barang terjual.']] },
   tentang: { title:'Tentang Lokama', text:'Lokama membantu UMKM membangun saluran penjualan melalui kemitraan titip jual.', entries:[['Produsen','Temukan toko untuk menempatkan produk.'],['Toko','Temukan produk lokal yang sesuai dengan kebutuhan tokomu.']] },
-  ekspansi: { title:'Peluang Ekspansi', text:'Lokama merancang ruang simulasi untuk mempertemukan rencana ekspansi UMKM dan calon mitra modal.', entries:[['Rencana usaha','Siapkan tujuan ekspansi, biaya, asumsi, dan ringkasan performa usaha.'],['Penjajakan simulasi','Alur yang direncanakan berakhir pada catatan hasil diskusi. Fitur simulasi masih dikembangkan.']] },
   privasi: { title:'Privasi profil usaha', text:'Profil usaha disimpan privat sampai kamu memublikasikannya.', entries:[['Data direktori','Nama, kota, kategori, deskripsi, dan kemampuan kemitraan tampil saat profil diterbitkan.'],['Lokasi perkiraan','Titik perkiraan hanya muncul jika kamu mengisinya dan profil dipublikasikan.']] },
   ketentuan: { title:'Ketentuan penggunaan', text:'Pakai Lokama untuk kemitraan usaha dan pencatatan yang disetujui pihak terkait.', entries:[['Profil dan produk','Masukkan informasi yang akurat dan publikasikan materi yang berhak kamu bagikan.'],['Simulasi ekspansi','Penjajakan modal di Lokama menggunakan data dan alur simulasi.']] },
   bantuan: { title:'Bantuan', text:'Gunakan panduan ini untuk memulai profil usaha dan menemukan mitra.', entries:[['Membuat profil','Masuk, lengkapi profil usaha, lalu pilih terbitkan saat siap menampilkannya di direktori.'],['Lupa kata sandi','Buka halaman masuk dan pilih lupa kata sandi untuk meminta tautan pemulihan.']] },
@@ -121,7 +150,7 @@ function InfoPage({name}: {name: keyof typeof info}) {
 }
 
 export function App() {
-  return <Routes><Route element={<Layout/>}>
+  return <Suspense fallback={<div className="container section"><Notice>Memuat Lokama…</Notice></div>}><Routes><Route element={<Layout/>}>
     <Route index element={<Landing/>}/>
     <Route path="umkm" element={<Directory/>}/>
     <Route path="umkm/:slug" element={<BusinessDetail/>}/>
@@ -147,6 +176,15 @@ export function App() {
     <Route path="app/kemitraan/rekomendasi" element={<AccountArea section="recommendations"/>}/>
     <Route path="app/pasokan" element={<AccountArea section="supply"/>}/>
     <Route path="app/ai" element={<AccountArea section="assistant"/>}/>
+    <Route path="app/ekspansi" element={<AccountArea section="expansion"/>}/>
+    <Route path="app/notifikasi" element={<AccountArea section="notifications"/>}/>
+    <Route path="ekspansi" element={<ExpansionPublic/>}/>
+    <Route path="ekspansi/:id" element={<ExpansionDetail/>}/>
+    <Route path="mitra-modal" element={<CapitalArea/>}/>
+    <Route path="mitra-modal/diskusi" element={<CapitalArea/>}/>
+    <Route path="diskusi/:id" element={<DiscussionPage/>}/>
+    <Route path="app/diskusi/:id" element={<DiscussionPage/>}/>
+    <Route path="admin" element={<AdminArea/>}/>
     <Route path="app/produk/impor" element={<AccountArea section="import"/>}/>
     <Route path="app/kasir/riwayat" element={<AccountArea section="sales"/>}/>
     <Route path="app/kasir/riwayat/:id" element={<AccountArea section="receipt"/>}/>
@@ -157,5 +195,5 @@ export function App() {
     <Route path="app/konsinyasi/pengiriman" element={<AccountArea section="shipments"/>}/>
     <Route path="dashboard" element={<Navigate to="/app" replace/>}/>
     <Route path="*" element={<section className="container section"><h1>Halaman tidak ditemukan</h1><Link className="text-link" to="/"><ArrowLeft size={16}/> Kembali ke beranda</Link></section>}/>
-  </Route></Routes>;
+  </Route></Routes></Suspense>;
 }

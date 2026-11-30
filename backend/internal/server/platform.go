@@ -1,0 +1,180 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/jackc/pgx/v5"
+)
+
+func (a api) registerPlatform(v1 fiber.Router) {
+	v1.Get("/notifications", a.authorize, a.notifications)
+	v1.Post("/notifications/read", a.authorize, a.markNotification)
+	v1.Post("/moderation/reports", a.authorize, a.fileReport)
+	v1.Get("/admin/reports", a.authorize, a.adminReports)
+	v1.Post("/admin/reports/:id/actions", a.authorize, a.moderate)
+}
+
+const notificationEvents = `WITH actor AS (SELECT user_id FROM lokama.profiles WHERE user_id=$1::uuid),
+ own AS (SELECT b.id FROM lokama.businesses b JOIN actor u ON b.owner_id=u.user_id),
+ events AS (
+  SELECT 'application:'||a.id||':'||a.version AS event_key,'Pengajuan kemitraan: '||p.name AS title,
+    '/app/kemitraan' AS target,a.created_at AS occurred_at FROM lokama.applications a JOIN lokama.products p ON p.id=a.product_id
+    JOIN own ON own.id IN (a.producer_id,a.retailer_id) WHERE a.initiated_by<>own.id OR a.status<>'pending'
+  UNION ALL
+  SELECT 'agreement:'||g.id||':'||g.state,'Versi kesepakatan: '||p.name,'/app/kemitraan',g.created_at
+  FROM lokama.agreement_versions g JOIN lokama.partnerships k ON k.id=g.partnership_id JOIN own ON own.id IN (k.producer_id,k.retailer_id)
+  JOIN lokama.products p ON p.id=k.product_id WHERE g.state IN ('proposed','active')
+  UNION ALL
+  SELECT 'shipment:'||s.id||':'||s.status,'Pengiriman konsinyasi: '||p.name,'/app/konsinyasi/pengiriman',s.dispatched_at
+  FROM lokama.shipments s JOIN lokama.products p ON p.id=s.product_id JOIN own ON own.id IN (s.producer_id,s.retailer_id)
+  UNION ALL
+  SELECT 'return:'||r.id||':'||r.status,'Perubahan status retur','/app/konsinyasi/retur',greatest(r.created_at,r.decision_at,r.dispatched_at,r.received_at)
+  FROM lokama.return_requests r JOIN lokama.shipments s ON s.id=r.shipment_id JOIN own ON own.id IN (s.producer_id,s.retailer_id)
+  UNION ALL
+  SELECT 'reconciliation:'||r.id||':'||r.status,'Perubahan rekonsiliasi stok','/app/konsinyasi/rekonsiliasi',greatest(r.created_at,r.decided_at,r.posted_at)
+  FROM lokama.reconciliation_sessions r JOIN lokama.shipments s ON s.id=r.shipment_id JOIN own ON own.id IN (s.producer_id,s.retailer_id)
+  UNION ALL
+  SELECT 'invoice:'||i.id,'Tagihan konsinyasi tersedia','/app/setoran',i.created_at
+  FROM lokama.invoices i JOIN lokama.partnerships k ON k.id=i.partnership_id JOIN own ON own.id=k.retailer_id
+  UNION ALL
+  SELECT 'payment:'||p.id||':'||p.status,'Perubahan laporan setoran','/app/setoran',greatest(p.created_at,p.decided_at)
+  FROM lokama.payments p JOIN lokama.invoices i ON i.id=p.invoice_id JOIN lokama.partnerships k ON k.id=i.partnership_id
+  JOIN own ON own.id IN (k.producer_id,k.retailer_id)
+  UNION ALL
+  SELECT 'expiry:'||b.id,'Periksa kedaluwarsa: '||p.name,'/app/stok/kedaluwarsa',b.expires_on::timestamptz
+  FROM lokama.stock_batches b JOIN lokama.products p ON p.id=b.product_id JOIN own ON own.id=b.owner_id
+  WHERE b.expires_on<=` + businessDate + `+14 AND b.available_quantity>0
+  UNION ALL
+  SELECT 'expiry-incoming:'||s.id,'Periksa kedaluwarsa titipan: '||p.name,'/app/stok/kedaluwarsa',b.expires_on::timestamptz
+  FROM lokama.shipments s JOIN lokama.stock_batches b ON b.id=s.batch_id JOIN lokama.products p ON p.id=s.product_id
+  JOIN own ON own.id IN (s.retailer_id,s.producer_id) WHERE b.expires_on<=` + businessDate + `+14 AND s.available_quantity>0
+  UNION ALL
+  SELECT 'supply:'||r.id||':'||r.version,'Perubahan permintaan pasokan','/app/pasokan',r.created_at
+  FROM lokama.supply_requests r JOIN lokama.partnerships k ON k.id=r.partnership_id JOIN own ON own.id IN (k.producer_id,k.retailer_id)
+  UNION ALL
+  SELECT 'discussion:'||m.id,'Pesan baru di diskusi simulasi','/diskusi/'||d.id,m.created_at
+  FROM lokama.discussion_messages m JOIN lokama.expansion_discussions d ON d.id=m.discussion_id JOIN lokama.expansion_plans p ON p.id=d.plan_id
+  JOIN lokama.businesses b ON b.id=p.business_id JOIN actor ON actor.user_id IN (b.owner_id,d.partner_user_id)
+  JOIN lokama.profiles u ON u.user_id=actor.user_id AND u.sandbox_participant
+  WHERE $2::boolean AND m.author_user_id<>actor.user_id
+ )`
+
+func (a api) notifications(c fiber.Ctx) error {
+	user := c.Locals("account").(account)
+	result, err := readJSON(a.store.pool.QueryRow(c.Context(), notificationEvents+`
+ SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
+  SELECT e.*,r.read_at FROM events e LEFT JOIN lokama.notification_reads r ON r.event_key=e.event_key AND r.user_id=$1::uuid
+  ORDER BY e.occurred_at DESC,e.event_key LIMIT 100) x`, user.ID, a.sandboxEnabled))
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) markNotification(c fiber.Ctx) error {
+	user := c.Locals("account").(account)
+	var in struct {
+		Key string `json:"event_key"`
+	}
+	if !decodeJSON(c, &in) || !validLength(in.Key, 1, 130) {
+		return fail(c, 422, "VALIDATION_FAILED", "Notifikasi tidak valid.")
+	}
+	_, err := a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
+  SELECT $1::uuid,event_key FROM events WHERE event_key=$3 ON CONFLICT DO NOTHING`, user.ID, a.sandboxEnabled, in.Key)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return respond(c, 200, fiber.Map{"status": "read"}, "")
+}
+
+func (a api) fileReport(c fiber.Ctx) error {
+	user := c.Locals("account").(account)
+	if user.Role == "admin" {
+		return fail(c, 403, "FORBIDDEN", "Kirim laporan melalui akun pengguna.")
+	}
+	var in struct {
+		Slug   string `json:"business_slug"`
+		Reason string `json:"reason"`
+	}
+	if !decodeJSON(c, &in) || len(in.Slug) > 100 || !slugPattern.MatchString(in.Slug) || !validLength(strings.TrimSpace(in.Reason), 10, 700) {
+		return fail(c, 422, "VALIDATION_FAILED", "Jelaskan alasan laporan minimal 10 karakter.")
+	}
+	return a.mutateAs(c, tradeActor{UserID: user.ID}, "moderation.report", in, 201, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
+		return readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.moderation_reports AS r (reporter_id,business_id,reason)
+   SELECT $1::uuid,id,$3 FROM lokama.businesses WHERE slug=$2 AND visibility='public' AND owner_id<>$1::uuid
+   RETURNING jsonb_build_object('id',r.id,'status',r.status)`, actor.UserID, in.Slug, strings.TrimSpace(in.Reason)))
+	})
+}
+
+func (a api) adminReports(c fiber.Ctx) error {
+	if c.Locals("account").(account).Role != "admin" {
+		return fail(c, 403, "FORBIDDEN", "Area ini khusus admin internal.")
+	}
+	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
+ SELECT r.id,r.reason,r.status,r.created_at,b.name AS business_name,u.status AS account_status,
+  (SELECT COALESCE(jsonb_agg(to_jsonb(v)-'actor_user_id' ORDER BY v.created_at),'[]'::jsonb)
+  FROM lokama.moderation_actions v WHERE v.report_id=r.id) AS actions
+ FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
+ ORDER BY r.created_at DESC LIMIT 100) x`))
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) moderate(c fiber.Ctx) error {
+	user := c.Locals("account").(account)
+	if user.Role != "admin" {
+		return fail(c, 403, "FORBIDDEN", "Area ini khusus admin internal.")
+	}
+	id := c.Params("id")
+	var in struct {
+		Action string `json:"action"`
+		Note   string `json:"note"`
+	}
+	if !uuidPattern.MatchString(id) || !decodeJSON(c, &in) || (in.Action != "suspend" && in.Action != "restore" && in.Action != "dismiss") ||
+		!validLength(strings.TrimSpace(in.Note), 3, 700) {
+		return fail(c, 422, "VALIDATION_FAILED", "Pilih tindakan dan isi alasan moderasi.")
+	}
+	return a.mutateAs(c, tradeActor{UserID: user.ID}, "moderation.action."+id, in, 201, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
+		var owner, reportState string
+		err := tx.QueryRow(ctx, `SELECT b.owner_id::text,r.status FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id
+   WHERE r.id=$1::uuid AND b.owner_id<>$2::uuid FOR UPDATE OF r`, id, actor.UserID).Scan(&owner, &reportState)
+		if err != nil {
+			return nil, err
+		}
+		if in.Action == "restore" {
+			result, err := tx.Exec(ctx, `UPDATE lokama.profiles SET status='active' WHERE user_id=$1::uuid AND status='suspended' AND role='business_manager'`, owner)
+			if err != nil {
+				return nil, err
+			}
+			if result.RowsAffected() != 1 {
+				return nil, fiber.NewError(409, "Akun tidak sedang dibatasi.")
+			}
+		} else if reportState != "open" {
+			return nil, fiber.NewError(409, "Laporan ini sudah ditinjau.")
+		}
+		if in.Action == "suspend" {
+			result, err := tx.Exec(ctx, `UPDATE lokama.profiles SET status='suspended' WHERE user_id=$1::uuid AND status='active' AND role='business_manager'`, owner)
+			if err != nil {
+				return nil, err
+			}
+			if result.RowsAffected() != 1 {
+				return nil, fiber.NewError(409, "Akun sudah dibatasi atau tidak dapat dimoderasi.")
+			}
+		}
+		state := "resolved"
+		if in.Action == "dismiss" {
+			state = "dismissed"
+		}
+		_, err = tx.Exec(ctx, `UPDATE lokama.moderation_reports SET status=$2 WHERE id=$1::uuid`, id, state)
+		if err != nil {
+			return nil, err
+		}
+		return readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.moderation_actions AS v(report_id,actor_user_id,action,note)
+   VALUES($1::uuid,$2::uuid,$3,$4) RETURNING to_jsonb(v)-'actor_user_id'`, id, actor.UserID, in.Action, strings.TrimSpace(in.Note)))
+	})
+}

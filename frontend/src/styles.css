@@ -225,3 +225,21 @@ fieldset p{margin-block:0 10px;color:var(--muted);font-size:.83rem}
 .assistant-form{margin-top:14px}
 .row-error{color:#8d2918!important}
 progress{width:min(100%,400px);height:16px;accent-color:var(--blue)}
+.discussion-page{max-width:1160px}
+.discussion-grid{display:grid;grid-template-columns:1fr minmax(280px,0.8fr);align-items:start;gap:14px}
+.discussion-grid .trade-comment p{white-space:pre-wrap;overflow-wrap:anywhere}
+.budget-line{margin-block:8px}
+.report-business{margin-top:20px}
+.report-business summary{padding-block:4px;font-weight:740;color:var(--deep)}
+.report-business form{margin-top:10px}
+@media(max-width:780px){.discussion-grid{grid-template-columns:1fr}}
+.opportunity-preview,.operating-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-block:13px}
+.opportunity-preview{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:17px}
+.paths>.actions{margin-top:15px}
+.opportunity-preview a{background:white;border:1px solid var(--line);border-radius:11px;padding:15px}
+.opportunity-preview a:hover{border-color:#8fa7fb}
+.opportunity-preview span{color:var(--deep);font-size:.72rem;font-weight:750}
+.opportunity-preview h3,.operating-grid h3{font-size:1.16rem;letter-spacing:-.025em;font-weight:800;margin:6px 0}
+.opportunity-preview p,.operating-grid p{color:var(--muted);font-size:.88rem;line-height:1.65}
+.operating-grid .text-link{margin:6px 12px 0 0}
+@media(max-width:700px){.operating-grid{grid-template-columns:1fr}}

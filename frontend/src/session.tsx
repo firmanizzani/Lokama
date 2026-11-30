@@ -1,28 +1,43 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { createClient, type Session } from '@supabase/supabase-js';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Account } from './api';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
-export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
+const authConfigured = Boolean(url && key);
+export let supabase: SupabaseClient | null = null;
+let pendingClient: Promise<SupabaseClient> | undefined;
+function loadClient() {
+  pendingClient ??= import('@supabase/supabase-js')
+    .then(({createClient})=>createClient(url,key,{auth:{flowType:'pkce'}}))
+    .catch(error=>{pendingClient=undefined;throw error;});
+  return pendingClient;
+}
 type SessionState = { session: Session | null; loading: boolean; recovery: boolean; finishRecovery: () => void };
 const SessionContext = createContext<SessionState | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(Boolean(supabase));
+  const [loading, setLoading] = useState(authConfigured);
   const [recovery, setRecovery] = useState(false);
   const query = useQueryClient();
 
   useEffect(() => {
-    if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((event, next) => {
-      setSession(next);
-      setLoading(false);
-      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      if (event === 'SIGNED_OUT') query.clear();
-    });
-    return () => data.subscription.unsubscribe();
+    if (!authConfigured) return;
+    let active=true;
+    let unsubscribe: (()=>void)|undefined;
+    void loadClient().then(client=>{
+      if(!active)return;
+      supabase=client;
+      const {data}=client.auth.onAuthStateChange((event,next)=>{
+        setSession(next);
+        setLoading(false);
+        if(event==='PASSWORD_RECOVERY')setRecovery(true);
+        if(event==='SIGNED_OUT')query.clear();
+      });
+      unsubscribe=()=>data.subscription.unsubscribe();
+    }).catch(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;unsubscribe?.();};
   }, [query]);
 
   return <SessionContext.Provider value={{ session, loading, recovery, finishRecovery: () => setRecovery(false) }}>{children}</SessionContext.Provider>;

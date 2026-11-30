@@ -14,7 +14,7 @@ type Allocation = {id?:string;product_name:string;unit:string;quantity:number;un
 type Quote = {id?:string;total_amount:number;own_sales:number;consignment_gross?:number;payables_created:number;retailer_consignment_share:number;cash_received?:number;change_amount?:number;allocations:Allocation[];method?:string;created_at?:string};
 type Sale = Pick<Quote,'total_amount'|'created_at'|'method'> & {id:string};
 type Partner = {id:string;viewer_id:string;producer_id:string;retailer_name:string;product_name:string;status:string};
-type Payment = {id:string;amount:number;method:string;reference:string;status:string;reason?:string};
+type Payment = {id:string;amount:number;method:string;reference:string;status:string;reason?:string;has_evidence?:boolean};
 type Invoice = {id:string;period_start:string;period_end:string;due_date:string;producer_name:string;retailer_name:string;is_producer:boolean;total_amount:number;confirmed_amount:number;pending_amount:number;payments:Payment[]};
 type Props = {token:string;accountID:string};
 export type SalesSection = 'cashier'|'sales'|'receipt'|'settlement';
@@ -147,6 +147,34 @@ function Receipt({token,accountID}:Props){
     </BrowseStatus>{sale.data&&<CorrectionForm token={token} saleID={id} allocations={sale.data.allocations}/>}</>;
 }
 
+function PaymentEvidence({payment,token,isProducer}:{payment:Payment;token:string;isProducer:boolean}){
+  const [pending,setPending]=useState(false),[error,setError]=useState(''),[url,setURL]=useState('');
+  const query=useQueryClient();
+  async function submit(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();setError('');setPending(true);
+    try{
+      await api('/payments/'+payment.id+'/evidence',{method:'POST',token,body:new FormData(e.currentTarget)});
+      await query.invalidateQueries({queryKey:['trade']});
+    }catch(err){setError(errText(err));}finally{setPending(false);}
+  }
+  async function getLink(){
+    setError('');setPending(true);
+    try{setURL((await api<{url:string}>('/payments/'+payment.id+'/evidence',{token})).data.url);}
+    catch(err){setError(errText(err));}finally{setPending(false);}
+  }
+  return <div className="payment-proof">
+    {error&&<Notice error>{error}</Notice>}
+    {payment.has_evidence?<div className="actions"><button className="button outline" disabled={pending} onClick={()=>void getLink()}>Buat tautan bukti</button>
+      {url&&<a className="text-link" href={url} target="_blank" rel="noreferrer">Buka bukti privat</a>}</div>:
+      !isProducer&&payment.status==='reported'&&<details><summary>Tambahkan bukti pembayaran</summary>
+        <form className="form-stack" onSubmit={submit}>
+          <label>Bukti JPG, PNG, atau PDF, maks. 1 MB<input name="file" type="file" accept="image/png,image/jpeg,application/pdf" required/></label>
+          <button className="button outline" disabled={pending}>Unggah bukti</button>
+        </form>
+      </details>}
+  </div>;
+}
+
 function Settlement({token,accountID}:Props){
   const invoices=usePrivate<Invoice[]>('/invoices',token,accountID);
   const partnerships=usePrivate<Partner[]>('/partnerships',token,accountID);
@@ -178,6 +206,7 @@ function Settlement({token,accountID}:Props){
           <dt className="amount-total">Sisa kewajiban</dt><dd className="amount-total">{money.format(remaining)}</dd></dl>
           {i.payments.map(p=><div className="payment-row" key={p.id}><p><strong>{money.format(p.amount)}</strong> · {methods[p.method]} · {p.status==='reported'?'Menunggu konfirmasi':p.status==='confirmed'?'Terkonfirmasi':'Ditolak'}</p>
             {p.reference&&<p>Referensi {p.reference}</p>}{p.reason&&<p>{p.reason}</p>}
+            <PaymentEvidence payment={p} token={token} isProducer={i.is_producer}/>
             {i.is_producer&&p.status==='reported'&&<div className="actions">
               <button className="button outline" disabled={Boolean(action.pending)} onClick={()=>{if(window.confirm('Konfirmasi dana sudah diterima?'))void action.send('/payments/'+p.id+'/confirm',{reason:''},'Setoran dikonfirmasi.');}}>Konfirmasi penerimaan</button>
               <button className="button ghost" disabled={Boolean(action.pending)} onClick={()=>{const reason=window.prompt('Alasan penolakan setoran');if(reason?.trim())void action.send('/payments/'+p.id+'/reject',{reason:reason.trim()},'Laporan setoran ditolak.');}}>Tolak</button>

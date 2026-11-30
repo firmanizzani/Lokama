@@ -16,7 +16,7 @@ func (a api) invoices(c fiber.Ctx) error {
   ($1::uuid=k.producer_id) AS is_producer,
   COALESCE((SELECT sum(p.amount) FROM lokama.payments p WHERE p.invoice_id=i.id AND p.status='confirmed'),0) AS confirmed_amount,
   COALESCE((SELECT sum(p.amount) FROM lokama.payments p WHERE p.invoice_id=i.id AND p.status='reported'),0) AS pending_amount,
-  (SELECT COALESCE(jsonb_agg(to_jsonb(p)-'reported_by'-'decided_by' ORDER BY p.created_at),'[]'::jsonb)
+  (SELECT COALESCE(jsonb_agg((to_jsonb(p)-'reported_by'-'decided_by'||jsonb_build_object('has_evidence',EXISTS(SELECT 1 FROM lokama.payment_evidence e WHERE e.payment_id=p.id))) ORDER BY p.created_at),'[]'::jsonb)
    FROM lokama.payments p WHERE p.invoice_id=i.id) AS payments
  FROM lokama.invoices i JOIN lokama.partnerships k ON k.id=i.partnership_id
  JOIN lokama.businesses b ON b.id=k.producer_id JOIN lokama.businesses r ON r.id=k.retailer_id

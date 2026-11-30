@@ -89,13 +89,17 @@ func tradeError(c fiber.Ctx, err error) error {
 }
 
 func (a api) mutate(c fiber.Ctx, operation string, payload any, status int, change tradeMutation) error {
-	key := c.Get("Idempotency-Key")
-	if !uuidPattern.MatchString(key) {
-		return fail(c, 400, "INVALID_REQUEST", "Kunci pengiriman tidak valid.")
-	}
 	actor, err := a.businessActor(c)
 	if err != nil {
 		return tradeError(c, err)
+	}
+	return a.mutateAs(c, actor, operation, payload, status, change)
+}
+
+func (a api) mutateAs(c fiber.Ctx, actor tradeActor, operation string, payload any, status int, change tradeMutation) error {
+	key := c.Get("Idempotency-Key")
+	if !uuidPattern.MatchString(key) {
+		return fail(c, 400, "INVALID_REQUEST", "Kunci pengiriman tidak valid.")
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

@@ -5,33 +5,33 @@ Lokama membantu produsen dan toko UMKM membangun saluran distribusi melalui kons
 ## Jalankan lokal
 
 1. Siapkan Go sesuai go.mod dan Node.js 24.
-2. Salin backend/.env.example ke backend/.env dan frontend/.env.example ke frontend/.env. File .env yang berisi konfigurasi lokal diabaikan oleh Git.
-3. Pada Supabase development, jalankan file database/migrations dalam urutan nama. Gunakan koneksi migrasi langsung atau session pooler.
-4. Buat database login khusus backend dengan keanggotaan role lokama_app. Isi DATABASE_URL di backend/.env dengan login tersebut dan aktifkan TLS. Backend membatasi pool dan menggunakan koneksi tanpa prepared statement yang tersimpan, sesuai mode transaction pooler.
-5. Isi URL proyek dan publishable key Supabase pada kedua file .env. Daftarkan URL lokal dan URL preview untuk redirect /app dan /atur-kata-sandi pada pengaturan Supabase Auth.
-6. Dari root repo, jalankan go run ./backend/cmd/server. Pada terminal kedua, jalankan npm ci --prefix frontend dan npm run dev --prefix frontend.
+2. Salin backend/.env.example ke backend/.env dan frontend/.env.example ke frontend/.env. Kedua file .env lokal diabaikan oleh Git.
+3. Isi SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY dan DATABASE_URL di backend/.env. Gunakan publishable atau anon key pada VITE_SUPABASE_ANON_KEY di frontend/.env. Isi juga VITE_SUPABASE_URL dengan URL proyek yang sama.
+4. Untuk migrasi, isi MIGRATION_DATABASE_URL dengan koneksi langsung atau session pooler yang punya izin migrasi. Jalankan go run ./backend/cmd/migrate untuk memeriksa skema, lalu go run ./backend/cmd/migrate -apply untuk menerapkan migrasi berurutan. Runner mencatat checksum setiap migrasi.
+5. Untuk runtime, buat login PostgreSQL dengan keanggotaan role lokama_app dan pakai TLS. Simpan koneksi login tersebut pada DATABASE_URL. Backend memakai pgx tanpa prepared statement tersimpan agar sesuai dengan transaction pooler.
+6. Daftarkan redirect /app dan /atur-kata-sandi untuk URL lokal dan preview dalam pengaturan Supabase Auth. Jalankan go run ./backend/cmd/server. Pada terminal kedua, jalankan npm ci --prefix frontend dan npm run dev --prefix frontend.
 
-Vite meneruskan request /api/v1 ke Fiber di port 8080. React menggunakan konfigurasi publik dari frontend/.env. Simpan kredensial Postgres di backend/.env.
+Vite meneruskan /api/v1 ke Fiber di port 8080. Tabel aplikasi berada di schema lokama. Pilih schema itu di Table Editor Supabase. Kategori awal dimasukkan oleh migrasi. Profil dan produk muncul setelah akun masuk dan menyimpan data.
 
-## Alur yang tersedia
+## Alur
 
-- Pendaftaran, masuk, pemulihan kata sandi, dan keluar melalui Supabase Auth.
-- Buat profil privat, ubah profil, terbitkan, atau sembunyikan dari direktori.
-- Kelola katalog produk sendiri dengan SKU unik per usaha dan arsip produk.
-- Cari usaha dan produk publik dengan filter. Peta hanya menampilkan titik perkiraan yang dipilih dan dipublikasikan pemilik.
+- Buat akun dan usaha, terbitkan profil, kelola katalog, lalu temukan calon mitra di direktori atau peta.
+- Buat peluang, ajukan kemitraan, lalu aktifkan kesepakatan setelah kedua pihak menyetujui versi yang sama.
+- Catat stok batch, kirim produk, konfirmasi penerimaan sebagian, dan lihat saldo dalam perjalanan.
+- Catat kasir campuran, cetak struk, kelola koreksi, retur, dan rekonsiliasi. Terbitkan tagihan dari penjualan titipan dan konfirmasi setoran yang dilaporkan.
+- Pantau laporan, kedaluwarsa, kesehatan kemitraan, rekomendasi mitra, dan pemenuhan pasokan. Impor produk sendiri lewat CSV atau XLSX dengan pratinjau.
+- Susun rencana ekspansi simulasi, catat minat dan hasil diskusi privat, serta berikan atau cabut izin laporan.
+- Tinjau notifikasi dan laporkan profil ke admin. Role admin ditetapkan melalui pengelolaan database internal.
 
-- Publikasikan peluang, ajukan kerja sama, dan aktifkan kesepakatan setelah dua pihak menyetujui versi yang sama.
-- Catat stok per batch, pengiriman, penerimaan sebagian, dan riwayat mutasi milik pihak terkait.
+## Konfigurasi opsional dan data demo
 
-- Posting kasir campuran, struk, koreksi dengan persetujuan produsen, retur, dan rekonsiliasi atas kekurangan stok.
-- Terbitkan tagihan dari penjualan titipan, laporkan setoran sebagian, dan konfirmasi pembayaran oleh produsen.
+- Untuk AI, isi AI_PROVIDER=openai, AI_MODEL, dan AI_API_KEY di backend. Aktifkan AI_RECORD_ENABLED atau AI_ANALYZE_ENABLED per kebutuhan. AI Pencatatan saat ini menyiapkan draf stok awal. Tanpa model, analisis menggunakan ringkasan laporan dan stok dapat dicatat manual.
+- Untuk unggah bukti pembayaran, isi SUPABASE_STORAGE_SERVER_CREDENTIAL di backend saja. Migrasi menyiapkan bucket privat lokama-payment-evidence. Tautan bukti berlaku dua menit dan hanya dibuat untuk produsen atau toko terkait.
+- Untuk simulasi ekspansi, gunakan proyek demo terpisah dengan EXPANSION_SANDBOX=true. database/seeds/demo.sql membutuhkan tiga akun Auth fiktif dengan alamat sesuai file dan dapat dijalankan ulang. Akun simulasi diikutsertakan melalui data internal. Signup publik tidak memberikan akses calon mitra modal atau admin.
+- Untuk rilis demo, isi data fiktif melalui UI dari profil sampai struk. Uji satu sesi produsen, satu sesi toko, dan satu sesi calon mitra modal. Pertahankan bukti transaksi dan pekerjaan moderasi dalam akun terpisah.
 
-- Pantau laporan usaha, rekomendasi toko, kedaluwarsa, kondisi kemitraan, dan pemenuhan pasokan.
-- Impor CSV atau XLSX dengan pratinjau dan konfirmasi atomik.
-- AI Analis menggunakan angka dari laporan. AI Pencatatan menyiapkan draf stok awal yang perlu dikonfirmasi.
+## Uji dan deploy
 
-Untuk mengaktifkan model, isi AI_PROVIDER=openai, AI_MODEL dan AI_API_KEY pada backend/.env, kemudian aktifkan flag AI_RECORD_ENABLED atau AI_ANALYZE_ENABLED. Tanpa provider, halaman analisis tetap menampilkan ringkasan laporan dan stok tetap bisa dicatat manual.
+Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Untuk regresi lintas modul, pasang dependensi tests/integration, bangun backend ke direktori temporer, lalu jalankan node tests/integration/business-flow.mjs dengan path executable. Suite memakai PostgreSQL dan layanan Auth/Storage tiruan di localhost.
 
-## Validasi dan deploy
-
-Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Handler Vercel berada di api/index.go. Gunakan root repo untuk proyek Vercel dan atur variabel lewat dashboard deployment. Verifikasi rewrite SPA, endpoint API, email Auth, dan koneksi pooler di preview. Tes browser lokal dapat memakai database dan layanan Auth uji.
+Handler Go untuk Vercel berada di api/index.go. Hubungkan repo dengan root project pada akar repo, isi variabel backend dan VITE_ melalui pengaturan Vercel, lalu uji URL preview untuk deep link, endpoint /api/v1/ready, email Auth, dan transaksi fiktif. Tinjau akses bucket dan gunakan kredensial runtime khusus sebelum membuka preview ke publik.

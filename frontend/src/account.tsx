@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState, lazy } from 'react';
 import { ArrowLeft, ArrowRight, LogOut, Package, Settings, Store } from 'lucide-react';
 import { Link, NavLink, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,10 @@ import { CategorySelect } from './discovery';
 import { TradeWorkspace } from './trade';
 import { SalesWorkspace, type SalesSection } from './pos';
 import { ExceptionsWorkspace, type ExceptionSection } from './exceptions';
-import { InsightWorkspace, type InsightSection } from './insights';
+import type { InsightSection } from './insights';
+const InsightWorkspace = lazy(() => import('./insights').then(m => ({default:m.InsightWorkspace})));
+const ExpansionWorkspace = lazy(() => import('./expansion').then(m => ({default:m.ExpansionWorkspace})));
+const NotificationsWorkspace = lazy(() => import('./platform').then(m => ({default:m.NotificationsWorkspace})));
 
 type Mode = 'login' | 'register' | 'recovery' | 'password';
 const authCopy = {
@@ -21,7 +24,10 @@ const authCopy = {
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
 
 function safeTarget(value: string|null) {
-  return value && /^\/(app(?:\/[^?#\\]*)?|onboarding)(?:\?[^#\\]*)?$/.test(value) ? value : '/app';
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/app';
+  const parsed = new URL(value, window.location.origin);
+  return parsed.origin === window.location.origin && /^\/(?:app(?:\/|$)|onboarding$|umkm\/|ekspansi\/|diskusi\/|mitra-modal(?:\/|$)|admin$)/.test(parsed.pathname)
+    ? parsed.pathname + parsed.search : '/app';
 }
 
 export function AuthPage({mode}: {mode: Mode}) {
@@ -79,7 +85,7 @@ export function AuthPage({mode}: {mode: Mode}) {
       {mode==='login'&&<Link className="text-link" to="/lupa-kata-sandi">Lupa kata sandi?</Link>}
       <button className="button primary" type="submit" disabled={!supabase||loading||pending||(mode==='password'&&!recovery)}>{pending?'Memproses…':button}<ArrowRight size={17}/></button>
     </form>
-    {mode==='login'?<p>Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link></p>:<Link className="text-link" to="/masuk"><ArrowLeft size={16}/> Kembali ke masuk</Link>}
+    {mode==='login'?<p>Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link> · <Link to="/mitra-modal">Akun simulasi</Link></p>:<Link className="text-link" to="/masuk"><ArrowLeft size={16}/> Kembali ke masuk</Link>}
   </div></section>;
 }
 
@@ -188,7 +194,7 @@ function Products({ token, userID }: {token:string;userID:string}) {
   </>;
 }
 
-export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'|'opportunities'|'partnerships'|'stock'|'shipments'|SalesSection|ExceptionSection|InsightSection}) {
+export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'|'opportunities'|'partnerships'|'stock'|'shipments'|SalesSection|ExceptionSection|InsightSection|'expansion'|'notifications'}) {
   const {session,loading,recovery}=useSession();
   const account=useAccount();
   const query=useQueryClient();
@@ -204,7 +210,8 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
   if (account.isError) return <div className="container section"><Notice error>{errorText(account.error)}</Notice><button className="button outline" onClick={()=>void account.refetch()}>Coba lagi</button> <button className="button ghost" onClick={()=>void supabase?.auth.signOut()}>Keluar</button></div>;
   const business=account.data.business;
   const userID=session.user.id;
-  if (account.data.role!=='business_manager') return <div className="container section"><Notice>Ruang kerja untuk role akun ini belum tersedia.</Notice><button className="button outline" onClick={()=>void supabase?.auth.signOut()}>Keluar</button></div>;
+  if (account.data.role==='capital_partner') return <Navigate to="/mitra-modal" replace/>;
+  if (account.data.role==='admin') return <Navigate to="/admin" replace/>;
   if (!business&&section!=='onboarding') return <Navigate to="/onboarding" replace/>;
   if (business&&section==='onboarding') return <Navigate to="/app" replace/>;
   if (!business) return <section className="container section editor-page"><div className="page-intro compact"><h1>Buat profil usaha</h1><p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p></div><ProfileForm token={token} userID={userID}/></section>;
@@ -223,11 +230,11 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
 
   return <section className="container section workspace">
     <aside className="workspace-nav"><strong>{business.name}</strong>
-      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/kasir">Kasir</NavLink><NavLink to="/app/stok">Persediaan</NavLink><NavLink to="/app/peluang">Peluang usaha</NavLink><NavLink to="/app/kemitraan">Kemitraan</NavLink><NavLink to="/app/konsinyasi/pengiriman">Pengiriman</NavLink><NavLink to="/app/konsinyasi/retur">Retur</NavLink><NavLink to="/app/konsinyasi/rekonsiliasi">Rekonsiliasi</NavLink><NavLink to="/app/setoran">Tagihan dan setoran</NavLink><NavLink to="/app/laporan">Laporan</NavLink><NavLink to="/app/stok/kedaluwarsa">Kedaluwarsa</NavLink><NavLink to="/app/kemitraan/kondisi">Kondisi kemitraan</NavLink><NavLink to="/app/kemitraan/rekomendasi">Rekomendasi</NavLink><NavLink to="/app/pasokan">Permintaan pasokan</NavLink><NavLink to="/app/ai">Asisten Lokama</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
+      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/kasir">Kasir</NavLink><NavLink to="/app/stok">Persediaan</NavLink><NavLink to="/app/peluang">Peluang usaha</NavLink><NavLink to="/app/kemitraan">Kemitraan</NavLink><NavLink to="/app/konsinyasi/pengiriman">Pengiriman</NavLink><NavLink to="/app/konsinyasi/retur">Retur</NavLink><NavLink to="/app/konsinyasi/rekonsiliasi">Rekonsiliasi</NavLink><NavLink to="/app/setoran">Tagihan dan setoran</NavLink><NavLink to="/app/laporan">Laporan</NavLink><NavLink to="/app/stok/kedaluwarsa">Kedaluwarsa</NavLink><NavLink to="/app/kemitraan/kondisi">Kondisi kemitraan</NavLink><NavLink to="/app/kemitraan/rekomendasi">Rekomendasi</NavLink><NavLink to="/app/pasokan">Permintaan pasokan</NavLink><NavLink to="/app/ai">Asisten Lokama</NavLink><NavLink to="/app/ekspansi">Ekspansi simulasi</NavLink><NavLink to="/app/notifikasi">Notifikasi</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
       <button className="button ghost" onClick={()=>void supabase?.auth.signOut()}><LogOut size={16}/> Keluar</button>
     </aside>
     <div className="workspace-main">
-      {section==='reports'||section==='expiry'||section==='health'||section==='recommendations'||section==='supply'||section==='assistant'||section==='import'?<InsightWorkspace section={section} token={token} accountID={userID}/>:section==='returns'||section==='reconciliation'||section==='corrections'?<ExceptionsWorkspace section={section} token={token} accountID={userID}/>:section==='cashier'||section==='sales'||section==='receipt'||section==='settlement'?<SalesWorkspace section={section} token={token} accountID={userID}/>:section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
+      {section==='expansion'?<ExpansionWorkspace token={token} accountID={userID}/>:section==='notifications'?<NotificationsWorkspace token={token} accountID={userID}/>:section==='reports'||section==='expiry'||section==='health'||section==='recommendations'||section==='supply'||section==='assistant'||section==='import'?<InsightWorkspace section={section} token={token} accountID={userID}/>:section==='returns'||section==='reconciliation'||section==='corrections'?<ExceptionsWorkspace section={section} token={token} accountID={userID}/>:section==='cashier'||section==='sales'||section==='receipt'||section==='settlement'?<SalesWorkspace section={section} token={token} accountID={userID}/>:section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
         <><div className="page-intro compact"><h1>Profil usaha</h1><p>Atur informasi yang kamu bagikan ke calon mitra.</p></div><ProfileForm key={business.id} token={token} userID={userID} business={business}/></>:
         <><div className="page-intro compact"><h1>Ringkasan usaha</h1><p>Kelola profil dan produk {business.name}.</p></div><div className="editor">
         <h2>Visibilitas profil</h2><p>{business.visibility==='public'?'Profil tampil di direktori UMKM.':'Profil tersimpan privat.'}</p>

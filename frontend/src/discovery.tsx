@@ -1,9 +1,10 @@
-import type { FormEvent, ReactNode } from 'react';
+import { lazy, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, MapPin, Package, Search, Store } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, type Business, type Product } from './api';
 import { Notice } from './app';
+const ReportBusinessForm = lazy(() => import('./platform').then(m => ({default:m.ReportBusinessForm})));
 
 type Category = { code: string; label: string };
 const fallbackCategories: Category[] = [
@@ -127,7 +128,7 @@ export function BusinessDetail() {
       <BrowseStatus loading={products.isPending} error={products.error} empty={products.data?.data.length===0} retry={()=>void products.refetch()}>
         <ProductCards products={products.data?.data||[]}/>
         {products.data?.meta.next_cursor&&<Link className="text-link" to={'/produk?'+new URLSearchParams({business:slug})}>Lihat seluruh katalog <ArrowRight size={16}/></Link>}
-      </BrowseStatus></>}
+      </BrowseStatus><ReportBusinessForm slug={slug}/></>}
     </BrowseStatus>
   </section>;
 }
