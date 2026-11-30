@@ -1,10 +1,11 @@
 import { type FormEvent, useRef, useState, lazy } from 'react';
-import { ArrowLeft, ArrowRight, LogOut, Package, Settings, Store } from 'lucide-react';
-import { Link, NavLink, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Store } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type OwnedBusiness, type Product } from './api';
 import { supabase, useAccount, useSession } from './session';
 import { Notice } from './app';
+import { WorkspaceFrame, WorkspaceOverview } from './workspace';
 import { CategorySelect } from './discovery';
 import { TradeWorkspace } from './trade';
 import { SalesWorkspace, type SalesSection } from './pos';
@@ -148,7 +149,7 @@ function ProductEditor({product,token,close}: {product?: Product;token:string;cl
     setError('');setPending(true);
     try {
       await api(product?'/products/'+product.id:'/products',{method:product?'PATCH':'POST',token,body});
-      await Promise.all([query.invalidateQueries({queryKey:['own-products']}),query.invalidateQueries({queryKey:['discovery']})]);
+      await Promise.all([query.invalidateQueries({queryKey:['own-products']}),query.invalidateQueries({queryKey:['trade'],predicate:entry=>entry.queryKey[2]==='/products'}),query.invalidateQueries({queryKey:['discovery']})]);
       close();
     } catch(error) {setError(errorText(error));}
     finally {setPending(false);}
@@ -176,7 +177,7 @@ function Products({ token, userID }: {token:string;userID:string}) {
     setArchiving(product.id);setError('');
     try {
       await api('/products/'+product.id+'/archive',{method:'POST',token,body:{expected_version:product.version}});
-      await Promise.all([query.invalidateQueries({queryKey:['own-products']}),query.invalidateQueries({queryKey:['discovery']})]);
+      await Promise.all([query.invalidateQueries({queryKey:['own-products']}),query.invalidateQueries({queryKey:['trade'],predicate:entry=>entry.queryKey[2]==='/products'}),query.invalidateQueries({queryKey:['discovery']})]);
     } catch(error) {setError(errorText(error));}
     finally {setArchiving('');}
   }
@@ -228,20 +229,9 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
     finally {setPublishing(false);}
   }
 
-  return <section className="container section workspace">
-    <aside className="workspace-nav"><strong>{business.name}</strong>
-      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/kasir">Kasir</NavLink><NavLink to="/app/stok">Persediaan</NavLink><NavLink to="/app/peluang">Peluang usaha</NavLink><NavLink to="/app/kemitraan">Kemitraan</NavLink><NavLink to="/app/konsinyasi/pengiriman">Pengiriman</NavLink><NavLink to="/app/konsinyasi/retur">Retur</NavLink><NavLink to="/app/konsinyasi/rekonsiliasi">Rekonsiliasi</NavLink><NavLink to="/app/setoran">Tagihan dan setoran</NavLink><NavLink to="/app/laporan">Laporan</NavLink><NavLink to="/app/stok/kedaluwarsa">Kedaluwarsa</NavLink><NavLink to="/app/kemitraan/kondisi">Kondisi kemitraan</NavLink><NavLink to="/app/kemitraan/rekomendasi">Rekomendasi</NavLink><NavLink to="/app/pasokan">Permintaan pasokan</NavLink><NavLink to="/app/ai">Asisten Lokama</NavLink><NavLink to="/app/ekspansi">Ekspansi simulasi</NavLink><NavLink to="/app/notifikasi">Notifikasi</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
-      <button className="button ghost" onClick={()=>void supabase?.auth.signOut()}><LogOut size={16}/> Keluar</button>
-    </aside>
-    <div className="workspace-main">
+  return <WorkspaceFrame business={business}>
       {section==='expansion'?<ExpansionWorkspace token={token} accountID={userID}/>:section==='notifications'?<NotificationsWorkspace token={token} accountID={userID}/>:section==='reports'||section==='expiry'||section==='health'||section==='recommendations'||section==='supply'||section==='assistant'||section==='import'?<InsightWorkspace section={section} token={token} accountID={userID}/>:section==='returns'||section==='reconciliation'||section==='corrections'?<ExceptionsWorkspace section={section} token={token} accountID={userID}/>:section==='cashier'||section==='sales'||section==='receipt'||section==='settlement'?<SalesWorkspace section={section} token={token} accountID={userID}/>:section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
         <><div className="page-intro compact"><h1>Profil usaha</h1><p>Atur informasi yang kamu bagikan ke calon mitra.</p></div><ProfileForm key={business.id} token={token} userID={userID} business={business}/></>:
-        <><div className="page-intro compact"><h1>Ringkasan usaha</h1><p>Kelola profil dan produk {business.name}.</p></div><div className="editor">
-        <h2>Visibilitas profil</h2><p>{business.visibility==='public'?'Profil tampil di direktori UMKM.':'Profil tersimpan privat.'}</p>
-        {error&&<Notice error>{error}</Notice>}<div className="actions">
-        <button className="button primary" onClick={()=>void publish()} disabled={publishing}>{business.visibility==='public'?'Sembunyikan profil':'Publikasikan profil'}</button>
-        {business.visibility==='public'&&<Link className="button outline" to={'/umkm/'+business.slug}>Buka profil publik</Link>}
-        </div></div></>}
-    </div>
-  </section>;
+        <WorkspaceOverview business={business} token={token} accountID={userID} publishing={publishing} error={error} onPublish={()=>void publish()}/>}
+  </WorkspaceFrame>;
 }

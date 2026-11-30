@@ -94,6 +94,7 @@ function Cashier({token,accountID}:Props){
     <div className="page-intro compact"><h1>Kasir</h1><p>Catat produk sendiri dan titipan dalam satu transaksi.</p><Link className="text-link" to="/app/kasir/riwayat">Riwayat transaksi <ArrowRight size={16}/></Link></div>
     {error&&<Notice error>{error}</Notice>}
     {receipt&&<div className="editor"><Notice>Transaksi tersimpan.</Notice><Summary quote={receipt}/><div className="actions"><Link className="button outline" to={'/app/kasir/riwayat/'+receipt.id}>Buka struk</Link><button className="button ghost" onClick={()=>setReceipt(null)}>Tutup ringkasan</button></div></div>}
+    {lines.length>0&&<a className="cashier-jump" href="#keranjang-kasir"><ShoppingBag size={17} aria-hidden="true"/><span>Lihat keranjang</span><strong>{money.format(total)}</strong><ArrowRight size={16} aria-hidden="true"/></a>}
     <div className="cashier-grid">
       <div>
         <form className="filter-bar" onSubmit={search}><label className="filter-search">Produk<input name="q" placeholder="Cari nama produk atau produsen" maxLength={100}/></label>
@@ -107,7 +108,7 @@ function Cashier({token,accountID}:Props){
           })}</div>
         </BrowseStatus>
       </div>
-      <div className="editor cart-panel"><h2>Keranjang</h2>
+      <div className="editor cart-panel" id="keranjang-kasir" tabIndex={-1}><h2>Keranjang</h2>
         {!lines.length?<p>Tambahkan produk yang dibeli.</p>:<div className="cart-lines">{lines.map(line=><div key={lineKey(line)}>
           <div><strong>{line.product_name}</strong><p>{money.format(line.sale_price)} · {line.is_own?'Produk sendiri':'Titipan '+line.owner_name}</p></div>
           <div className="actions quantity-control"><button type="button" className="button outline" disabled={pending} aria-label={'Kurangi '+line.product_name} onClick={()=>update(line,line.quantity-1)}>−</button><span>{line.quantity}</span>
@@ -195,6 +196,7 @@ function Settlement({token,accountID}:Props){
       <div className="form-grid"><label>Awal periode<input type="date" name="start" required/></label><label>Akhir periode<input type="date" name="end" required/></label></div>
       <button className="button primary" disabled={Boolean(action.pending)}>Terbitkan tagihan</button>
     </form>
+    <h2 className="workspace-heading" id="riwayat-setoran" tabIndex={-1}>Riwayat tagihan</h2>
     <BrowseStatus error={invoices.error} loading={invoices.isPending} empty={invoices.data?.length===0} retry={()=>void invoices.refetch()}>
       <div className="trade-stack">{invoices.data?.map(i=>{
         const remaining=i.total_amount-i.confirmed_amount;

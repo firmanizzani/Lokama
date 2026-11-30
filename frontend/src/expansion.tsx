@@ -125,7 +125,7 @@ export function ExpansionWorkspace({token,accountID}:Props){
    {p.status==='draft'?<form className="form-stack" onSubmit={e=>void publish(e,p)}><label className="check"><input type="checkbox" name="share"/> Siapkan ringkasan laporan simulasi untuk diminta calon mitra</label>
     <button className="button outline" disabled={Boolean(action.pending)}>Terbitkan ringkasan</button></form>:<Link className="text-link" to={'/ekspansi/'+p.id}>Buka ringkasan publik</Link>}
   </article>)}</div>
-  <h2 className="workspace-heading">Diskusi simulasi</h2><DiscussionList token={token} accountID={accountID}/>
+  <h2 className="workspace-heading" id="diskusi-ekspansi" tabIndex={-1}>Diskusi simulasi</h2><DiscussionList token={token} accountID={accountID}/>
  </>;
 }
 

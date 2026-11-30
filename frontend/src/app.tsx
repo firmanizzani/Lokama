@@ -5,6 +5,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigat
 import { AuthPage, AccountArea } from './account';
 import { Directory, Catalog, BusinessDetail } from './discovery';
 import { useSession } from './session';
+import { WorkspaceHeaderActions } from './workspace';
 import { PublicOpportunities } from './trade';
 import { api, money } from './api';
 
@@ -26,8 +27,9 @@ function MenuGroup({title, links}: {title: string; links: [string,string][]}) {
   const el = useRef<HTMLDetailsElement>(null);
   const location = useLocation();
   useEffect(() => { if (el.current) el.current.open = false; }, [location]);
-  return <details className="menu-group" ref={el} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false; }}
-    onKeyDown={e => { if (e.key==='Escape') { e.currentTarget.open=false; e.currentTarget.querySelector('summary')?.focus(); } }}>
+  const current = links.some(([, to]) => location.pathname === to || location.pathname.startsWith(to + '/'));
+  return <details className={current ? 'menu-group current' : 'menu-group'} ref={el} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false; }}
+    onKeyDown={e => { if (e.key==='Escape' && e.currentTarget.open) { e.stopPropagation(); e.currentTarget.open=false; e.currentTarget.querySelector('summary')?.focus(); } }}>
     <summary>{title}<ChevronDown size={13}/></summary>
     <div className="dropdown">{links.map(([label,to])=><NavLink key={to} to={to}>{label}</NavLink>)}</div>
   </details>;
@@ -39,12 +41,21 @@ function Layout() {
   const location = useLocation();
   const { session } = useSession();
   useEffect(() => { setOpen(false); if (!location.hash) window.scrollTo(0,0); }, [location.pathname,location.hash]);
+  const workspace = /^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname);
+  if (workspace) return <>
+    <a className="skip" href={location.pathname.startsWith('/app') ? '#workspace-content' : '#konten'}>Lewati navigasi</a>
+    <header className="app-topbar"><div className="container app-topbar-inner">
+      <div className="app-topbar-brand"><Brand/><span>Ruang kerja</span></div>
+      <WorkspaceHeaderActions/>
+    </div></header>
+    <main id="konten" className="workspace-pages" tabIndex={-1}><Outlet/></main>
+  </>;
   return <>
     <a className="skip" href="#konten">Lewati navigasi</a>
-    <header className="site-header"><div className="container header-inner">
+    <header className="site-header" onKeyDown={e=>{if(e.key==='Escape'&&open){setOpen(false);mobileButton.current?.focus();}}}><div className="container header-inner">
       <Brand/>
       <button type="button" ref={mobileButton} className="icon-button nav-toggle" aria-expanded={open} aria-controls="site-navigation" aria-label={open?'Tutup menu':'Buka menu'} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
-      <nav id="site-navigation" aria-label="Utama" className={open?'navigation open':'navigation'} onKeyDown={e=>{if(e.key==='Escape'&&open){setOpen(false);mobileButton.current?.focus();}}}>
+      <nav id="site-navigation" aria-label="Utama" className={open?'navigation open':'navigation'}>
         <NavLink end to="/">Beranda</NavLink>
         <MenuGroup title="Jelajahi" links={[['Direktori UMKM','/umkm'],['Katalog Produk','/produk']]}/>
         <MenuGroup title="Kemitraan" links={[['Peluang Kemitraan','/kemitraan/peluang'],['Cara Kerja Konsinyasi','/cara-kerja']]}/>
@@ -54,7 +65,7 @@ function Layout() {
         <div className="nav-account">{session?<Link className="button primary" to="/app">Dashboard</Link>:<><Link className="button ghost" to="/masuk">Masuk</Link><Link className="button primary" to="/daftar">Daftar UMKM</Link></>}</div>
       </nav>
     </div></header>
-    <main id="konten" tabIndex={-1}><Outlet/></main>
+    <main id="konten" className={/^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname) ? undefined : "public-pages"} tabIndex={-1}><Outlet/></main>
     <footer className="site-footer"><div className="container footer-content">
       <Brand/><p>Platform kemitraan dan operasional UMKM.</p>
       <div><Link to="/tentang">Tentang</Link><Link to="/privasi">Privasi</Link><Link to="/ketentuan">Ketentuan</Link><Link to="/bantuan">Bantuan</Link></div>
@@ -94,15 +105,25 @@ function Landing() {
     <section className="hero"><div className="container hero-grid">
       <div className="hero-copy">
         <h1>Perluas pasar,<br/>tumbuh bersama <em>mitra.</em></h1>
-        <p>Temukan mitra titip jual. Kelola penjualan produk sendiri dan titipan, serta pantau stok dan setoran dari satu tempat.</p>
+        <p>Temukan mitra titip jual, kelola stok dan setoran, lalu catat produk sendiri dan titipan dalam satu kasir.</p>
         <div className="hero-actions"><Link className="button primary" to="/daftar">Daftar UMKM <ArrowRight size={18}/></Link><a className="button outline" href="#demo-kasir">Lihat Demo <ArrowDownRight size={18}/></a></div>
-        <form className="hero-search" onSubmit={search} role="search">
-          <label htmlFor="hero-search"><Search size={18}/><span className="sr-only">Cari usaha, produk, atau kota</span></label>
+        <form className="hero-search" onSubmit={search} role="search" aria-label="Cari mitra usaha">
+          <label htmlFor="hero-search"><Search size={20} aria-hidden="true"/><span className="sr-only">Cari usaha, produk, atau kota</span></label>
           <input id="hero-search" name="q" maxLength={100} placeholder="Cari usaha, produk, atau kota"/>
-          <button type="submit">Cari mitra</button>
+          <button type="submit">Cari <span>mitra</span></button>
         </form>
       </div>
-      <div className="hero-visual" id="demo-kasir"><ReceiptDemo/></div>
+      <div className="hero-visual">
+        <picture className="hero-artwork">
+          <source media="(max-width: 620px)" srcSet="/images/lokama-mitra-flat-640.webp"/>
+          <img src="/images/lokama-mitra-flat.webp" width={1200} height={900} fetchPriority="high" alt="Ilustrasi 2D pemilik toko memindai paket titipan di meja kasir."/>
+        </picture>
+        <Link className="hero-route" to="/cara-kerja" aria-label="Pelajari alur titip jual dari produsen ke toko mitra">
+          <span className="hero-route-icon"><PackageOpen size={21} aria-hidden="true"/></span>
+          <div><strong>Produk dititipkan</strong><small>Produsen ke toko mitra</small></div>
+          <ArrowRight size={18} className="hero-route-arrow" aria-hidden="true"/>
+        </Link>
+      </div>
     </div></section>
     <section className="container section paths"><div className="section-title"><h2>Temukan mitra yang kamu butuhkan</h2><p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p></div>
       <div className="path-grid">
@@ -117,6 +138,16 @@ function Landing() {
       <article><PackageOpen/><h3>Sepakati dan kirim</h3><p>Produsen dan toko menyepakati harga, jadwal setoran, serta ketentuan retur sebelum barang dikirim.</p></article>
       <article><ShoppingBag/><h3>Catat dan cocokkan</h3><p>Produk sendiri dan titipan bisa masuk satu struk. Hak produsen dan bagian toko dihitung terpisah.</p></article>
     </div><Link className="text-link" to="/cara-kerja">Pelajari konsinyasi <ArrowRight size={16}/></Link></section>
+    <section className="demo-section" id="demo-kasir" aria-labelledby="demo-title" tabIndex={-1}>
+      <div className="container demo-grid">
+        <div className="demo-copy">
+          <h2 id="demo-title">Satu struk, hak tiap mitra tetap jelas.</h2>
+          <p>Dalam simulasi ini, Kedai Sore menjual kopi sendiri dan brownies titipan Bu Rina. Ubah jumlah brownies untuk melihat bagaimana total penjualan dan bagian tiap pihak berubah.</p>
+          <Link className="text-link" to="/cara-kerja">Pelajari alur titip jual <ArrowRight size={17} aria-hidden="true"/></Link>
+        </div>
+        <ReceiptDemo/>
+      </div>
+    </section>
     <section className="container section operating-section">
       <div className="section-title"><h2>Pantau kerja sama setelah barang dikirim</h2><p>Setiap penjualan menghubungkan stok, hak produsen, dan bagian toko.</p></div>
       <div className="operating-grid">

@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { ArrowRight, Download, TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, money, type Product } from './api';
 import { Notice } from './app';
 import { BrowseStatus } from './discovery';
@@ -72,7 +72,7 @@ function Reports({token,accountID}:Props){
    <button className="button primary">Terapkan filter</button>
   </form>
   <BrowseStatus error={report.error} loading={report.isPending} empty={false} retry={()=>void report.refetch()}>{report.data&&<ReportCards report={report.data}/>}</BrowseStatus>
-  <h2 className="workspace-heading">Sumber penjualan</h2>
+  <h2 className="workspace-heading" id="rincian-laporan" tabIndex={-1}>Sumber penjualan</h2>
   <BrowseStatus error={lines.error} loading={lines.isPending} empty={lines.data?.length===0} retry={()=>void lines.refetch()}>
    <button className="button outline" onClick={exportCSV}><Download size={16}/> Unduh rincian yang tampil</button>
    <div className="workspace-list">{lines.data?.map(line=><article key={line.id}><div><h2>{line.product_name}</h2><p>{line.position} · {new Date(line.sold_at).toLocaleString('id-ID')}</p></div><strong>{integer.format(line.quantity)} {line.unit} · {money.format(line.visible_unit_value)} per unit</strong></article>)}</div>
@@ -169,7 +169,9 @@ function SupplySpace({token,accountID}:Props){
 }
 
 function Assistant({token}:Props){
- const [mode,setMode]=useState<'analysis'|'record'>('analysis');
+ const [params,setParams]=useSearchParams();
+ const mode=params.get('mode')==='record'?'record':'analysis';
+ const setMode=(value:'analysis'|'record')=>setParams(value==='record'?{mode:'record'}:{});
  const [analysis,setAnalysis]=useState<Analysis|null>(null),[draft,setDraft]=useState<Draft|null>(null);
  const [pending,setPending]=useState(false),[error,setError]=useState('');
  const action=useTradeAction(token);

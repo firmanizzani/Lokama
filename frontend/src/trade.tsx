@@ -214,7 +214,7 @@ function StockSpace({token,accountID}:{token:string;accountID:string}){
   const action=useTradeAction(token);
   const lines=inventory.data?.[tab]||[];
   return <>
-    <div className="page-intro compact"><h1>Persediaan</h1><p>Lihat saldo per batch dan bedakan barang milik sendiri dari titipan.</p></div>
+    <div className="page-intro compact"><h1>Persediaan</h1><p>Lihat saldo per batch dan bedakan barang milik sendiri dari titipan.</p><Link className="text-link" to="/app/ai?mode=record">Catat dengan AI <ArrowRight size={16} aria-hidden="true"/></Link></div>
     {action.feedback}
     <Editor title="Catat stok awal" action="Simpan batch" pending={action.pending} submit={f=>action.send('/inventory/opening-stock',{
       product_id:text(f,'product_id'),lot_code:text(f,'lot_code'),quantity:integer(f,'quantity'),expires_on:text(f,'expires_on'),

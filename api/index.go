@@ -3,9 +3,9 @@ package handler
 import (
 	"net/http"
 
-	"github.com/firmanizzani/Lokama/backend"
+	"github.com/firmanizzani/Lokama/backend/handler"
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
-	backend.ServeHTTP(w, r)
+	handler.ServeHTTP(w, r)
 }
