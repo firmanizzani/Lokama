@@ -1,0 +1,273 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/requestid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+type api struct {
+	auth  authenticator
+	store store
+}
+
+func FromEnvironment() (*fiber.App, error) {
+	var pool *pgxpool.Pool
+	if dsn := strings.TrimSpace(os.Getenv("DATABASE_URL")); dsn != "" {
+		cfg, err := pgxpool.ParseConfig(dsn)
+		if err != nil {
+			return nil, errors.New("DATABASE_URL tidak valid")
+		}
+		cfg.MaxConns = 4
+		cfg.MinConns = 0
+		cfg.ConnConfig.ConnectTimeout = 3 * time.Second
+		cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
+		pool, err = pgxpool.NewWithConfig(context.Background(), cfg)
+		if err != nil {
+			return nil, errors.New("gagal menyiapkan pool database")
+		}
+	}
+	endpoint := strings.TrimRight(strings.TrimSpace(os.Getenv("SUPABASE_URL")), "/")
+	if endpoint != "" {
+		parsed, err := url.Parse(endpoint)
+		if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Path != "" || parsed.Fragment != "" ||
+			(parsed.Scheme != "https" && !(os.Getenv("APP_ENV") == "local" && parsed.Scheme == "http" && (parsed.Hostname() == "localhost" || parsed.Hostname() == "127.0.0.1"))) {
+			return nil, errors.New("SUPABASE_URL tidak valid")
+		}
+		endpoint += "/auth/v1/user"
+	}
+	auth := supabaseAuth{endpoint: endpoint, key: os.Getenv("SUPABASE_PUBLISHABLE_KEY"), client: &http.Client{
+		Timeout:       3 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
+	return newApp(auth, pool), nil
+}
+
+func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
+	a := api{auth: auth, store: store{pool}}
+	app := fiber.New(fiber.Config{BodyLimit: 16 << 10, ReadTimeout: 8 * time.Second, WriteTimeout: 10 * time.Second,
+		ErrorHandler: func(c fiber.Ctx, err error) error {
+			var httpError *fiber.Error
+			if errors.As(err, &httpError) {
+				return fail(c, httpError.Code, httpCode(httpError.Code), "Permintaan tidak dapat diproses.")
+			}
+			log.Printf("request_id=%s error_type=%T", requestid.FromContext(c), err)
+			return fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan pada layanan.")
+		},
+	})
+	app.Use(requestid.New())
+	app.Use(func(c fiber.Ctx) error {
+		ctx, cancel := context.WithTimeout(c.Context(), 6*time.Second)
+		defer cancel()
+		c.SetContext(ctx)
+		c.Set("Cache-Control", "no-store")
+		c.Set("X-Content-Type-Options", "nosniff")
+		return c.Next()
+	})
+	v1 := app.Group("/api/v1")
+	v1.Get("/health", func(c fiber.Ctx) error { return respond(c, 200, fiber.Map{"status": "ok"}, "") })
+	v1.Get("/ready", func(c fiber.Ctx) error {
+		if pool == nil || pool.Ping(c.Context()) != nil {
+			return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Database belum siap.")
+		}
+		return respond(c, 200, fiber.Map{"status": "ready"}, "")
+	})
+	v1.Get("/me", a.authorize, a.me)
+	v1.Get("/businesses/me", a.authorize, a.ownBusiness)
+	v1.Post("/businesses/me/publish", a.authorize, a.publish)
+	v1.Post("/businesses", a.authorize, a.create)
+	v1.Get("/businesses", a.directory)
+	v1.Get("/businesses/:slug", a.detail)
+	return app
+}
+
+func httpCode(status int) string {
+	switch status {
+	case 404:
+		return "NOT_FOUND"
+	case 413:
+		return "PAYLOAD_TOO_LARGE"
+	default:
+		return "INVALID_REQUEST"
+	}
+}
+
+func respond(c fiber.Ctx, status int, data any, cursor string) error {
+	meta := fiber.Map{"request_id": requestid.FromContext(c)}
+	if cursor != "" {
+		meta["next_cursor"] = cursor
+	}
+	return c.Status(status).JSON(fiber.Map{"data": data, "meta": meta})
+}
+
+func fail(c fiber.Ctx, status int, code, message string) error {
+	return c.Status(status).JSON(fiber.Map{
+		"error": fiber.Map{"code": code, "message": message},
+		"meta":  fiber.Map{"request_id": requestid.FromContext(c)},
+	})
+}
+
+func (a api) authorize(c fiber.Ctx) error {
+	user, err := a.auth.Verify(c.Context(), c.Get("Authorization"))
+	if errors.Is(err, errUnauthenticated) {
+		return fail(c, 401, "UNAUTHENTICATED", "Silakan masuk kembali.")
+	}
+	if err != nil || a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Layanan akun belum tersedia.")
+	}
+	session, err := a.store.account(c.Context(), user)
+	if err != nil {
+		return err
+	}
+	if session.Status != "active" {
+		return fail(c, 403, "FORBIDDEN", "Akun ini sedang dibatasi.")
+	}
+	c.Locals("account", session)
+	return c.Next()
+}
+
+func (a api) me(c fiber.Ctx) error {
+	session := c.Locals("account").(account)
+	if session.Role == "business_manager" {
+		result, err := a.store.ownedBusiness(c.Context(), session.ID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err == nil {
+			session.Business = result
+		}
+	}
+	return respond(c, 200, session, "")
+}
+
+func (a api) ownBusiness(c fiber.Ctx) error {
+	session := c.Locals("account").(account)
+	if session.Role != "business_manager" {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	result, err := a.store.ownedBusiness(c.Context(), session.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fail(c, 404, "NOT_FOUND", "Usaha belum dibuat.")
+	}
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, result, "")
+}
+
+func decodeJSON(c fiber.Ctx, target any) bool {
+	decoder := json.NewDecoder(strings.NewReader(string(c.Body())))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(target) == nil && decoder.Decode(new(any)) == io.EOF
+}
+
+func (a api) create(c fiber.Ctx) error {
+	session := c.Locals("account").(account)
+	if session.Role != "business_manager" {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	key := c.Get("Idempotency-Key")
+	var input businessInput
+	if !uuidPattern.MatchString(key) || !decodeJSON(c, &input) {
+		return fail(c, 400, "INVALID_REQUEST", "Isi profil dan kunci pengiriman tidak valid.")
+	}
+	input.Name = strings.TrimSpace(input.Name)
+	input.City = strings.TrimSpace(input.City)
+	input.Description = strings.TrimSpace(input.Description)
+	if !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) || (!input.Producer && !input.Retailer) {
+		return fail(c, 422, "VALIDATION_FAILED", "Isi nama, kota, dan minimal satu jenis kemitraan.")
+	}
+	result, err := a.store.createBusiness(c.Context(), session.ID, key, input)
+	if errors.Is(err, errConflict) {
+		return fail(c, 409, "IDEMPOTENCY_CONFLICT", "Satu akun hanya dapat memiliki satu usaha. Muat ulang profil usaha.")
+	}
+	if err != nil {
+		return err
+	}
+	return respond(c, 201, result, "")
+}
+
+func validLength(s string, min, max int) bool {
+	length := utf8.RuneCountInString(s)
+	return !strings.ContainsRune(s, 0) && length >= min && length <= max
+}
+
+func (a api) publish(c fiber.Ctx) error {
+	session := c.Locals("account").(account)
+	if session.Role != "business_manager" {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	var input struct {
+		Version int64 `json:"expected_version"`
+	}
+	if !decodeJSON(c, &input) || input.Version <= 0 {
+		return fail(c, 422, "VALIDATION_FAILED", "Versi profil tidak valid.")
+	}
+	result, err := a.store.publishBusiness(c.Context(), session.ID, input.Version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fail(c, 409, "VERSION_CONFLICT", "Profil sudah berubah. Muat ulang untuk melihat status terbaru.")
+	}
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) detail(c fiber.Ctx) error {
+	slug := c.Params("slug")
+	if len(slug) > 100 || !slugPattern.MatchString(slug) {
+		return fail(c, 404, "NOT_FOUND", "Profil usaha tidak ditemukan.")
+	}
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Direktori belum tersedia.")
+	}
+	result, err := a.store.detail(c.Context(), slug)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fail(c, 404, "NOT_FOUND", "Profil usaha tidak ditemukan.")
+	}
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) directory(c fiber.Ctx) error {
+	q, city, position, cursor := c.Query("q"), c.Query("city"), c.Query("position"), c.Query("cursor")
+	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || (position != "" && position != "producer" && position != "retailer") ||
+		(cursor != "" && (len(cursor) > 100 || !slugPattern.MatchString(cursor))) {
+		return fail(c, 400, "INVALID_REQUEST", "Filter pencarian tidak valid.")
+	}
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Direktori belum tersedia.")
+	}
+	const pageSize = 20
+	items, err := a.store.directory(c.Context(), q, city, position, cursor, pageSize+1)
+	if err != nil {
+		return err
+	}
+	next := ""
+	if len(items) > pageSize {
+		items = items[:pageSize]
+		next = items[pageSize-1].Slug
+	}
+	if items == nil {
+		items = []publicBusiness{}
+	}
+	return respond(c, 200, items, next)
+}

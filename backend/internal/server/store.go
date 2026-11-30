@@ -1,0 +1,127 @@
+package server
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var errConflict = errors.New("state conflict")
+
+type businessInput struct {
+	Name        string `json:"name"`
+	City        string `json:"city"`
+	Description string `json:"description"`
+	Producer    bool   `json:"supplies_products"`
+	Retailer    bool   `json:"accepts_consignment"`
+}
+
+type publicBusiness struct {
+	Slug string `json:"slug"`
+	businessInput
+}
+
+type business struct {
+	publicBusiness
+	ID         string `json:"id"`
+	Visibility string `json:"visibility"`
+	Version    int64  `json:"version"`
+}
+
+type account struct {
+	identity
+	Role     string    `json:"role"`
+	Status   string    `json:"status"`
+	Business *business `json:"business"`
+}
+
+type store struct{ pool *pgxpool.Pool }
+
+const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment`
+const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version`
+
+func (b *publicBusiness) fields() []any {
+	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer}
+}
+
+func (b *business) fields() []any {
+	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version)
+}
+
+func (s store) account(ctx context.Context, user identity) (account, error) {
+	a := account{identity: user}
+	_, err := s.pool.Exec(ctx, `INSERT INTO lokama.profiles (user_id) VALUES ($1::uuid) ON CONFLICT DO NOTHING`, user.ID)
+	if err != nil {
+		return a, err
+	}
+	err = s.pool.QueryRow(ctx, `SELECT role, status FROM lokama.profiles WHERE user_id = $1::uuid`, user.ID).Scan(&a.Role, &a.Status)
+	return a, err
+}
+
+func (s store) ownedBusiness(ctx context.Context, ownerID string) (*business, error) {
+	var b business
+	err := s.pool.QueryRow(ctx, `SELECT `+businessColumns+` FROM lokama.businesses b WHERE b.owner_id = $1::uuid`, ownerID).Scan(b.fields()...)
+	return &b, err
+}
+
+func (s store) createBusiness(ctx context.Context, ownerID, key string, input businessInput) (*business, error) {
+	payload, err := json.Marshal(input)
+	if err != nil {
+		return nil, err
+	}
+	hash := sha256.Sum256(payload)
+	var b business
+	err = s.pool.QueryRow(ctx, `INSERT INTO lokama.businesses AS b
+		(owner_id, slug, name, city, description, supplies_products, accepts_consignment, creation_key, creation_hash)
+		VALUES ($1::uuid, 'usaha-' || gen_random_uuid()::text, $2, $3, $4, $5, $6, $7::uuid, $8)
+		ON CONFLICT (owner_id) DO NOTHING RETURNING `+businessColumns,
+		ownerID, input.Name, input.City, input.Description, input.Producer, input.Retailer, key, hash[:]).Scan(b.fields()...)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return &b, err
+	}
+	err = s.pool.QueryRow(ctx, `SELECT `+businessColumns+` FROM lokama.businesses b
+		WHERE b.owner_id = $1::uuid AND b.creation_key = $2::uuid AND b.creation_hash = $3`, ownerID, key, hash[:]).Scan(b.fields()...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errConflict
+	}
+	return &b, err
+}
+
+func (s store) publishBusiness(ctx context.Context, ownerID string, version int64) (*business, error) {
+	var b business
+	err := s.pool.QueryRow(ctx, `UPDATE lokama.businesses AS b SET visibility = 'public', version = version + 1
+		WHERE owner_id = $1::uuid AND version = $2 AND visibility = 'private' RETURNING `+businessColumns,
+		ownerID, version).Scan(b.fields()...)
+	return &b, err
+}
+
+const directoryTable = ` FROM lokama.businesses b JOIN lokama.profiles p ON p.user_id = b.owner_id
+	WHERE b.visibility = 'public' AND p.status = 'active'`
+
+func (s store) detail(ctx context.Context, slug string) (publicBusiness, error) {
+	var b publicBusiness
+	err := s.pool.QueryRow(ctx, `SELECT `+publicColumns+directoryTable+` AND b.slug = $1`, slug).Scan(b.fields()...)
+	return b, err
+}
+
+func (s store) directory(ctx context.Context, q, city, position, after string, limit int) ([]publicBusiness, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+publicColumns+directoryTable+`
+		AND ($1 = '' OR strpos(lower(b.name), lower($1)) > 0 OR strpos(lower(b.city), lower($1)) > 0)
+		AND ($2 = '' OR lower(b.city) = lower($2))
+		AND ($3 = '' OR ($3 = 'producer' AND b.supplies_products) OR ($3 = 'retailer' AND b.accepts_consignment))
+		AND b.slug > $4 ORDER BY b.slug LIMIT $5`, strings.TrimSpace(q), strings.TrimSpace(city), position, after, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows,
+		func(row pgx.CollectableRow) (publicBusiness, error) {
+			var b publicBusiness
+			err := row.Scan(b.fields()...)
+			return b, err
+		})
+}
