@@ -76,7 +76,7 @@ func TestPublicBusinessProjection(t *testing.T) {
 	if err := json.Unmarshal(payload, &fields); err != nil {
 		t.Fatal(err)
 	}
-	if len(fields) != 6 || fields["supplies_products"] != true || fields["name"] != "Usaha Aman" {
+	if len(fields) != 7 || fields["supplies_products"] != true || fields["name"] != "Usaha Aman" {
 		t.Fatalf("unexpected public fields: %s", payload)
 	}
 }

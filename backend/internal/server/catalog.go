@@ -1,0 +1,335 @@
+package server
+
+import (
+	"errors"
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+type productInput struct {
+	Name       string `json:"name"`
+	SKU        string `json:"sku"`
+	Category   string `json:"category"`
+	Unit       string `json:"unit"`
+	Price      int64  `json:"price_amount"`
+	Visibility string `json:"visibility"`
+	Version    int64  `json:"expected_version"`
+}
+
+type product struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	SKU        string `json:"sku"`
+	Category   string `json:"category"`
+	Unit       string `json:"unit"`
+	Price      int64  `json:"price_amount"`
+	Visibility string `json:"visibility"`
+	Archived   bool   `json:"archived"`
+	Version    int64  `json:"version"`
+}
+
+type catalogItem struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Category     string `json:"category"`
+	Unit         string `json:"unit"`
+	BusinessName string `json:"business_name"`
+	BusinessSlug string `json:"business_slug"`
+}
+
+const ownProductColumns = "p.id::text, p.name, p.sku, p.category, p.unit, p.price_amount, p.visibility, p.archived, p.version"
+
+func scanProduct(row interface{ Scan(...any) error }) (product, error) {
+	var p product
+	err := row.Scan(&p.ID, &p.Name, &p.SKU, &p.Category, &p.Unit, &p.Price, &p.Visibility, &p.Archived, &p.Version)
+	return p, err
+}
+
+func (a api) registerCatalog(v1 fiber.Router) {
+	v1.Get("/categories", a.categories)
+	v1.Get("/map/businesses", a.mapBusinesses)
+	v1.Patch("/businesses/me", a.authorize, a.updateBusiness)
+	v1.Post("/businesses/me/hide", a.authorize, a.hideBusiness)
+	v1.Get("/products/public", a.catalog)
+	v1.Get("/products", a.authorize, a.myProducts)
+	v1.Post("/products", a.authorize, a.createProduct)
+	v1.Patch("/products/:id", a.authorize, a.updateProduct)
+	v1.Post("/products/:id/archive", a.authorize, a.archiveProduct)
+}
+
+func (a api) manager(c fiber.Ctx) (account, bool) {
+	user := c.Locals("account").(account)
+	return user, user.Role == "business_manager"
+}
+
+func catalogError(c fiber.Ctx, err error) error {
+	var pgErr *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return fail(c, 409, "VERSION_CONFLICT", "Data belum tersedia atau sudah diubah. Muat ulang untuk melanjutkan.")
+	case errors.As(err, &pgErr) && pgErr.Code == "23505":
+		return fail(c, 409, "DUPLICATE_SKU", "SKU sudah digunakan di usaha ini.")
+	case errors.As(err, &pgErr) && (pgErr.Code == "23503" || pgErr.Code == "23514"):
+		return fail(c, 422, "VALIDATION_FAILED", "Periksa kategori dan nilai yang dimasukkan.")
+	default:
+		return err
+	}
+}
+
+func (a api) categories(c fiber.Ctx) error {
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Kategori belum tersedia.")
+	}
+	type category struct {
+		Code  string `json:"code"`
+		Label string `json:"label"`
+	}
+	rows, err := a.store.pool.Query(c.Context(), "SELECT code, label FROM lokama.categories ORDER BY label")
+	if err != nil {
+		return err
+	}
+	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[category])
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, items, "")
+}
+
+func (a api) myProducts(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	cursor := c.Query("cursor")
+	if cursor != "" && !uuidPattern.MatchString(cursor) {
+		return fail(c, 400, "INVALID_REQUEST", "Halaman katalog tidak valid.")
+	}
+	rows, err := a.store.pool.Query(c.Context(), `SELECT `+ownProductColumns+` FROM lokama.products p
+ JOIN lokama.businesses b ON b.id=p.business_id WHERE b.owner_id=$1::uuid AND
+ ($2='' OR p.id > NULLIF($2,'')::uuid) ORDER BY p.id LIMIT 21`, user.ID, cursor)
+	if err != nil {
+		return err
+	}
+	items, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (product, error) { return scanProduct(r) })
+	if err != nil {
+		return err
+	}
+	next := ""
+	if len(items) > 20 {
+		items = items[:20]
+		next = items[19].ID
+	}
+	return respond(c, 200, items, next)
+}
+
+func readProduct(c fiber.Ctx) (productInput, bool) {
+	var p productInput
+	if !decodeJSON(c, &p) {
+		return p, false
+	}
+	p.Name = strings.TrimSpace(p.Name)
+	p.SKU = strings.ToUpper(strings.TrimSpace(p.SKU))
+	p.Unit = strings.TrimSpace(p.Unit)
+	return p, validLength(p.Name, 2, 90) && validLength(p.SKU, 1, 40) && validLength(p.Unit, 1, 20) &&
+		len(p.Category) <= 40 && slugPattern.MatchString(p.Category) && p.Price >= 0 && p.Price <= 1000000000 &&
+		(p.Visibility == "private" || p.Visibility == "public")
+}
+
+func (a api) createProduct(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	input, valid := readProduct(c)
+	if !valid {
+		return fail(c, 422, "VALIDATION_FAILED", "Lengkapi nama produk, SKU, kategori, satuan, dan harga.")
+	}
+	row := a.store.pool.QueryRow(c.Context(), `INSERT INTO lokama.products AS p
+ (business_id,name,sku,category,unit,price_amount,visibility)
+ SELECT id,$2,$3,$4,$5,$6,$7 FROM lokama.businesses WHERE owner_id=$1::uuid
+ RETURNING `+ownProductColumns, user.ID, input.Name, input.SKU, input.Category, input.Unit, input.Price, input.Visibility)
+	result, err := scanProduct(row)
+	if err != nil {
+		return catalogError(c, err)
+	}
+	return respond(c, 201, result, "")
+}
+
+func (a api) updateProduct(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	input, valid := readProduct(c)
+	id := c.Params("id")
+	if !valid || input.Version < 1 || !uuidPattern.MatchString(id) {
+		return fail(c, 422, "VALIDATION_FAILED", "Data atau versi produk tidak valid.")
+	}
+	row := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.products p SET name=$3,sku=$4,category=$5,unit=$6,
+ price_amount=$7,visibility=$8,version=p.version+1 FROM lokama.businesses b WHERE b.id=p.business_id AND
+ b.owner_id=$1::uuid AND p.id=$2::uuid AND p.version=$9 AND NOT p.archived RETURNING `+ownProductColumns,
+		user.ID, id, input.Name, input.SKU, input.Category, input.Unit, input.Price, input.Visibility, input.Version)
+	result, err := scanProduct(row)
+	if err != nil {
+		return catalogError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) archiveProduct(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	var input struct {
+		Version int64 `json:"expected_version"`
+	}
+	id := c.Params("id")
+	if !decodeJSON(c, &input) || input.Version < 1 || !uuidPattern.MatchString(id) {
+		return fail(c, 422, "VALIDATION_FAILED", "Versi produk tidak valid.")
+	}
+	row := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.products p SET archived=true, visibility='private', version=p.version+1
+ FROM lokama.businesses b WHERE b.id=p.business_id AND b.owner_id=$1::uuid AND p.id=$2::uuid AND p.version=$3 AND NOT p.archived
+ RETURNING `+ownProductColumns, user.ID, id, input.Version)
+	result, err := scanProduct(row)
+	if err != nil {
+		return catalogError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) catalog(c fiber.Ctx) error {
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Katalog belum tersedia.")
+	}
+	q, category, owner, cursor := strings.TrimSpace(c.Query("q")), c.Query("category"), c.Query("business"), c.Query("cursor")
+	if !validLength(q, 0, 100) || len(category) > 40 || len(owner) > 100 || (cursor != "" && !uuidPattern.MatchString(cursor)) {
+		return fail(c, 400, "INVALID_REQUEST", "Filter katalog tidak valid.")
+	}
+	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug FROM lokama.products p
+ JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
+ WHERE b.visibility='public' AND u.status='active' AND p.visibility='public' AND NOT p.archived
+ AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR strpos(lower(b.name),lower($1))>0)
+ AND ($2='' OR p.category=$2) AND ($3='' OR b.slug=$3) AND ($4='' OR p.id>NULLIF($4,'')::uuid)
+ ORDER BY p.id LIMIT 21`, q, category, owner, cursor)
+	if err != nil {
+		return err
+	}
+	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[catalogItem])
+	if err != nil {
+		return err
+	}
+	next := ""
+	if len(items) > 20 {
+		items = items[:20]
+		next = items[19].ID
+	}
+	return respond(c, 200, items, next)
+}
+
+type mapPoint struct {
+	Slug      string  `json:"slug"`
+	Name      string  `json:"name"`
+	City      string  `json:"city"`
+	Latitude  float64 `json:"public_latitude"`
+	Longitude float64 `json:"public_longitude"`
+}
+
+func (a api) mapBusinesses(c fiber.Ctx) error {
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Peta belum tersedia.")
+	}
+	q, city, position, category := strings.TrimSpace(c.Query("q")), strings.TrimSpace(c.Query("city")), c.Query("position"), c.Query("category")
+	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || len(category) > 40 || (position != "" && position != "producer" && position != "retailer") {
+		return fail(c, 400, "INVALID_REQUEST", "Filter peta tidak valid.")
+	}
+	bounds := [4]float64{94.8, -11.5, 141.2, 6.1}
+	if bbox := c.Query("bbox"); bbox != "" {
+		values := strings.Split(bbox, ",")
+		if len(values) != 4 {
+			return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
+		}
+		for i, part := range values {
+			value, err := strconv.ParseFloat(part, 64)
+			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+				return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
+			}
+			bounds[i] = value
+		}
+		if bounds[0] > bounds[2] || bounds[1] > bounds[3] {
+			return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
+		}
+	}
+	rows, err := a.store.pool.Query(c.Context(), `SELECT b.slug,b.name,b.city,b.public_latitude,b.public_longitude`+directoryTable+directoryFilter+`
+ AND b.public_longitude BETWEEN $5 AND $7 AND b.public_latitude BETWEEN $6 AND $8 ORDER BY b.slug LIMIT 100`,
+		q, city, position, category, bounds[0], bounds[1], bounds[2], bounds[3])
+	if err != nil {
+		return err
+	}
+	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[mapPoint])
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, items, "")
+}
+
+func (a api) updateBusiness(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	var input struct {
+		businessInput
+		Category  string   `json:"category"`
+		Latitude  *float64 `json:"public_latitude"`
+		Longitude *float64 `json:"public_longitude"`
+		Version   int64    `json:"expected_version"`
+	}
+	if !decodeJSON(c, &input) {
+		return fail(c, 400, "INVALID_REQUEST", "Profil tidak valid.")
+	}
+	input.Name = strings.TrimSpace(input.Name)
+	input.City = strings.TrimSpace(input.City)
+	input.Description = strings.TrimSpace(input.Description)
+	if input.Version < 1 || !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) ||
+		(!input.Producer && !input.Retailer) || len(input.Category) > 40 || !slugPattern.MatchString(input.Category) ||
+		((input.Latitude == nil) != (input.Longitude == nil)) ||
+		(input.Latitude != nil && (*input.Latitude < -11.5 || *input.Latitude > 6.1 || *input.Longitude < 94.8 || *input.Longitude > 141.2)) {
+		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama, kota, kategori, dan koordinat publik yang diisi.")
+	}
+	var result business
+	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b SET name=$2,city=$3,description=$4,supplies_products=$5,
+ accepts_consignment=$6,category=$7,public_latitude=$8,public_longitude=$9,version=b.version+1
+ WHERE owner_id=$1::uuid AND version=$10 RETURNING `+businessColumns,
+		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version).Scan(result.fields()...)
+	if err != nil {
+		return catalogError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) hideBusiness(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	var input struct {
+		Version int64 `json:"expected_version"`
+	}
+	if !decodeJSON(c, &input) || input.Version < 1 {
+		return fail(c, 422, "VALIDATION_FAILED", "Versi profil tidak valid.")
+	}
+	var result business
+	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b SET visibility='private',version=version+1
+ WHERE b.owner_id=$1::uuid AND b.version=$2 AND b.visibility='public' RETURNING `+businessColumns,
+		user.ID, input.Version).Scan(result.fields()...)
+	if err != nil {
+		return catalogError(c, err)
+	}
+	return respond(c, 200, result, "")
+}

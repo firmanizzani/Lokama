@@ -34,7 +34,7 @@ func FromEnvironment() (*fiber.App, error) {
 		if err != nil {
 			return nil, errors.New("DATABASE_URL tidak valid")
 		}
-		cfg.MaxConns = 4
+		cfg.MaxConns = min(cfg.MaxConns, 4)
 		cfg.MinConns = 0
 		cfg.ConnConfig.ConnectTimeout = 3 * time.Second
 		cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
@@ -94,6 +94,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	v1.Post("/businesses", a.authorize, a.create)
 	v1.Get("/businesses", a.directory)
 	v1.Get("/businesses/:slug", a.detail)
+	a.registerCatalog(v1)
 	return app
 }
 
@@ -248,8 +249,8 @@ func (a api) detail(c fiber.Ctx) error {
 }
 
 func (a api) directory(c fiber.Ctx) error {
-	q, city, position, cursor := c.Query("q"), c.Query("city"), c.Query("position"), c.Query("cursor")
-	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || (position != "" && position != "producer" && position != "retailer") ||
+	q, city, position, category, cursor := c.Query("q"), c.Query("city"), c.Query("position"), c.Query("category"), c.Query("cursor")
+	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || len(category) > 40 || (position != "" && position != "producer" && position != "retailer") ||
 		(cursor != "" && (len(cursor) > 100 || !slugPattern.MatchString(cursor))) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter pencarian tidak valid.")
 	}
@@ -257,7 +258,7 @@ func (a api) directory(c fiber.Ctx) error {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Direktori belum tersedia.")
 	}
 	const pageSize = 20
-	items, err := a.store.directory(c.Context(), q, city, position, cursor, pageSize+1)
+	items, err := a.store.directory(c.Context(), q, city, position, category, cursor, pageSize+1)
 	if err != nil {
 		return err
 	}

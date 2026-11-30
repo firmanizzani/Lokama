@@ -22,15 +22,18 @@ type businessInput struct {
 }
 
 type publicBusiness struct {
-	Slug string `json:"slug"`
+	Slug     string `json:"slug"`
+	Category string `json:"category"`
 	businessInput
 }
 
 type business struct {
 	publicBusiness
-	ID         string `json:"id"`
-	Visibility string `json:"visibility"`
-	Version    int64  `json:"version"`
+	ID         string   `json:"id"`
+	Visibility string   `json:"visibility"`
+	Latitude   *float64 `json:"public_latitude"`
+	Longitude  *float64 `json:"public_longitude"`
+	Version    int64    `json:"version"`
 }
 
 type account struct {
@@ -42,15 +45,15 @@ type account struct {
 
 type store struct{ pool *pgxpool.Pool }
 
-const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment`
-const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version`
+const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment, b.category`
+const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version, b.public_latitude, b.public_longitude`
 
 func (b *publicBusiness) fields() []any {
-	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer}
+	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer, &b.Category}
 }
 
 func (b *business) fields() []any {
-	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version)
+	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version, &b.Latitude, &b.Longitude)
 }
 
 func (s store) account(ctx context.Context, user identity) (account, error) {
@@ -109,19 +112,22 @@ func (s store) detail(ctx context.Context, slug string) (publicBusiness, error) 
 	return b, err
 }
 
-func (s store) directory(ctx context.Context, q, city, position, after string, limit int) ([]publicBusiness, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+publicColumns+directoryTable+`
-		AND ($1 = '' OR strpos(lower(b.name), lower($1)) > 0 OR strpos(lower(b.city), lower($1)) > 0)
-		AND ($2 = '' OR lower(b.city) = lower($2))
-		AND ($3 = '' OR ($3 = 'producer' AND b.supplies_products) OR ($3 = 'retailer' AND b.accepts_consignment))
-		AND b.slug > $4 ORDER BY b.slug LIMIT $5`, strings.TrimSpace(q), strings.TrimSpace(city), position, after, limit)
+const directoryFilter = ` AND ($1 = '' OR strpos(lower(b.name),lower($1)) > 0 OR strpos(lower(b.city),lower($1)) > 0
+ OR EXISTS (SELECT 1 FROM lokama.products p WHERE p.business_id=b.id AND p.visibility='public' AND NOT p.archived
+ AND strpos(lower(p.name),lower($1)) > 0))
+ AND ($2 = '' OR lower(b.city) = lower($2))
+ AND ($3 = '' OR ($3 = 'producer' AND b.supplies_products) OR ($3 = 'retailer' AND b.accepts_consignment))
+ AND ($4 = '' OR b.category=$4)`
+
+func (s store) directory(ctx context.Context, q, city, position, category, after string, limit int) ([]publicBusiness, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+publicColumns+directoryTable+directoryFilter+
+		` AND b.slug > $5 ORDER BY b.slug LIMIT $6`, strings.TrimSpace(q), strings.TrimSpace(city), position, category, after, limit)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows,
-		func(row pgx.CollectableRow) (publicBusiness, error) {
-			var b publicBusiness
-			err := row.Scan(b.fields()...)
-			return b, err
-		})
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (publicBusiness, error) {
+		var b publicBusiness
+		err := row.Scan(b.fields()...)
+		return b, err
+	})
 }

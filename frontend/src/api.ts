@@ -1,0 +1,63 @@
+export type Business = {
+  slug: string;
+  name: string;
+  city: string;
+  description: string;
+  supplies_products: boolean;
+  accepts_consignment: boolean;
+  category?: string;
+  public_latitude?: number | null;
+  public_longitude?: number | null;
+};
+
+export type OwnedBusiness = Business & { id: string; version: number; visibility: 'private' | 'public' };
+export type Account = {
+  id: string;
+  email: string;
+  role: 'business_manager' | 'capital_partner' | 'admin';
+  status: string;
+  business: OwnedBusiness | null;
+};
+export type Product = {
+  id: string;
+  name: string;
+  sku?: string;
+  unit: string;
+  category: string;
+  price_amount?: number;
+  visibility?: 'private' | 'public';
+  archived?: boolean;
+  version?: number;
+  business_name?: string;
+  business_slug?: string;
+};
+
+type Envelope<T> = { data: T; meta: { request_id: string; next_cursor?: string } };
+type ApiOptions = { method?: string; body?: unknown; token?: string; key?: string; signal?: AbortSignal };
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+export async function api<T>(path: string, { method = 'GET', body, token, key, signal }: ApiOptions = {}) {
+  const headers = new Headers({ Accept: 'application/json' });
+  if (token) headers.set('Authorization', 'Bearer ' + token);
+  if (key) headers.set('Idempotency-Key', key);
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+
+  let response: Response;
+  try {
+    response = await fetch((import.meta.env.VITE_API_BASE_URL || '/api/v1') + path, {
+      method, body: body === undefined ? undefined : JSON.stringify(body), headers, signal,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError(503, 'Koneksi ke Lokama terputus. Coba lagi.');
+  }
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload) {
+    throw new ApiError(response.status, payload?.error?.message || 'Layanan sedang tidak tersedia. Coba lagi.');
+  }
+  return payload as Envelope<T>;
+}
+
+export const money = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });

@@ -2,27 +2,24 @@
 
 Lokama membantu produsen dan toko UMKM membangun saluran distribusi melalui konsinyasi. Rincian produk tersedia di PRD_Lokama.md dan build.md pada folder proyek.
 
-## Fondasi backend
-
-Go Fiber menyajikan REST API dari /api/v1. Supabase Auth memverifikasi access token melalui endpoint pengguna. Postgres menyimpan role akun dan profil usaha. Akun baru memulai sebagai pengelola UMKM dan bisa membuat satu profil. Profil dibuat privat dan bisa dipublikasikan oleh pemilik. Direktori menampilkan data publik dari akun yang aktif dan dapat difilter berdasarkan nama usaha, kota, atau jenis kemitraan.
-
 ## Jalankan lokal
 
-1. Siapkan Go sesuai go.mod.
-2. Untuk menggunakan fitur akun, jalankan database/migrations/0001_foundation.sql sekali pada proyek Supabase development melalui koneksi migrasi langsung atau session pooler.
-3. Buat login PostgreSQL khusus backend dan berikan keanggotaan role lokama_app. Gunakan kredensial login tersebut dalam DATABASE_URL dengan TLS. Backend memakai pool terbatas dan menonaktifkan prepared statement tersimpan untuk transaction pooler.
-4. Set DATABASE_URL, SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY pada environment proses. Daftar variabel tersedia di .env.example.
-5. Jalankan go run ./backend/cmd/server. Server lokal berjalan di http://127.0.0.1:8080.
+1. Siapkan Go sesuai go.mod dan Node.js 24.
+2. Salin backend/.env.example ke backend/.env dan frontend/.env.example ke frontend/.env. File .env yang berisi konfigurasi lokal diabaikan oleh Git.
+3. Pada Supabase development, jalankan file database/migrations dalam urutan nama. Gunakan koneksi migrasi langsung atau session pooler.
+4. Buat database login khusus backend dengan keanggotaan role lokama_app. Isi DATABASE_URL di backend/.env dengan login tersebut dan aktifkan TLS. Backend membatasi pool dan menggunakan koneksi tanpa prepared statement yang tersimpan, sesuai mode transaction pooler.
+5. Isi URL proyek dan publishable key Supabase pada kedua file .env. Daftarkan URL lokal dan URL preview untuk redirect /app dan /atur-kata-sandi pada pengaturan Supabase Auth.
+6. Dari root repo, jalankan go run ./backend/cmd/server. Pada terminal kedua, jalankan npm ci --prefix frontend dan npm run dev --prefix frontend.
 
-| Endpoint | Fungsi |
-| --- | --- |
-| GET /api/v1/health | Periksa proses Fiber |
-| GET /api/v1/ready | Periksa koneksi database |
-| GET /api/v1/me | Akun dan profil dari access token |
-| GET /api/v1/businesses/me | Profil privat milik akun |
-| POST /api/v1/businesses | Buat profil dengan Idempotency-Key UUID |
-| POST /api/v1/businesses/me/publish | Publikasikan profil dengan expected_version |
-| GET /api/v1/businesses | Direktori dengan filter q, city, position dan cursor |
-| GET /api/v1/businesses/{slug} | Detail publik |
+Vite meneruskan request /api/v1 ke Fiber di port 8080. React menggunakan konfigurasi publik dari frontend/.env. Simpan kredensial Postgres di backend/.env.
 
-Jalankan go test ./... dan go vet ./... untuk validasi backend. Handler Go untuk Vercel tersedia di api/index.go. Rewrite, autentikasi Supabase dan koneksi pooler masih perlu diuji pada lingkungan preview.
+## Alur yang tersedia
+
+- Pendaftaran, masuk, pemulihan kata sandi, dan keluar melalui Supabase Auth.
+- Buat profil privat, ubah profil, terbitkan, atau sembunyikan dari direktori.
+- Kelola katalog produk sendiri dengan SKU unik per usaha dan arsip produk.
+- Cari usaha dan produk publik dengan filter. Peta hanya menampilkan titik perkiraan yang dipilih dan dipublikasikan pemilik.
+
+## Validasi dan deploy
+
+Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Handler Vercel berada di api/index.go. Gunakan root repo untuk proyek Vercel dan atur variabel lewat dashboard deployment. Verifikasi rewrite SPA, endpoint API, email Auth, dan koneksi pooler di preview. Tes browser lokal dapat memakai database dan layanan Auth uji.
