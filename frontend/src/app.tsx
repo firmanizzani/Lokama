@@ -141,6 +141,13 @@ export function App() {
     <Route path="app/kemitraan" element={<AccountArea section="partnerships"/>}/>
     <Route path="app/stok" element={<AccountArea section="stock"/>}/>
     <Route path="app/kasir" element={<AccountArea section="cashier"/>}/>
+    <Route path="app/laporan" element={<AccountArea section="reports"/>}/>
+    <Route path="app/stok/kedaluwarsa" element={<AccountArea section="expiry"/>}/>
+    <Route path="app/kemitraan/kondisi" element={<AccountArea section="health"/>}/>
+    <Route path="app/kemitraan/rekomendasi" element={<AccountArea section="recommendations"/>}/>
+    <Route path="app/pasokan" element={<AccountArea section="supply"/>}/>
+    <Route path="app/ai" element={<AccountArea section="assistant"/>}/>
+    <Route path="app/produk/impor" element={<AccountArea section="import"/>}/>
     <Route path="app/kasir/riwayat" element={<AccountArea section="sales"/>}/>
     <Route path="app/kasir/riwayat/:id" element={<AccountArea section="receipt"/>}/>
     <Route path="app/setoran" element={<AccountArea section="settlement"/>}/>

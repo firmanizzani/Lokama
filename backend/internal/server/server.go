@@ -24,8 +24,11 @@ import (
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 type api struct {
-	auth  authenticator
-	store store
+	auth           authenticator
+	store          store
+	assistant      assistantProvider
+	recordEnabled  bool
+	analyzeEnabled bool
 }
 
 func FromEnvironment() (*fiber.App, error) {
@@ -61,8 +64,8 @@ func FromEnvironment() (*fiber.App, error) {
 }
 
 func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
-	a := api{auth: auth, store: store{pool}}
-	app := fiber.New(fiber.Config{BodyLimit: 16 << 10, ReadTimeout: 8 * time.Second, WriteTimeout: 10 * time.Second,
+	a := api{auth: auth, store: store{pool}, assistant: configuredAssistant(), recordEnabled: os.Getenv("AI_RECORD_ENABLED") == "true", analyzeEnabled: os.Getenv("AI_ANALYZE_ENABLED") == "true"}
+	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadTimeout: 8 * time.Second, WriteTimeout: 10 * time.Second,
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			var httpError *fiber.Error
 			if errors.As(err, &httpError) {
@@ -104,6 +107,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	a.registerTrade(v1)
 	a.registerPointOfSale(v1)
 	a.registerExceptions(v1)
+	a.registerInsights(v1)
 	return app
 }
 

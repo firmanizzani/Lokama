@@ -9,6 +9,7 @@ import { CategorySelect } from './discovery';
 import { TradeWorkspace } from './trade';
 import { SalesWorkspace, type SalesSection } from './pos';
 import { ExceptionsWorkspace, type ExceptionSection } from './exceptions';
+import { InsightWorkspace, type InsightSection } from './insights';
 
 type Mode = 'login' | 'register' | 'recovery' | 'password';
 const authCopy = {
@@ -174,7 +175,7 @@ function Products({ token, userID }: {token:string;userID:string}) {
     finally {setArchiving('');}
   }
   return <>
-    <div className="page-intro compact"><h1>Produk sendiri</h1><p>Kelola produk milik usahamu dan pilih yang boleh muncul di katalog mitra.</p></div>
+    <div className="page-intro compact"><h1>Produk sendiri</h1><p>Kelola produk milik usahamu dan pilih yang boleh muncul di katalog mitra.</p><Link className="text-link" to="/app/produk/impor">Impor banyak produk</Link></div>
     {selected!==undefined?<ProductEditor key={selected?.id||'new'} product={selected||undefined} token={token} close={()=>setSelected(undefined)}/>:<button className="button primary" onClick={()=>setSelected(null)}>Tambah produk</button>}
     {products.isPending&&<Notice>Memuat produk…</Notice>}{(products.isError||error)&&<Notice error>{error||errorText(products.error)}</Notice>}
     {products.data?.data.length===0&&<Notice>Belum ada produk di halaman ini.</Notice>}
@@ -187,7 +188,7 @@ function Products({ token, userID }: {token:string;userID:string}) {
   </>;
 }
 
-export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'|'opportunities'|'partnerships'|'stock'|'shipments'|SalesSection|ExceptionSection}) {
+export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'|'opportunities'|'partnerships'|'stock'|'shipments'|SalesSection|ExceptionSection|InsightSection}) {
   const {session,loading,recovery}=useSession();
   const account=useAccount();
   const query=useQueryClient();
@@ -222,11 +223,11 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
 
   return <section className="container section workspace">
     <aside className="workspace-nav"><strong>{business.name}</strong>
-      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/kasir">Kasir</NavLink><NavLink to="/app/stok">Persediaan</NavLink><NavLink to="/app/peluang">Peluang usaha</NavLink><NavLink to="/app/kemitraan">Kemitraan</NavLink><NavLink to="/app/konsinyasi/pengiriman">Pengiriman</NavLink><NavLink to="/app/konsinyasi/retur">Retur</NavLink><NavLink to="/app/konsinyasi/rekonsiliasi">Rekonsiliasi</NavLink><NavLink to="/app/setoran">Tagihan dan setoran</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
+      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/kasir">Kasir</NavLink><NavLink to="/app/stok">Persediaan</NavLink><NavLink to="/app/peluang">Peluang usaha</NavLink><NavLink to="/app/kemitraan">Kemitraan</NavLink><NavLink to="/app/konsinyasi/pengiriman">Pengiriman</NavLink><NavLink to="/app/konsinyasi/retur">Retur</NavLink><NavLink to="/app/konsinyasi/rekonsiliasi">Rekonsiliasi</NavLink><NavLink to="/app/setoran">Tagihan dan setoran</NavLink><NavLink to="/app/laporan">Laporan</NavLink><NavLink to="/app/stok/kedaluwarsa">Kedaluwarsa</NavLink><NavLink to="/app/kemitraan/kondisi">Kondisi kemitraan</NavLink><NavLink to="/app/kemitraan/rekomendasi">Rekomendasi</NavLink><NavLink to="/app/pasokan">Permintaan pasokan</NavLink><NavLink to="/app/ai">Asisten Lokama</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
       <button className="button ghost" onClick={()=>void supabase?.auth.signOut()}><LogOut size={16}/> Keluar</button>
     </aside>
     <div className="workspace-main">
-      {section==='returns'||section==='reconciliation'||section==='corrections'?<ExceptionsWorkspace section={section} token={token} accountID={userID}/>:section==='cashier'||section==='sales'||section==='receipt'||section==='settlement'?<SalesWorkspace section={section} token={token} accountID={userID}/>:section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
+      {section==='reports'||section==='expiry'||section==='health'||section==='recommendations'||section==='supply'||section==='assistant'||section==='import'?<InsightWorkspace section={section} token={token} accountID={userID}/>:section==='returns'||section==='reconciliation'||section==='corrections'?<ExceptionsWorkspace section={section} token={token} accountID={userID}/>:section==='cashier'||section==='sales'||section==='receipt'||section==='settlement'?<SalesWorkspace section={section} token={token} accountID={userID}/>:section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
         <><div className="page-intro compact"><h1>Profil usaha</h1><p>Atur informasi yang kamu bagikan ke calon mitra.</p></div><ProfileForm key={business.id} token={token} userID={userID} business={business}/></>:
         <><div className="page-intro compact"><h1>Ringkasan usaha</h1><p>Kelola profil dan produk {business.name}.</p></div><div className="editor">
         <h2>Visibilitas profil</h2><p>{business.visibility==='public'?'Profil tampil di direktori UMKM.':'Profil tersimpan privat.'}</p>

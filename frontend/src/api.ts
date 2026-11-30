@@ -42,12 +42,12 @@ export async function api<T>(path: string, { method = 'GET', body, token, key, s
   const headers = new Headers({ Accept: 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (key) headers.set('Idempotency-Key', key);
-  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  if (body !== undefined && !(body instanceof FormData)) headers.set('Content-Type', 'application/json');
 
   let response: Response;
   try {
     response = await fetch((import.meta.env.VITE_API_BASE_URL || '/api/v1') + path, {
-      method, body: body === undefined ? undefined : JSON.stringify(body), headers, signal,
+      method, body: body === undefined || body instanceof FormData ? body : JSON.stringify(body), headers, signal,
     });
   } catch (error) {
     if (signal?.aborted) throw error;

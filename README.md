@@ -26,6 +26,12 @@ Vite meneruskan request /api/v1 ke Fiber di port 8080. React menggunakan konfigu
 - Posting kasir campuran, struk, koreksi dengan persetujuan produsen, retur, dan rekonsiliasi atas kekurangan stok.
 - Terbitkan tagihan dari penjualan titipan, laporkan setoran sebagian, dan konfirmasi pembayaran oleh produsen.
 
+- Pantau laporan usaha, rekomendasi toko, kedaluwarsa, kondisi kemitraan, dan pemenuhan pasokan.
+- Impor CSV atau XLSX dengan pratinjau dan konfirmasi atomik.
+- AI Analis menggunakan angka dari laporan. AI Pencatatan menyiapkan draf stok awal yang perlu dikonfirmasi.
+
+Untuk mengaktifkan model, isi AI_PROVIDER=openai, AI_MODEL dan AI_API_KEY pada backend/.env, kemudian aktifkan flag AI_RECORD_ENABLED atau AI_ANALYZE_ENABLED. Tanpa provider, halaman analisis tetap menampilkan ringkasan laporan dan stok tetap bisa dicatat manual.
+
 ## Validasi dan deploy
 
 Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Handler Vercel berada di api/index.go. Gunakan root repo untuk proyek Vercel dan atur variabel lewat dashboard deployment. Verifikasi rewrite SPA, endpoint API, email Auth, dan koneksi pooler di preview. Tes browser lokal dapat memakai database dan layanan Auth uji.

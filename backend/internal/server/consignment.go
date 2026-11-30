@@ -173,16 +173,21 @@ func (a api) openingStock(c fiber.Ctx) error {
 	}
 	in.Lot = strings.ToUpper(strings.TrimSpace(in.Lot))
 	return a.mutate(c, "stock.open", in, 201, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
-		var id string
-		var row json.RawMessage
-		err := tx.QueryRow(ctx, `INSERT INTO lokama.stock_batches AS b (owner_id,product_id,lot_code,expires_on,opening_quantity,available_quantity)
-   SELECT $1::uuid,id,$3,NULLIF($4,'')::date,$5,$5 FROM lokama.products WHERE id=$2::uuid AND business_id=$1::uuid AND NOT archived
-   RETURNING b.id::text,to_jsonb(b)`, actor.BusinessID, in.ProductID, in.Lot, in.Expires, in.Quantity).Scan(&id, &row)
-		if err != nil {
-			return nil, err
-		}
-		return row, movement(ctx, tx, id, "", actor.BusinessID, actor.BusinessID, actor.UserID, id, "opening", "own", in.Quantity)
+		row, _, err := postOpeningBatch(ctx, tx, actor, in)
+		return row, err
 	})
+}
+
+func postOpeningBatch(ctx context.Context, tx pgx.Tx, actor tradeActor, in batchInput) (json.RawMessage, string, error) {
+	var id string
+	var row json.RawMessage
+	err := tx.QueryRow(ctx, `INSERT INTO lokama.stock_batches AS b (owner_id,product_id,lot_code,expires_on,opening_quantity,available_quantity)
+ SELECT $1::uuid,id,$3,NULLIF($4,'')::date,$5,$5 FROM lokama.products WHERE id=$2::uuid AND business_id=$1::uuid AND NOT archived
+ RETURNING b.id::text,to_jsonb(b)`, actor.BusinessID, in.ProductID, in.Lot, in.Expires, in.Quantity).Scan(&id, &row)
+	if err != nil {
+		return nil, "", err
+	}
+	return row, id, movement(ctx, tx, id, "", actor.BusinessID, actor.BusinessID, actor.UserID, id, "opening", "own", in.Quantity)
 }
 
 func (a api) inventory(c fiber.Ctx) error {

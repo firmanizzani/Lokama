@@ -217,3 +217,11 @@ fieldset p{margin-block:0 10px;color:var(--muted);font-size:.83rem}
 .payment-row{padding:9px 0;border-top:1px solid var(--line)}
 @media(max-width:900px){.cashier-grid{grid-template-columns:1fr}}
 @media print{.site-header,.site-footer,.workspace-nav,.page-intro,.no-print{display:none!important}.workspace{display:block;width:100%;padding:0}.print-receipt{border:0;width:100%;padding:0}body{background:#fff}}
+.insight-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-block:13px}
+.insight-metrics>div{background:#f8faff;border:1px solid var(--line);border-radius:9px;display:grid;gap:5px;padding:13px}
+.insight-metrics span,.muted-note{color:var(--muted);font-size:.82rem;line-height:1.55}
+.insight-metrics strong{font-size:1.07rem;font-weight:820}
+.expiry-count{display:flex;align-items:center;gap:5px;color:#785015!important;font-weight:760}
+.assistant-form{margin-top:14px}
+.row-error{color:#8d2918!important}
+progress{width:min(100%,400px);height:16px;accent-color:var(--blue)}
