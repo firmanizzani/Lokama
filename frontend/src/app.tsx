@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigat
 import { AuthPage, AccountArea } from './account';
 import { Directory, Catalog, BusinessDetail } from './discovery';
 import { useSession } from './session';
+import { PublicOpportunities } from './trade';
 import { money } from './api';
 
 const MapPage = lazy(() => import('./map'));
@@ -40,7 +41,7 @@ function Layout() {
       <nav id="site-navigation" aria-label="Utama" className={open?'navigation open':'navigation'} onKeyDown={e=>{if(e.key==='Escape'&&open){setOpen(false);mobileButton.current?.focus();}}}>
         <NavLink end to="/">Beranda</NavLink>
         <MenuGroup title="Jelajahi" links={[['Direktori UMKM','/umkm'],['Katalog Produk','/produk']]}/>
-        <MenuGroup title="Kemitraan" links={[['Cara Kerja Konsinyasi','/cara-kerja']]}/>
+        <MenuGroup title="Kemitraan" links={[['Peluang Kemitraan','/kemitraan/peluang'],['Cara Kerja Konsinyasi','/cara-kerja']]}/>
         <NavLink to="/peta">Peta UMKM</NavLink>
         <NavLink to="/ekspansi">Peluang Ekspansi</NavLink>
         <NavLink to="/tentang">Tentang Kami</NavLink>
@@ -135,6 +136,11 @@ export function App() {
     <Route path="app" element={<AccountArea section="home"/>}/>
     <Route path="app/produk" element={<AccountArea section="products"/>}/>
     <Route path="app/pengaturan" element={<AccountArea section="settings"/>}/>
+    <Route path="kemitraan/peluang" element={<PublicOpportunities/>}/>
+    <Route path="app/peluang" element={<AccountArea section="opportunities"/>}/>
+    <Route path="app/kemitraan" element={<AccountArea section="partnerships"/>}/>
+    <Route path="app/stok" element={<AccountArea section="stock"/>}/>
+    <Route path="app/konsinyasi/pengiriman" element={<AccountArea section="shipments"/>}/>
     <Route path="dashboard" element={<Navigate to="/app" replace/>}/>
     <Route path="*" element={<section className="container section"><h1>Halaman tidak ditemukan</h1><Link className="text-link" to="/"><ArrowLeft size={16}/> Kembali ke beranda</Link></section>}/>
   </Route></Routes>;

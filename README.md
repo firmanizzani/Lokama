@@ -20,6 +20,9 @@ Vite meneruskan request /api/v1 ke Fiber di port 8080. React menggunakan konfigu
 - Kelola katalog produk sendiri dengan SKU unik per usaha dan arsip produk.
 - Cari usaha dan produk publik dengan filter. Peta hanya menampilkan titik perkiraan yang dipilih dan dipublikasikan pemilik.
 
+- Publikasikan peluang, ajukan kerja sama, dan aktifkan kesepakatan setelah dua pihak menyetujui versi yang sama.
+- Catat stok per batch, pengiriman, penerimaan sebagian, dan riwayat mutasi milik pihak terkait.
+
 ## Validasi dan deploy
 
 Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Handler Vercel berada di api/index.go. Gunakan root repo untuk proyek Vercel dan atur variabel lewat dashboard deployment. Verifikasi rewrite SPA, endpoint API, email Auth, dan koneksi pooler di preview. Tes browser lokal dapat memakai database dan layanan Auth uji.

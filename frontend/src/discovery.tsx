@@ -122,7 +122,8 @@ export function BusinessDetail() {
     <BrowseStatus loading={business.isPending} error={business.error} empty={false} retry={()=>void business.refetch()}>
       {business.data&&<><div className="page-intro"><h1>{business.data.name}</h1><p><MapPin size={16}/>{business.data.city} · {categoryLabel(business.data.category)}</p>
       <p>{business.data.description}</p><div className="tags">{business.data.supplies_products&&<span>Produsen</span>}{business.data.accepts_consignment&&<span>Toko penerima</span>}</div></div>
-      <h2>Produk untuk kemitraan</h2>
+      <div className="actions"><Link className="button primary" to={'/app/kemitraan?'+new URLSearchParams({target:slug,position:business.data.accepts_consignment?'producer':'retailer'})}>Ajukan kemitraan <ArrowRight size={16}/></Link></div>
+      <h2 className="workspace-heading">Produk untuk kemitraan</h2>
       <BrowseStatus loading={products.isPending} error={products.error} empty={products.data?.data.length===0} retry={()=>void products.refetch()}>
         <ProductCards products={products.data?.data||[]}/>
         {products.data?.meta.next_cursor&&<Link className="text-link" to={'/produk?'+new URLSearchParams({business:slug})}>Lihat seluruh katalog <ArrowRight size={16}/></Link>}

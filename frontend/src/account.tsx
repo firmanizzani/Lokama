@@ -6,6 +6,7 @@ import { api, money, type OwnedBusiness, type Product } from './api';
 import { supabase, useAccount, useSession } from './session';
 import { Notice } from './app';
 import { CategorySelect } from './discovery';
+import { TradeWorkspace } from './trade';
 
 type Mode = 'login' | 'register' | 'recovery' | 'password';
 const authCopy = {
@@ -184,7 +185,7 @@ function Products({ token, userID }: {token:string;userID:string}) {
   </>;
 }
 
-export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'}) {
+export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'|'opportunities'|'partnerships'|'stock'|'shipments'}) {
   const {session,loading,recovery}=useSession();
   const account=useAccount();
   const query=useQueryClient();
@@ -194,7 +195,7 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
 
   if (loading) return <div className="container section"><Notice>Memuat sesi akun…</Notice></div>;
   if (recovery) return <Navigate to="/atur-kata-sandi" replace/>;
-  if (!session) return <Navigate to={'/masuk?'+new URLSearchParams({next:location.pathname})} replace/>;
+  if (!session) return <Navigate to={'/masuk?'+new URLSearchParams({next:location.pathname+location.search})} replace/>;
   const token=session.access_token;
   if (account.isPending) return <div className="container section"><Notice>Memuat profil…</Notice></div>;
   if (account.isError) return <div className="container section"><Notice error>{errorText(account.error)}</Notice><button className="button outline" onClick={()=>void account.refetch()}>Coba lagi</button> <button className="button ghost" onClick={()=>void supabase?.auth.signOut()}>Keluar</button></div>;
@@ -219,11 +220,11 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
 
   return <section className="container section workspace">
     <aside className="workspace-nav"><strong>{business.name}</strong>
-      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
+      <nav aria-label="Ruang kerja"><NavLink end to="/app"><Store size={17}/>Ringkasan</NavLink><NavLink to="/app/produk"><Package size={17}/>Produk</NavLink><NavLink to="/app/stok">Persediaan</NavLink><NavLink to="/app/peluang">Peluang usaha</NavLink><NavLink to="/app/kemitraan">Kemitraan</NavLink><NavLink to="/app/konsinyasi/pengiriman">Pengiriman</NavLink><NavLink to="/app/pengaturan"><Settings size={17}/>Profil usaha</NavLink></nav>
       <button className="button ghost" onClick={()=>void supabase?.auth.signOut()}><LogOut size={16}/> Keluar</button>
     </aside>
     <div className="workspace-main">
-      {section==='products'?<Products token={token} userID={userID}/>:section==='settings'?
+      {section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
         <><div className="page-intro compact"><h1>Profil usaha</h1><p>Atur informasi yang kamu bagikan ke calon mitra.</p></div><ProfileForm key={business.id} token={token} userID={userID} business={business}/></>:
         <><div className="page-intro compact"><h1>Ringkasan usaha</h1><p>Kelola profil dan produk {business.name}.</p></div><div className="editor">
         <h2>Visibilitas profil</h2><p>{business.visibility==='public'?'Profil tampil di direktori UMKM.':'Profil tersimpan privat.'}</p>

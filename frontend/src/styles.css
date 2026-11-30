@@ -192,3 +192,16 @@ fieldset p{margin-block:0 10px;color:var(--muted);font-size:.83rem}
  .form-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+.workspace-heading{margin:21px 0 8px;font-size:1.24rem;font-weight:810}
+.trade-stack{display:grid;gap:10px}
+.trade-stack .editor{margin-bottom:10px}
+.trade-stack h3{font-weight:800;margin-bottom:7px}
+.trade-stack details{margin:8px 0}
+.trade-stack details summary{min-height:38px;padding-block:7px;font-weight:760;color:var(--deep)}
+.trade-stack dl{display:grid;gap:4px;margin-block:10px}
+.trade-stack dt{font-weight:780}
+.trade-stack dd{margin:0 0 6px;color:var(--muted)}
+.trade-stack .agreement,.trade-comment{background:#f6f7ff}
+.trade-comment{padding:9px;border-radius:7px}
+.opportunity .tags{margin:0 0 10px}
+.opportunity p svg{display:inline-block;margin-right:5px}

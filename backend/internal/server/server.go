@@ -95,6 +95,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	v1.Get("/businesses", a.directory)
 	v1.Get("/businesses/:slug", a.detail)
 	a.registerCatalog(v1)
+	a.registerTrade(v1)
 	return app
 }
 
