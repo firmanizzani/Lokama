@@ -140,6 +140,13 @@ export function App() {
     <Route path="app/peluang" element={<AccountArea section="opportunities"/>}/>
     <Route path="app/kemitraan" element={<AccountArea section="partnerships"/>}/>
     <Route path="app/stok" element={<AccountArea section="stock"/>}/>
+    <Route path="app/kasir" element={<AccountArea section="cashier"/>}/>
+    <Route path="app/kasir/riwayat" element={<AccountArea section="sales"/>}/>
+    <Route path="app/kasir/riwayat/:id" element={<AccountArea section="receipt"/>}/>
+    <Route path="app/setoran" element={<AccountArea section="settlement"/>}/>
+    <Route path="app/kasir/koreksi" element={<AccountArea section="corrections"/>}/>
+    <Route path="app/konsinyasi/retur" element={<AccountArea section="returns"/>}/>
+    <Route path="app/konsinyasi/rekonsiliasi" element={<AccountArea section="reconciliation"/>}/>
     <Route path="app/konsinyasi/pengiriman" element={<AccountArea section="shipments"/>}/>
     <Route path="dashboard" element={<Navigate to="/app" replace/>}/>
     <Route path="*" element={<section className="container section"><h1>Halaman tidak ditemukan</h1><Link className="text-link" to="/"><ArrowLeft size={16}/> Kembali ke beranda</Link></section>}/>

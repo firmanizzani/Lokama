@@ -23,11 +23,11 @@ const text=(form:FormData,name:string)=>String(form.get(name)||'').trim();
 const integer=(form:FormData,name:string)=>Number(form.get(name));
 const version=(expected_version:number)=>({expected_version});
 
-function usePrivate<T>(path:string,token:string,accountID:string,enabled=true){
+export function usePrivate<T>(path:string,token:string,accountID:string,enabled=true){
   return useQuery({queryKey:['trade',accountID,path],enabled,queryFn:({signal})=>api<T>(path,{token,signal}).then(r=>r.data)});
 }
 
-function useTradeAction(token:string) {
+export function useTradeAction(token:string) {
   const query=useQueryClient();
   const [pending,setPending]=useState('');
   const [error,setError]=useState('');

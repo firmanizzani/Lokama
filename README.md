@@ -23,6 +23,9 @@ Vite meneruskan request /api/v1 ke Fiber di port 8080. React menggunakan konfigu
 - Publikasikan peluang, ajukan kerja sama, dan aktifkan kesepakatan setelah dua pihak menyetujui versi yang sama.
 - Catat stok per batch, pengiriman, penerimaan sebagian, dan riwayat mutasi milik pihak terkait.
 
+- Posting kasir campuran, struk, koreksi dengan persetujuan produsen, retur, dan rekonsiliasi atas kekurangan stok.
+- Terbitkan tagihan dari penjualan titipan, laporkan setoran sebagian, dan konfirmasi pembayaran oleh produsen.
+
 ## Validasi dan deploy
 
 Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Handler Vercel berada di api/index.go. Gunakan root repo untuk proyek Vercel dan atur variabel lewat dashboard deployment. Verifikasi rewrite SPA, endpoint API, email Auth, dan koneksi pooler di preview. Tes browser lokal dapat memakai database dan layanan Auth uji.

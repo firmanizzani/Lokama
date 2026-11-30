@@ -205,3 +205,15 @@ fieldset p{margin-block:0 10px;color:var(--muted);font-size:.83rem}
 .trade-comment{padding:9px;border-radius:7px}
 .opportunity .tags{margin:0 0 10px}
 .opportunity p svg{display:inline-block;margin-right:5px}
+.cashier-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);align-items:start;gap:16px}
+.cart-lines>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-block:8px;font-size:.87rem}
+.cart-lines p,.payment-row p{color:var(--muted);line-height:1.6;margin:3px 0}
+.cart-total{justify-content:space-between;margin-top:13px}
+.quantity-control{flex-wrap:nowrap}
+.quantity-control .button{min-height:34px;padding:5px 9px}
+.amount-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding-block:12px;width:100%;font-size:.87rem;font-variant-numeric:tabular-nums}
+.amount-grid dd{margin:0;text-align:right;font-weight:780}
+.amount-total{font-weight:830;border-top:1px solid var(--line);padding-top:7px}
+.payment-row{padding:9px 0;border-top:1px solid var(--line)}
+@media(max-width:900px){.cashier-grid{grid-template-columns:1fr}}
+@media print{.site-header,.site-footer,.workspace-nav,.page-intro,.no-print{display:none!important}.workspace{display:block;width:100%;padding:0}.print-receipt{border:0;width:100%;padding:0}body{background:#fff}}

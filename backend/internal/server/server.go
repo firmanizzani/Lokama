@@ -17,6 +17,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -67,7 +68,12 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 			if errors.As(err, &httpError) {
 				return fail(c, httpError.Code, httpCode(httpError.Code), "Permintaan tidak dapat diproses.")
 			}
-			log.Printf("request_id=%s error_type=%T", requestid.FromContext(c), err)
+			var pgError *pgconn.PgError
+			if errors.As(err, &pgError) {
+				log.Printf("request_id=%s sqlstate=%s", requestid.FromContext(c), pgError.Code)
+			} else {
+				log.Printf("request_id=%s error_type=%T", requestid.FromContext(c), err)
+			}
 			return fail(c, 500, "INTERNAL_ERROR", "Terjadi kesalahan pada layanan.")
 		},
 	})
@@ -96,6 +102,8 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	v1.Get("/businesses/:slug", a.detail)
 	a.registerCatalog(v1)
 	a.registerTrade(v1)
+	a.registerPointOfSale(v1)
+	a.registerExceptions(v1)
 	return app
 }
 
