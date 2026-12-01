@@ -1,7 +1,7 @@
 import { publicImages } from './public-visuals';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesColumnIncreasing, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Play, Plus, Rocket, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesColumnIncreasing, Check, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Play, Plus, Rocket, Search, ShoppingBag, ShoppingCart, Sparkles, Store, Target, X } from 'lucide-react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthPage, AccountArea } from './account';
 import { Directory, Catalog, BusinessDetail } from './discovery';
@@ -106,8 +106,11 @@ const heroFeatures = [
   { title: 'Ekspansi', detail: '& pertumbuhan', icon: Rocket, href: '/ekspansi' },
 ];
 
+type DiscoveryStats = { businesses: number; products: number; partnerships: number; cities: number };
+
 function Landing() {
   const navigate = useNavigate();
+  const stats = useQuery({ queryKey: ['discovery', 'stats'], queryFn: ({ signal }) => api<DiscoveryStats>('/discovery/stats', { signal }).then(result => result.data) });
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = String(new FormData(event.currentTarget).get('q') || '').trim();
@@ -145,11 +148,18 @@ function Landing() {
         </div>
       </div>
     </section>
-    <div className="container lokama-discover-band" aria-label="Jelajahi Lokama">
-      <Link to="/umkm"><Store aria-hidden="true"/><span><strong>Jelajahi UMKM</strong><small>Temukan produsen dan toko</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-      <Link to="/produk"><PackageOpen aria-hidden="true"/><span><strong>Katalog produk</strong><small>Lihat produk untuk titip jual</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-      <Link to="/kemitraan/peluang"><Handshake aria-hidden="true"/><span><strong>Peluang kemitraan</strong><small>Lihat kebutuhan usaha</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-      <Link to="/peta"><MapPin aria-hidden="true"/><span><strong>Peta UMKM</strong><small>Jelajahi lokasi mitra</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+    <div className="container lokama-discover-band" aria-label="Statistik dan direktori Lokama">
+      {([
+        ['businesses', '/umkm', 'UMKM publik', 'Jelajahi UMKM', Store],
+        ['products', '/produk', 'Produk lokal', 'Katalog produk', PackageOpen],
+        ['partnerships', '/kemitraan/peluang', 'Kemitraan aktif', 'Peluang kemitraan', Handshake],
+        ['cities', '/peta', 'Kota terjangkau', 'Peta UMKM', MapPin],
+      ] as const).map(([key, path, caption, navigationLabel, Icon]) =>
+        <Link key={key} to={path}><Icon aria-hidden="true"/><span>
+          <strong>{typeof stats.data?.[key] === 'number' ? stats.data[key].toLocaleString('id-ID') : navigationLabel}</strong>
+          {typeof stats.data?.[key] === 'number' && <small>{caption}</small>}
+        </span><ArrowUpRight size={16} aria-hidden="true"/></Link>,
+      )}
     </div>
     <section className="container lokama-section">
       <div className="lokama-section-heading"><h2>Dua jalur kemitraan di Lokama</h2><p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p></div>
@@ -210,6 +220,7 @@ function ConsignmentGuide() {
       <img src={publicImages.consignment} width={760} height={504} alt="Ilustrasi penyerahan paket barang titipan di toko."/>
       <div><h2>Kelola barang titipan dari pengiriman sampai setoran</h2>
         <p>Produsen dan toko dapat melihat status barang, penjualan, serta hak masing-masing dari satu pencatatan.</p>
+        <ul className="consignment-checks"><li><Check size={16} aria-hidden="true"/> Catat produk sendiri dan titipan dalam satu kasir</li><li><Check size={16} aria-hidden="true"/> Pantau stok per batch</li><li><Check size={16} aria-hidden="true"/> Lihat bagian produsen dan toko</li></ul>
         <Link className="button primary" to="/kemitraan/peluang">Lihat peluang kemitraan <ArrowRight size={16} aria-hidden="true"/></Link>
       </div>
     </div>
@@ -226,12 +237,17 @@ function AboutLokama() {
         <Link className="button primary" to="/umkm">Jelajahi UMKM <ArrowRight size={16} aria-hidden="true"/></Link>
       </div>
     </div>
+    <div className="about-points">
+      <article><Target size={22} aria-hidden="true"/><h2>Visi</h2><p>Memperluas akses UMKM ke mitra titip jual di berbagai wilayah.</p></article>
+      <article><Handshake size={22} aria-hidden="true"/><h2>Misi</h2><p>Memudahkan pencarian mitra dan pencatatan stok, penjualan, serta setoran bersama.</p></article>
+      <article><ChartNoAxesColumnIncreasing size={22} aria-hidden="true"/><h2>Operasional terbuka</h2><p>Membantu produsen dan toko menilai kerja sama melalui catatan yang dapat ditinjau.</p></article>
+    </div>
   </section>;
 }
 
 
 const info = {
-  privasi: { title:'Privasi profil usaha', text:'Profil usaha disimpan privat sampai kamu memublikasikannya.', entries:[['Data direktori','Nama, kota, kategori, deskripsi, dan kemampuan kemitraan tampil saat profil diterbitkan.'],['Lokasi perkiraan','Titik perkiraan hanya muncul jika kamu mengisinya dan profil dipublikasikan.']] },
+  privasi: { title:'Privasi profil usaha', text:'Profil usaha disimpan privat sampai kamu memublikasikannya.', entries:[['Data direktori','Nama, kota, kategori, deskripsi, foto, dan jenis kemitraan tampil saat profil diterbitkan. Produk dan harga jualnya ikut tampil jika produk dipublikasikan.'],['Lokasi perkiraan','Titik perkiraan hanya muncul jika kamu mengisinya dan profil dipublikasikan.']] },
   ketentuan: { title:'Ketentuan penggunaan', text:'Pakai Lokama untuk kemitraan usaha dan pencatatan yang disetujui pihak terkait.', entries:[['Profil dan produk','Masukkan informasi yang akurat dan publikasikan materi yang berhak kamu bagikan.'],['Simulasi ekspansi','Penjajakan modal di Lokama menggunakan data dan alur simulasi.']] },
   bantuan: { title:'Bantuan', text:'Gunakan panduan ini untuk memulai profil usaha dan menemukan mitra.', entries:[['Membuat profil','Masuk, lengkapi profil usaha, lalu pilih terbitkan saat siap menampilkannya di direktori.'],['Lupa kata sandi','Buka halaman masuk dan pilih lupa kata sandi untuk meminta tautan pemulihan.']] },
 };
@@ -250,10 +266,10 @@ export function App() {
     <Route path="cara-kerja" element={<ConsignmentGuide/>}/>
     <Route path="tentang" element={<AboutLokama/>}/>
     {Object.keys(info).map(name=><Route key={name} path={name} element={<InfoPage name={name as keyof typeof info}/>}/>)}
-    <Route path="masuk" element={<AuthPage mode="login"/>}/>
-    <Route path="daftar" element={<AuthPage mode="register"/>}/>
-    <Route path="lupa-kata-sandi" element={<AuthPage mode="recovery"/>}/>
-    <Route path="atur-kata-sandi" element={<AuthPage mode="password"/>}/>
+    <Route path="masuk" element={<AuthPage key="login" mode="login"/>}/>
+    <Route path="daftar" element={<AuthPage key="register" mode="register"/>}/>
+    <Route path="lupa-kata-sandi" element={<AuthPage key="recovery" mode="recovery"/>}/>
+    <Route path="atur-kata-sandi" element={<AuthPage key="password" mode="password"/>}/>
     <Route path="onboarding" element={<AccountArea section="onboarding"/>}/>
     <Route path="app" element={<AccountArea section="home"/>}/>
     <Route path="app/produk" element={<AccountArea section="products"/>}/>

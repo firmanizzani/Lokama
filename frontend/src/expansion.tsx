@@ -28,20 +28,66 @@ function SimulationNotice(){
  return <Notice>Seluruh rencana, data, dan diskusi di halaman ini merupakan simulasi. Penjajakan berakhir pada catatan hasil diskusi.</Notice>;
 }
 
+const expansionViews = [
+ { id:'plans', label:'Rencana ekspansi' },
+ { id:'projection', label:'Simulasi proyeksi' },
+ { id:'partners', label:'Mitra ekspansi' },
+] as const;
+
+function ExpansionProjection(){
+ const [result,setResult]=useState<{current:number;target:number}>();
+ function calculate(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  const data=new FormData(event.currentTarget);
+  const price=num(data,'price');
+  setResult({current:num(data,'current')*price,target:num(data,'target')*price});
+ }
+ return <div className="expansion-projection">
+  <form className="editor form-stack" onSubmit={calculate}>
+   <h2>Simulasi omzet bulanan</h2>
+   <p>Isi perkiraan unit terjual per bulan dan harga jual rata-rata per unit.</p>
+   <div className="form-grid"><label>Unit terjual sekarang<input name="current" type="number" min={0} max={1000000} required/></label>
+    <label>Target unit terjual<input name="target" type="number" min={0} max={1000000} required/></label></div>
+   <label>Harga jual per unit (Rp)<input name="price" type="number" min={0} max={1000000000} required/></label>
+   <button className="button primary" type="submit">Hitung proyeksi</button>
+  </form>
+  <section className="editor projection-result" aria-live="polite">
+   <h2>Perkiraan omzet bruto</h2>
+   {result?<dl><div><dt>Saat ini</dt><dd>{money.format(result.current)}</dd></div><div><dt>Sesuai target</dt><dd>{money.format(result.target)}</dd></div></dl>:
+    <p>Hasil muncul setelah asumsi diisi.</p>}
+   <p className="muted-note">Perhitungan mengalikan unit terjual dengan harga rata-rata, sebelum biaya dan retur.</p>
+  </section>
+ </div>;
+}
+
 export function ExpansionPublic(){
+ const [view,setView]=useState<typeof expansionViews[number]['id']>('plans');
  const plans=useQuery({queryKey:['discovery','expansion'],queryFn:({signal})=>api<PublicPlan[]>('/expansion/plans',{signal}).then(r=>r.data)});
- return <section className="container section">
+ return <section className="container section public-opportunities">
   <div className="page-intro public-listing-intro"><div><h1>Peluang Ekspansi</h1><p>Pelajari rencana pengembangan UMKM dan ajukan minat berdiskusi melalui akun calon mitra modal simulasi.</p></div><Link className="button outline" to="/app/ekspansi">Susun rencana <ArrowRight size={16} aria-hidden="true"/></Link></div>
+  <div className="public-listing-tabs" role="group" aria-label="Bagian peluang ekspansi">{expansionViews.map(item=>
+   <button key={item.id} type="button" aria-pressed={view===item.id} onClick={()=>setView(item.id)}>{item.label}</button>,
+  )}</div>
   <SimulationNotice/>
-  {plans.data?.length===0?<Notice>Belum ada rencana simulasi yang diterbitkan.</Notice>:
+  {view==='plans'&&(plans.data?.length===0?<Notice>Belum ada rencana simulasi yang diterbitkan.</Notice>:
    <BrowseStatus error={plans.error} loading={plans.isPending} empty={false} retry={()=>void plans.refetch()}>
-   <div className="results">{plans.data?.map(p=><article key={p.id} className="editor opportunity public-visual-card">
-    <img alt="" loading="lazy" width={760} height={504} src={publicImages.consignment}/><div>
-    <div className="tags"><span>Simulasi</span></div><h2>{p.title}</h2><p>{p.business_name} · {p.city}</p><p>{p.public_summary}</p>
-    <p>Perkiraan kebutuhan modal {money.format(p.funding_need)}</p><Link className="text-link" to={'/ekspansi/'+p.id}>Lihat rencana <ArrowRight size={16}/></Link>
-   </div></article>)}</div></BrowseStatus>}
+    <div className="public-deal-list">{plans.data?.map(plan=><article key={plan.id} className="editor opportunity public-visual-card">
+      <img alt="" loading="lazy" width={760} height={504} src={publicImages.consignment}/><div>
+       <div className="tags"><span>Rencana simulasi</span></div><h2>{plan.title}</h2><p>{plan.business_name} · {plan.city}</p><p>{plan.public_summary}</p>
+       <div className="public-deal-actions"><div><span>Perkiraan kebutuhan modal</span><strong>{money.format(plan.funding_need)}</strong></div>
+        <Link className="button primary" to={'/ekspansi/'+plan.id}>Lihat rencana <ArrowRight size={16} aria-hidden="true"/></Link></div>
+      </div>
+    </article>)}</div>
+   </BrowseStatus>)}
+  {view==='projection'&&<ExpansionProjection/>}
+  {view==='partners'&&<div className="lokama-editorial-feature">
+   <img alt="" loading="lazy" width={760} height={504} src={publicImages.market}/>
+   <div><h2>Penjajakan bersama calon mitra modal</h2><p>Buka rencana ekspansi yang diminati untuk memulai diskusi. Pemilik usaha dapat memberi izin akses ke ringkasan laporan simulasi.</p>
+    <Link className="button primary" to="/mitra-modal">Buka ruang mitra modal <ArrowRight size={16} aria-hidden="true"/></Link></div>
+  </div>}
  </section>;
 }
+
 
 export function ExpansionDetail(){
  const {id=''}=useParams();

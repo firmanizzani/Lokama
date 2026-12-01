@@ -1,7 +1,7 @@
 import { publicImages } from './public-visuals';
 import { CatalogImage, ImageFileField, ProfileImageEditor, saveImage } from './media';
 import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
-import { ArrowLeft, ArrowRight, Package, Store, Plus, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Package, Store, Plus, Upload } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type Account, type OwnedBusiness, type Product } from './api';
@@ -34,6 +34,15 @@ function safeTarget(value: string|null) {
     ? parsed.pathname + parsed.search : '/app';
 }
 
+function RegistrationProgress({ current }: { current: number }) {
+  return <ol className="registration-progress" aria-label="Tahap pendaftaran UMKM">
+    {['Buat akun', 'Verifikasi email', 'Profil usaha'].map((name, index)=>
+      <li key={name} aria-current={index===current?'step':undefined}><span aria-hidden="true">{index+1}</span>{name}</li>,
+    )}
+  </ol>;
+}
+
+
 export function AuthPage({mode}: {mode: Mode}) {
   const { session, loading, recovery, finishRecovery } = useSession();
   const [search]=useSearchParams();
@@ -42,6 +51,7 @@ export function AuthPage({mode}: {mode: Mode}) {
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const [title,subtitle,button]=authCopy[mode];
+  const [showPassword,setShowPassword]=useState(false);
   const target=safeTarget(search.get('next'));
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -77,20 +87,34 @@ export function AuthPage({mode}: {mode: Mode}) {
   if (session && recovery && mode!=='password') return <Navigate to="/atur-kata-sandi" replace/>;
   if (session && (mode==='login'||mode==='register')) return <Navigate to={target} replace/>;
   return <section className="container section auth-page"><div className="auth-aside has-auth-art">
-    <Store size={34} aria-hidden="true"/><p>{mode==='register'?'Mulai kemitraan untuk usahamu.':'Kelola usaha dan kemitraan dalam satu akun.'}</p><Link to="/umkm">Lihat direktori <ArrowRight size={17} aria-hidden="true"/></Link>
+    <span className="auth-logo"><Store size={23} aria-hidden="true"/> Lokama</span>
+    <p>{mode==='register'?'Bergabung dengan ekosistem Lokama':'Kelola usaha dan kemitraan dalam satu akun'}</p>
+    <ul className="auth-benefits">
+      <li><Check size={17} aria-hidden="true"/> Temukan mitra titip jual</li>
+      <li><Check size={17} aria-hidden="true"/> Kelola kasir, stok, dan setoran</li>
+      <li><Check size={17} aria-hidden="true"/> Pantau kinerja usaha</li>
+    </ul>
+    <Link to="/umkm">Lihat direktori <ArrowRight size={17} aria-hidden="true"/></Link>
     <img src={mode==='register'?publicImages.producer:publicImages.market} width={760} height={504} alt=""/>
   </div><div className="auth-form">
     <h1>{title}</h1><p>{subtitle}</p>
+    {mode==='register'&&<RegistrationProgress current={message?1:0}/>}
     {!supabase && <Notice error>Konfigurasi layanan akun belum tersedia.</Notice>}
     {mode==='password'&&!loading&&!recovery&&<Notice error>Tautan pemulihan tidak aktif. Minta tautan baru untuk melanjutkan.</Notice>}
     {message && <Notice>{message}</Notice>}{error && <Notice error>{error}</Notice>}
     <form className="form-stack" onSubmit={submit}>
       {mode!=='password' && <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>}
-      {mode!=='recovery' && <label>Kata sandi<input name="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} required minLength={mode==='login'?1:8}/></label>}
+      {mode!=='recovery' && <div className="auth-password">
+        <label htmlFor="lokama-password">Kata sandi</label>
+        <div><input id="lokama-password" name="password" type={showPassword?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} required minLength={mode==='login'?1:8}/>
+          <button type="button" aria-label={showPassword?'Sembunyikan kata sandi':'Tampilkan kata sandi'} aria-pressed={showPassword} onClick={()=>setShowPassword(!showPassword)}>
+            {showPassword?<EyeOff size={18} aria-hidden="true"/>:<Eye size={18} aria-hidden="true"/>}
+          </button></div>
+      </div>}
       {mode==='login'&&<Link className="text-link" to="/lupa-kata-sandi">Lupa kata sandi?</Link>}
       <button className="button primary" type="submit" disabled={!supabase||loading||pending||(mode==='password'&&!recovery)}>{pending?'Memproses…':button}<ArrowRight size={17}/></button>
     </form>
-    {mode==='login'?<p>Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link> · <Link to="/mitra-modal">Akun simulasi</Link></p>:<Link className="text-link" to="/masuk"><ArrowLeft size={16}/> Kembali ke masuk</Link>}
+    {mode==='login'?<p>Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link> · <Link to="/mitra-modal">Akun simulasi</Link></p>:mode==='register'?<p>Sudah punya akun? <Link to="/masuk">Masuk</Link></p>:<Link className="text-link" to="/masuk"><ArrowLeft size={16}/> Kembali ke masuk</Link>}
   </div></section>;
 }
 
@@ -190,7 +214,7 @@ function ProductEditor({ product, token, close }: { product?: Product; token: st
     <label>SKU<input name="sku" required maxLength={40} defaultValue={product?.sku}/></label></div>
     <div className="form-grid"><CategorySelect name="category" defaultValue={product?.category||'lainnya'} optional={false}/><label>Satuan<input name="unit" maxLength={20} placeholder="Contoh kotak" required defaultValue={product?.unit}/></label></div>
     <div className="form-grid"><label>Harga jual sendiri (Rp)<input name="price_amount" type="number" required min={0} max={1000000000} step={1} defaultValue={product?.price_amount}/></label>
-    <label>Visibilitas<select name="visibility" defaultValue={product?.visibility||'private'}><option value="private">Privat</option><option value="public">Tampilkan di katalog mitra</option></select></label></div>
+    <label>Visibilitas<select name="visibility" defaultValue={product?.visibility||'private'}><option value="private">Privat</option><option value="public">Tampilkan produk dan harga di katalog</option></select></label></div>
     {product?.image_id && !file && <CatalogImage kind="product" imageID={product.image_id} token={token}
       className="profile-image-preview" alt="Foto produk saat ini"/>}
     <ImageFileField file={file} setFile={next => { setFile(next); if (next) setRemove(false); }} noun="Foto produk (opsional)" disabled={pending}/>
@@ -276,7 +300,7 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
   if (account.data.role==='admin') return <Navigate to="/admin" replace/>;
   if (!business&&section!=='onboarding') return <Navigate to="/onboarding" replace/>;
   if (business&&section==='onboarding') return <Navigate to="/app" replace/>;
-  if (!business) return <section className="container section editor-page"><div className="page-intro compact"><h1>Buat profil usaha</h1><p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p></div><ProfileForm token={token} userID={userID}/></section>;
+  if (!business) return <section className="container section editor-page"><div className="page-intro compact"><h1>Buat profil usaha</h1><p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p></div><RegistrationProgress current={2}/><ProfileForm token={token} userID={userID}/></section>;
 
   async function publish() {
     if(!business) return;

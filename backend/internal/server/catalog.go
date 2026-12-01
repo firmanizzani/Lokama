@@ -42,6 +42,7 @@ type catalogItem struct {
 	BusinessName string  `json:"business_name"`
 	BusinessSlug string  `json:"business_slug"`
 	ImageID      *string `json:"image_id,omitempty"`
+	PublicPrice  *int64  `json:"public_price,omitempty"`
 }
 
 const ownProductColumns = "p.id::text, p.name, p.sku, p.category, p.unit, p.price_amount, p.visibility, p.archived, p.version, p.image_id"
@@ -54,6 +55,7 @@ func scanProduct(row interface{ Scan(...any) error }) (product, error) {
 
 func (a api) registerCatalog(v1 fiber.Router) {
 	v1.Get("/categories", a.categories)
+	v1.Get("/discovery/stats", a.discoveryStats)
 	v1.Get("/map/businesses", a.mapBusinesses)
 	v1.Patch("/businesses/me", a.authorize, a.updateBusiness)
 	v1.Post("/businesses/me/hide", a.authorize, a.hideBusiness)
@@ -81,6 +83,26 @@ func catalogError(c fiber.Ctx, err error) error {
 	default:
 		return err
 	}
+}
+
+func (a api) discoveryStats(c fiber.Ctx) error {
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Statistik direktori belum tersedia.")
+	}
+	data, err := readJSON(a.store.pool.QueryRow(c.Context(), `WITH public_businesses AS (
+  SELECT b.id,b.city FROM lokama.businesses b JOIN lokama.profiles u ON u.user_id=b.owner_id
+  WHERE b.visibility='public' AND u.status='active'
+ )
+ SELECT jsonb_build_object(
+  'businesses',(SELECT count(*) FROM public_businesses),
+  'products',(SELECT count(*) FROM lokama.products p JOIN public_businesses b ON b.id=p.business_id WHERE p.visibility='public' AND NOT p.archived),
+  'partnerships',(SELECT count(*) FROM lokama.partnerships k JOIN public_businesses a ON a.id=k.producer_id JOIN public_businesses b ON b.id=k.retailer_id WHERE k.status='active'),
+  'cities',(SELECT count(DISTINCT lower(trim(city))) FROM public_businesses)
+ )`))
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, data, "")
 }
 
 func (a api) categories(c fiber.Ctx) error {
@@ -210,15 +232,36 @@ func (a api) catalog(c fiber.Ctx) error {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Katalog belum tersedia.")
 	}
 	q, category, owner, cursor := strings.TrimSpace(c.Query("q")), c.Query("category"), c.Query("business"), c.Query("cursor")
-	if !validLength(q, 0, 100) || len(category) > 40 || len(owner) > 100 || (cursor != "" && !uuidPattern.MatchString(cursor)) {
+	sortBy := c.Query("sort")
+	minimum, minErr := strconv.ParseInt(c.Query("min_price", "0"), 10, 64)
+	maximum, maxErr := strconv.ParseInt(c.Query("max_price", "0"), 10, 64)
+	if !validLength(q, 0, 100) || len(category) > 40 || len(owner) > 100 ||
+		(cursor != "" && !uuidPattern.MatchString(cursor)) || minErr != nil || maxErr != nil ||
+		minimum < 0 || minimum > 1_000_000_000 || maximum < 0 || maximum > 1_000_000_000 ||
+		(maximum != 0 && maximum < minimum) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter katalog tidak valid.")
 	}
-	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug,p.image_id FROM lokama.products p
+	order, after := "p.id", "p.id>NULLIF($4,'')::uuid"
+	switch sortBy {
+	case "":
+	case "newest":
+		order = "p.created_at DESC,p.id DESC"
+		after = "(p.created_at,p.id) < (SELECT cp.created_at,cp.id FROM lokama.products cp WHERE cp.id=NULLIF($4,'')::uuid)"
+	case "name":
+		order = "lower(p.name),p.id"
+		after = "(lower(p.name),p.id) > (SELECT lower(cp.name),cp.id FROM lokama.products cp WHERE cp.id=NULLIF($4,'')::uuid)"
+	default:
+		return fail(c, 400, "INVALID_REQUEST", "Urutan katalog tidak valid.")
+	}
+	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug,p.image_id,
+ NULLIF(p.price_amount,0) AS public_price FROM lokama.products p
  JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE b.visibility='public' AND u.status='active' AND p.visibility='public' AND NOT p.archived
  AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR strpos(lower(b.name),lower($1))>0)
- AND ($2='' OR p.category=$2) AND ($3='' OR b.slug=$3) AND ($4='' OR p.id>NULLIF($4,'')::uuid)
- ORDER BY p.id LIMIT 21`, q, category, owner, cursor)
+ AND ($2='' OR p.category=$2) AND ($3='' OR b.slug=$3)
+ AND ($5::bigint=0 OR p.price_amount >= $5) AND ($6::bigint=0 OR p.price_amount BETWEEN 1 AND $6)
+ AND ($4='' OR `+after+`)
+ ORDER BY `+order+` LIMIT 21`, q, category, owner, cursor, minimum, maximum)
 	if err != nil {
 		return err
 	}

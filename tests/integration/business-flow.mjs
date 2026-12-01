@@ -77,6 +77,14 @@ try {
   await api(user,'/businesses/me/publish',200,{expected_version:businesses[user].version})
  }
  const product=await api('producer','/products',201,{name:'Brownies',sku:'BR-01',category:'makanan',unit:'kotak',price_amount:12000,visibility:'public'})
+ assert.equal((await api('producer','/products/public?sort=name&min_price=12000&max_price=12000'))[0].public_price,12000)
+ assert.deepEqual(await api('producer','/products/public?max_price=11999'),[])
+ assert.deepEqual(await api('producer','/products/public?sort=newest&cursor='+product.id),[])
+ await api('producer','/products/public?sort=invalid',400)
+ const discovery=await api('producer','/discovery/stats')
+ assert.equal(discovery.products,1)
+ assert.ok(discovery.businesses>=3)
+ assert.ok(discovery.cities>=1)
  const profileImage=await sendImage('producer','/businesses/me/image')
  assert.equal((await api('producer','/me')).business.image_id,profileImage.image_id)
  const profilePath='/media/profile/'+profileImage.image_id

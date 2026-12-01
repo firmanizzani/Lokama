@@ -76,7 +76,7 @@ export function PublicOpportunities(){
     if(cursor)next.set('cursor',cursor);else next.delete('cursor');
     setParams(next);
   }
-  return <section className="container section">
+  return <section className="container section public-opportunities">
     <div className="page-intro public-listing-intro"><div><h1>Peluang kemitraan</h1><p>Lihat kebutuhan produk dan toko mitra yang sedang dibuka.</p></div><Link className="button primary" to="/app/peluang">Buat peluang <ArrowRight size={16} aria-hidden="true"/></Link></div>
     <form className="filter-bar" onSubmit={search} key={query.replace(/(^|&)cursor=[^&]*/,'')}>
       <label className="filter-search">Pencarian<input name="q" defaultValue={params.get('q')||''} maxLength={100} placeholder="Cari peluang"/></label>
@@ -85,18 +85,31 @@ export function PublicOpportunities(){
       <CategorySelect name="category" defaultValue={params.get('category')||''}/><button className="button primary">Cari</button>
       {params.size>0&&<button type="button" className="button ghost" onClick={()=>setParams({})}>Reset</button>}
     </form>
-    <BrowseStatus error={result.error} loading={result.isPending} empty={result.data?.data.length===0} retry={()=>void result.refetch()}>
-      <div className="results">{result.data?.data.map(item=><article className="editor opportunity public-visual-card" key={item.id}>
-        <img alt="" loading="lazy" width={760} height={504} src={item.seeking==='producer'?publicImages.producer:publicImages.market}/><div>
-        <div className="tags"><span>{item.seeking==='producer'?'Mencari produk':'Mencari toko'}</span></div>
-        <h2>{item.title}</h2><p><MapPin size={15}/>{item.region} · {item.quantity.toLocaleString('id-ID')} {item.unit}</p>
-        <p>{item.schedule}</p>{item.requirements&&<p>{item.requirements}</p>}
-        <div className="actions"><Link className="text-link" to={'/umkm/'+item.business_slug}>{item.business_name}</Link>
-        <Link className="button outline" to={'/app/kemitraan?'+new URLSearchParams({target:item.business_slug||'',opportunity:item.id,position:item.seeking})}>Ajukan kemitraan <ArrowRight size={16}/></Link></div>
-      </div></article>)}</div>
-      <div className="actions">{params.has('cursor')&&<button className="button outline" onClick={()=>move()}>Halaman awal</button>}
-      {result.data?.meta.next_cursor&&<button className="button outline" onClick={()=>move(result.data!.meta.next_cursor!)}>Halaman berikutnya</button>}</div>
-    </BrowseStatus>
+    <div className="public-deal-layout">
+      <div>
+        <BrowseStatus error={result.error} loading={result.isPending} empty={result.data?.data.length===0} retry={()=>void result.refetch()}>
+          <div className="public-deal-list">{result.data?.data.map(item=><article className="editor opportunity public-visual-card" key={item.id}>
+            <img alt="" loading="lazy" width={760} height={504} src={item.seeking==='producer'?publicImages.producer:publicImages.market}/>
+            <div><div className="tags"><span>{item.seeking==='producer'?'Mencari produk':'Mencari toko'}</span></div>
+              <h2>{item.title}</h2><p><MapPin size={15} aria-hidden="true"/>{item.region} · {item.quantity.toLocaleString('id-ID')} {item.unit}</p>
+              <p>{item.schedule}</p>{item.requirements&&<p>{item.requirements}</p>}
+              <div className="actions">
+                <Link className="text-link" to={'/umkm/'+item.business_slug}>{item.business_name}</Link>
+                <Link className="button outline" to={'/app/kemitraan?'+new URLSearchParams({target:item.business_slug||'',opportunity:item.id,position:item.seeking})}>Ajukan kemitraan <ArrowRight size={16} aria-hidden="true"/></Link>
+              </div>
+            </div>
+          </article>)}</div>
+          <div className="actions">{params.has('cursor')&&<button className="button outline" onClick={()=>move()}>Halaman awal</button>}
+          {result.data?.meta.next_cursor&&<button className="button outline" onClick={()=>move(result.data!.meta.next_cursor!)}>Halaman berikutnya</button>}</div>
+        </BrowseStatus>
+      </div>
+      <aside className="public-discovery-aside">
+        <img src={publicImages.consignment} width={760} height={504} alt="" loading="lazy"/>
+        <div><h2>Temukan rekomendasi mitra</h2><p>Lihat calon mitra berdasarkan kategori usaha dan wilayah dari profilmu.</p>
+          <Link className="button primary" to="/app/kemitraan/rekomendasi">Buka rekomendasi <ArrowRight size={16} aria-hidden="true"/></Link>
+        </div>
+      </aside>
+    </div>
   </section>;
 }
 

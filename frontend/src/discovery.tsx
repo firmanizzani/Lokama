@@ -1,10 +1,10 @@
-import { publicImages, shopIllustration } from './public-visuals';
+import { productIllustration, shopIllustration } from './public-visuals';
 import { CatalogImage } from './media';
-import { lazy, type FormEvent, type ReactNode } from 'react';
+import { lazy, type FormEvent, type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, MapPin, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LayoutGrid, List, MapPin, Search, SlidersHorizontal, Store } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { api, type Business, type Product } from './api';
+import { api, money, type Business, type Product } from './api';
 import { Notice } from './app';
 const ReportBusinessForm = lazy(() => import('./platform').then(m => ({default:m.ReportBusinessForm})));
 
@@ -75,7 +75,7 @@ function BrowseCover({ kind, imageID, source, name }: {
     fallback={<><img src={source} width={760} height={504} alt="" loading="lazy" decoding="async"/><small className="illustration-label">Ilustrasi</small></>}/>;
 }
 
-function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; children: ReactNode }) {
+export function BrowseLayout({ mode, children }: { mode: 'business' | 'product' | 'map'; children: ReactNode }) {
   const [params, setParams] = useSearchParams();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,34 +85,45 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
     }
     const owner = params.get('business');
     if (owner) next.set('business', owner);
+    const sort = params.get('sort');
+    if (sort) next.set('sort', sort);
     setParams(next);
   }
-  const positions = [{ label: 'Semua UMKM', value: '' }, { label: 'Produsen', value: 'producer' }, { label: 'Toko penerima', value: 'retailer' }];
-  function linkFor(position: string) {
+  const productMode = mode === 'product';
+  const filterKey = productMode ? 'category' : 'position';
+  const roles = productMode
+    ? [{ label: 'Semua produk', value: '' }, { label: 'Makanan', value: 'makanan' }, { label: 'Minuman', value: 'minuman' }, { label: 'Kerajinan', value: 'kerajinan' }]
+    : [{ label: 'Semua UMKM', value: '' }, { label: 'Produsen', value: 'producer' }, { label: 'Toko penerima', value: 'retailer' }];
+  function linkFor(value: string) {
     const next = new URLSearchParams(params);
     next.delete('cursor');
-    if (position) next.set('position', position); else next.delete('position');
-    return '/umkm' + (next.size ? '?' + next : '');
+    if (value) next.set(filterKey, value); else next.delete(filterKey);
+    const path = productMode ? '/produk' : mode === 'map' ? '/peta' : '/umkm';
+    return path + (next.size ? '?' + next : '');
   }
 
   return <div className="browse-layout">
     <form className="browse-filters" onSubmit={submit} key={params.toString()} aria-label="Pencarian dan filter">
       <div className="browse-search">
         <label><Search size={20} aria-hidden="true"/><span className="sr-only">Pencarian</span>
-          <input name="q" maxLength={100} defaultValue={params.get('q') || ''} placeholder={mode === 'business' ? 'Cari UMKM, produk, kota' : 'Cari produk atau usaha'}/>
+          <input name="q" maxLength={100} defaultValue={params.get('q') || ''} placeholder={productMode ? 'Cari produk atau usaha' : 'Cari UMKM, produk, kota'}/>
         </label>
         <button className="button primary" type="submit">Cari</button>
       </div>
-      {mode === 'business' && <nav className="browse-roles" aria-label="Jenis UMKM">{positions.map(({ label, value }) =>
-        <Link key={value} aria-current={(params.get('position') || '') === value ? 'page' : undefined} to={linkFor(value)}>{label}</Link>,
-      )}</nav>}
+      <nav className="browse-roles" aria-label={productMode ? 'Kategori produk' : 'Jenis UMKM'}>{roles.map(({ label, value }) =>
+        <Link key={value} aria-current={(params.get(filterKey) || '') === value ? 'page' : undefined} to={linkFor(value)}>{label}</Link>,
+      )}</nav>
       <div className="browse-sidebar">
-        <div className="browse-filter-title"><SlidersHorizontal size={17} aria-hidden="true"/><h2>Filter {mode === 'business' ? 'usaha' : 'produk'}</h2></div>
+        <div className="browse-filter-title"><SlidersHorizontal size={17} aria-hidden="true"/><h2>Filter {productMode ? 'produk' : 'usaha'}</h2></div>
         <CategorySelect name="category" defaultValue={params.get('category') || ''}/>
-        {mode === 'business' && <>
+        {!productMode && <>
           <input type="hidden" name="position" value={params.get('position') || ''}/>
           <label>Kota<input name="city" maxLength={70} defaultValue={params.get('city') || ''} placeholder="Semua kota"/></label>
         </>}
+        {productMode && <fieldset className="browse-price-filter"><legend>Harga jual</legend>
+          <label>Minimum (Rp)<input type="number" name="min_price" min={0} max={1000000000} step={1} defaultValue={params.get('min_price') || ''} placeholder="0"/></label>
+          <label>Maksimum (Rp)<input type="number" name="max_price" min={1} max={1000000000} step={1} defaultValue={params.get('max_price') || ''} placeholder="Tanpa batas"/></label>
+        </fieldset>}
         <div className="actions"><button className="button outline" type="submit">Terapkan</button>
           {params.size > 0 && <button className="button ghost" type="button" onClick={() => setParams({})}>Reset</button>}</div>
       </div>
@@ -142,16 +153,43 @@ export function useDirectory(params:URLSearchParams) {
   return useQuery({queryKey:['discovery','businesses',query],queryFn:({signal})=>api<Business[]>('/businesses?'+query,{signal})});
 }
 
+type BrowseView = 'grid' | 'list';
+
+function BrowseToolbar({ count, noun, view, setView, sortable = false }: {
+  count: number; noun: string; view: BrowseView; setView: (view: BrowseView) => void; sortable?: boolean;
+}) {
+  const [params, setParams] = useSearchParams();
+  return <div className="browse-toolbar">
+    <p className="browse-summary">{count} {noun} di halaman ini</p>
+    <div className="browse-toolbar-controls">
+      <div className="browse-view" role="group" aria-label="Tampilan hasil">
+        <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid size={16} aria-hidden="true"/> Grid</button>
+        <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={17} aria-hidden="true"/> Daftar</button>
+      </div>
+      {sortable && <label><span className="sr-only">Urutkan produk</span><select value={params.get('sort') || ''} onChange={event => {
+        const next = new URLSearchParams(params);
+        next.delete('cursor');
+        if (event.target.value) next.set('sort', event.target.value); else next.delete('sort');
+        setParams(next);
+      }}>
+        <option value="">Urutan bawaan</option><option value="newest">Produk terbaru</option><option value="name">Nama A–Z</option>
+      </select></label>}
+    </div>
+  </div>;
+}
+
+
 export function Directory() {
   const [params] = useSearchParams();
   const result = useDirectory(params);
+  const [view, setView] = useState<BrowseView>('grid');
   return <section className="container section browse-page">
     <div className="page-intro browse-intro"><div><h1>Jelajahi UMKM</h1><p>Temukan produsen dan toko di seluruh Indonesia yang terbuka untuk kemitraan titip jual.</p></div>
       <Link className="button outline" to={'/peta?' + params}><MapPin size={17} aria-hidden="true"/> Buka peta</Link></div>
     <BrowseLayout mode="business">
       <BrowseStatus error={result.error} loading={result.isPending} empty={result.data?.data.length === 0} retry={() => void result.refetch()}>
-        <p className="browse-summary">{result.data?.data.length || 0} usaha di halaman ini</p>
-        <div className="results browse-cards">{result.data?.data.map(business => <BusinessCard key={business.slug} business={business} illustrated/>)}</div>
+        <BrowseToolbar count={result.data?.data.length || 0} noun="usaha" view={view} setView={setView}/>
+        <div className={'results browse-cards' + (view === 'list' ? ' browse-cards-list' : '')}>{result.data?.data.map(business => <BusinessCard key={business.slug} business={business} illustrated/>)}</div>
         <Pager next={result.data?.meta.next_cursor}/>
       </BrowseStatus>
     </BrowseLayout>
@@ -164,12 +202,13 @@ function useCatalog(params: URLSearchParams) {
   return useQuery({queryKey:['discovery','catalog',query],queryFn:({signal})=>api<Product[]>('/products/public?'+query,{signal})});
 }
 
-function ProductCards({ products }: { products: Product[] }) {
-  return <div className="results browse-cards">{products.map(product => <Link to={'/umkm/' + product.business_slug} className="result-card browse-card" key={product.id}>
+function ProductCards({ products, view = 'grid' }: { products: Product[]; view?: BrowseView }) {
+  return <div className={'results browse-cards' + (view === 'list' ? ' browse-cards-list' : '')}>{products.map(product => <Link to={'/umkm/' + product.business_slug} className="result-card browse-card" key={product.id}>
     <BrowseCover kind="product" imageID={product.image_id} name={product.name}
-      source={product.category === 'makanan' ? publicImages.food : publicImages.consignment}/>
+      source={productIllustration(product.name, product.category)}/>
     <div className="result-content"><h2>{product.name}</h2><p>{product.business_name}</p>
       <div className="tags"><span>{categoryLabel(product.category)}</span><span>{product.unit}</span></div>
+      {product.public_price != null && <p className="catalog-price"><strong>{money.format(product.public_price)}</strong><span> / {product.unit}</span></p>}
     </div>
   </Link>)}</div>;
 }
@@ -177,13 +216,14 @@ function ProductCards({ products }: { products: Product[] }) {
 export function Catalog() {
   const [params] = useSearchParams();
   const result = useCatalog(params);
+  const [view, setView] = useState<BrowseView>('grid');
   return <section className="container section browse-page">
     <div className="page-intro browse-intro"><div><h1>Katalog produk</h1><p>Lihat produk yang ditawarkan produsen untuk kerja sama titip jual.</p></div>
       <Link className="button outline" to="/umkm"><Store size={17} aria-hidden="true"/> Jelajahi UMKM</Link></div>
     <BrowseLayout mode="product">
       <BrowseStatus error={result.error} loading={result.isPending} empty={result.data?.data.length === 0} retry={() => void result.refetch()}>
-        <p className="browse-summary">{result.data?.data.length || 0} produk di halaman ini</p>
-        <ProductCards products={result.data?.data || []}/><Pager next={result.data?.meta.next_cursor}/>
+        <BrowseToolbar count={result.data?.data.length || 0} noun="produk" view={view} setView={setView} sortable/>
+        <ProductCards products={result.data?.data || []} view={view}/><Pager next={result.data?.meta.next_cursor}/>
       </BrowseStatus>
     </BrowseLayout>
   </section>;

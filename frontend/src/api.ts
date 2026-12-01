@@ -26,6 +26,7 @@ export type Product = {
   unit: string;
   category: string;
   price_amount?: number;
+  public_price?: number;
   visibility?: 'private' | 'public';
   archived?: boolean;
   version?: number;
