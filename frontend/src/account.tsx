@@ -1,7 +1,9 @@
+import { readRegistrationDraft, RegistrationFinish } from './registration';
 import { publicImages } from './public-visuals';
 import { CatalogImage, ImageFileField, ProfileImageEditor, saveImage } from './media';
 import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Package, Store, Plus, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Package, Plus, Upload } from 'lucide-react';
+import { BrandIcon } from './brand';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type Account, type OwnedBusiness, type Product } from './api';
@@ -18,10 +20,9 @@ const InsightWorkspace = lazy(() => import('./insights').then(m => ({default:m.I
 const ExpansionWorkspace = lazy(() => import('./expansion').then(m => ({default:m.ExpansionWorkspace})));
 const NotificationsWorkspace = lazy(() => import('./platform').then(m => ({default:m.NotificationsWorkspace})));
 
-type Mode = 'login' | 'register' | 'recovery' | 'password';
+type Mode = 'login' | 'recovery' | 'password';
 const authCopy = {
   login: ['Masuk ke Lokama','Akses profil usaha dan katalogmu.','Masuk'],
-  register: ['Daftar UMKM','Buat akun pengelola untuk mulai mengisi profil usaha.','Buat akun'],
   recovery: ['Lupa kata sandi?','Minta tautan pemulihan untuk alamat email akunmu.','Kirim tautan'],
   password: ['Atur kata sandi baru','Gunakan kata sandi yang mudah kamu ingat dan sulit ditebak.','Simpan kata sandi'],
 };
@@ -33,15 +34,6 @@ function safeTarget(value: string|null) {
   return parsed.origin === window.location.origin && /^\/(?:app(?:\/|$)|onboarding$|umkm\/|ekspansi\/|diskusi\/|mitra-modal(?:\/|$)|admin$)/.test(parsed.pathname)
     ? parsed.pathname + parsed.search : '/app';
 }
-
-function RegistrationProgress({ current }: { current: number }) {
-  return <ol className="registration-progress" aria-label="Tahap pendaftaran UMKM">
-    {['Buat akun', 'Verifikasi email', 'Profil usaha'].map((name, index)=>
-      <li key={name} aria-current={index===current?'step':undefined}><span aria-hidden="true">{index+1}</span>{name}</li>,
-    )}
-  </ol>;
-}
-
 
 export function AuthPage({mode}: {mode: Mode}) {
   const { session, loading, recovery, finishRecovery } = useSession();
@@ -70,35 +62,29 @@ export function AuthPage({mode}: {mode: Mode}) {
         if (error) throw new Error('Kata sandi belum dapat diperbarui. Coba minta tautan baru.');
         finishRecovery();
         navigate('/app',{replace:true});
-      } else if (mode==='login') {
+      } else {
         const {error}=await supabase.auth.signInWithPassword({email,password});
         if (error) throw new Error('Gagal masuk. Periksa email, kata sandi, dan status verifikasi email.');
         navigate(target,{replace:true});
-      } else {
-        const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+'/app'}});
-        if (error) throw new Error('Pendaftaran belum berhasil. Periksa email dan pastikan kata sandi minimal 8 karakter.');
-        if (data.session) navigate('/app',{replace:true});
-        else setMessage('Periksa kotak masuk dan buka tautan verifikasi untuk melanjutkan.');
       }
     } catch(error) { setError(errorText(error)); }
     finally { setPending(false); }
   }
 
   if (session && recovery && mode!=='password') return <Navigate to="/atur-kata-sandi" replace/>;
-  if (session && (mode==='login'||mode==='register')) return <Navigate to={target} replace/>;
+  if (session && mode==='login') return <Navigate to={target} replace/>;
   return <section className="container section auth-page"><div className="auth-aside has-auth-art">
-    <span className="auth-logo"><Store size={23} aria-hidden="true"/> Lokama</span>
-    <p>{mode==='register'?'Bergabung dengan ekosistem Lokama':'Kelola usaha dan kemitraan dalam satu akun'}</p>
+    <span className="auth-logo"><BrandIcon/> Lokama</span>
+    <p>Kelola usaha dan kemitraan dalam satu akun</p>
     <ul className="auth-benefits">
       <li><Check size={17} aria-hidden="true"/> Temukan mitra titip jual</li>
       <li><Check size={17} aria-hidden="true"/> Kelola kasir, stok, dan setoran</li>
       <li><Check size={17} aria-hidden="true"/> Pantau kinerja usaha</li>
     </ul>
     <Link to="/umkm">Lihat direktori <ArrowRight size={17} aria-hidden="true"/></Link>
-    <img src={mode==='register'?publicImages.producer:publicImages.market} width={760} height={504} alt=""/>
+    <img src={publicImages.market} width={760} height={504} alt=""/>
   </div><div className="auth-form">
     <h1>{title}</h1><p>{subtitle}</p>
-    {mode==='register'&&<RegistrationProgress current={message?1:0}/>}
     {!supabase && <Notice error>Konfigurasi layanan akun belum tersedia.</Notice>}
     {mode==='password'&&!loading&&!recovery&&<Notice error>Tautan pemulihan tidak aktif. Minta tautan baru untuk melanjutkan.</Notice>}
     {message && <Notice>{message}</Notice>}{error && <Notice error>{error}</Notice>}
@@ -114,7 +100,7 @@ export function AuthPage({mode}: {mode: Mode}) {
       {mode==='login'&&<Link className="text-link" to="/lupa-kata-sandi">Lupa kata sandi?</Link>}
       <button className="button primary" type="submit" disabled={!supabase||loading||pending||(mode==='password'&&!recovery)}>{pending?'Memproses…':button}<ArrowRight size={17}/></button>
     </form>
-    {mode==='login'?<p>Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link> · <Link to="/mitra-modal">Akun simulasi</Link></p>:mode==='register'?<p>Sudah punya akun? <Link to="/masuk">Masuk</Link></p>:<Link className="text-link" to="/masuk"><ArrowLeft size={16}/> Kembali ke masuk</Link>}
+    {mode==='login'?<p>Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link> · <Link to="/mitra-modal">Akun simulasi</Link></p>:<Link className="text-link" to="/masuk"><ArrowLeft size={16}/> Kembali ke masuk</Link>}
   </div></section>;
 }
 
@@ -300,7 +286,9 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
   if (account.data.role==='admin') return <Navigate to="/admin" replace/>;
   if (!business&&section!=='onboarding') return <Navigate to="/onboarding" replace/>;
   if (business&&section==='onboarding') return <Navigate to="/app" replace/>;
-  if (!business) return <section className="container section editor-page"><div className="page-intro compact"><h1>Buat profil usaha</h1><p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p></div><RegistrationProgress current={2}/><ProfileForm token={token} userID={userID}/></section>;
+  const registration=readRegistrationDraft(session.user.user_metadata.lokama_registration);
+  if (!business&&registration) return <RegistrationFinish draft={registration} token={token} userID={userID}/>;
+  if (!business) return <section className="container section editor-page"><div className="page-intro compact"><h1>Buat profil usaha</h1><p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p></div><ProfileForm token={token} userID={userID}/></section>;
 
   async function publish() {
     if(!business) return;

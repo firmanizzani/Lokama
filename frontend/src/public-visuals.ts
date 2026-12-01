@@ -1,6 +1,7 @@
 export const publicImages = {
-  platform: '/images/lokama-platform.webp',
-  platformSmall: '/images/lokama-platform-720.webp',
+  platform: '/images/lokama-platform-orbit.webp',
+  platformSmall: '/images/lokama-platform-orbit-720.webp',
+  dashboardPreview: '/images/lokama-dashboard-screen.webp',
   producer: '/images/lokama-producer.webp',
   consignment: '/images/lokama-consignment.webp',
   food: '/images/lokama-food.webp',

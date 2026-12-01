@@ -1,7 +1,9 @@
+import { RegistrationPage } from './registration';
+import { BrandIcon } from './brand';
 import { publicImages } from './public-visuals';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesColumnIncreasing, Check, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Play, Plus, Rocket, Search, ShoppingBag, ShoppingCart, Sparkles, Store, Target, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesColumnIncreasing, Check, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Play, Plus, Rocket, Search, ShoppingBag, ShoppingCart, Sparkles, Store, Target, Warehouse, X } from 'lucide-react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthPage, AccountArea } from './account';
 import { Directory, Catalog, BusinessDetail } from './discovery';
@@ -21,7 +23,7 @@ export function Notice({children, error = false}: {children: ReactNode; error?: 
 }
 
 function Brand() {
-  return <Link className="brand" to="/" aria-label="Lokama, beranda"><span className="brand-icon"><Store size={20} strokeWidth={2.1}/></span>Lokama</Link>;
+  return <Link className="brand" to="/" aria-label="Lokama, beranda"><BrandIcon/>Lokama</Link>;
 }
 
 function MenuGroup({title, links}: {title: string; links: [string,string][]}) {
@@ -106,6 +108,18 @@ const heroFeatures = [
   { title: 'Ekspansi', detail: '& pertumbuhan', icon: Rocket, href: '/ekspansi' },
 ];
 
+const landingFeatures = [
+  { title: 'Peluang Kemitraan', description: 'Temukan usaha yang sedang mencari produk atau toko.', action: 'Jelajahi kemitraan', icon: Handshake, href: '/kemitraan/peluang' },
+  { title: 'Kasir Campuran', description: 'Jual produk sendiri dan titipan dalam satu struk.', action: 'Lihat demo kasir', icon: ShoppingCart, href: '#demo-kasir' },
+  { title: 'AI Pencatatan', description: 'Ubah catatan stok awal menjadi draf untuk ditinjau.', action: 'Buka pencatatan', icon: Sparkles, href: '/app/ai?mode=record' },
+  { title: 'AI Analis', description: 'Lihat ringkasan kinerja dari laporan penjualanmu.', action: 'Buka analisis', icon: ChartNoAxesColumnIncreasing, href: '/app/ai' },
+  { title: 'Konsinyasi', description: 'Kelola barang titipan dari pengiriman sampai setoran.', action: 'Pelajari konsinyasi', icon: PackageOpen, href: '/cara-kerja' },
+  { title: 'Stok & Persediaan', description: 'Pantau batch, mutasi, dan produk mendekati kedaluwarsa.', action: 'Buka persediaan', icon: Warehouse, href: '/app/stok' },
+  { title: 'Permintaan Pasokan', description: 'Catat kebutuhan stok dan ajukan pasokan tambahan.', action: 'Buka permintaan', icon: Boxes, href: '/app/pasokan' },
+  { title: 'Ekspansi Usaha', description: 'Susun rencana dan simulasikan proyeksi usaha.', action: 'Lihat peluang ekspansi', icon: Rocket, href: '/ekspansi' },
+];
+
+
 type DiscoveryStats = { businesses: number; products: number; partnerships: number; cities: number };
 
 function Landing() {
@@ -134,10 +148,17 @@ function Landing() {
           </div>
         </div>
         <div className="lokama-hero-visual">
-          <picture>
-            <source media="(max-width: 620px)" srcSet={publicImages.platformSmall}/>
-            <img src={publicImages.platform} width={1280} height={853} fetchPriority="high" alt="Ilustrasi laptop dengan dashboard operasional UMKM berwarna ungu."/>
-          </picture>
+          <div className="laptop-scene">
+            <picture>
+              <source media="(max-width: 620px)" srcSet={publicImages.platformSmall}/>
+              <img src={publicImages.platform} width={1280} height={853} fetchPriority="high" alt="Laptop memperlihatkan tangkapan layar Ringkasan UMKM Lokama dengan data demo."/>
+            </picture>
+            <svg className="laptop-screen" viewBox="0 0 1280 853" aria-hidden="true">
+              <foreignObject x="0" y="0" width="1280" height="853">
+                <img className="laptop-dashboard" src={publicImages.dashboardPreview} width={1400} height={920} alt=""/>
+              </foreignObject>
+            </svg>
+          </div>
           <div className="hero-feature-links" aria-label="Fitur Lokama">
             {heroFeatures.map(({ title, detail, href, icon: Icon }) => {
               const content = <><Icon size={23} aria-hidden="true"/><span><strong>{title}</strong><small>{detail}</small></span></>;
@@ -162,7 +183,7 @@ function Landing() {
       )}
     </div>
     <section className="container lokama-section">
-      <div className="lokama-section-heading"><h2>Dua jalur kemitraan di Lokama</h2><p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p></div>
+      <div className="lokama-section-heading landing-centered"><h2>Dua jalur kemitraan di Lokama</h2><p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p></div>
       <div className="lokama-paths">
         <article className="lokama-path"><img src={publicImages.producer} width={760} height={504} loading="lazy" alt="Produsen menyiapkan kemasan pesanan dari usaha kecil."/>
           <div><h3>Punya produk?</h3><p>Temukan toko yang menerima titipan di wilayah tujuan dan pantau penjualan produkmu di setiap mitra.</p>
@@ -173,11 +194,11 @@ function Landing() {
       </div>
     </section>
     <section className="lokama-tools-section"><div className="container lokama-section">
-      <div className="lokama-section-heading"><h2>Kelola usaha setelah kerja sama dimulai</h2></div>
-      <div className="lokama-tools">
-        {heroFeatures.map(({ title, detail, href, icon: Icon }) => {
-          const label = <><Icon size={20} aria-hidden="true"/><span><strong>{title}</strong><small>{detail}</small></span><ArrowRight size={15} aria-hidden="true"/></>;
-          return href.startsWith('#') ? <a key={href} href={href}>{label}</a> : <Link key={href} to={href}>{label}</Link>;
+      <div className="lokama-section-heading landing-centered"><h2>Fitur untuk kemitraan dan operasional</h2></div>
+      <div className="lokama-feature-grid">
+        {landingFeatures.map(({ title, description, action, icon: Icon, href }) => {
+          const content = <><Icon size={24} aria-hidden="true"/><span><strong>{title}</strong><small>{description}</small><b>{action} <ArrowRight size={14} aria-hidden="true"/></b></span></>;
+          return href.startsWith('#') ? <a key={href} href={href}>{content}</a> : <Link key={href} to={href}>{content}</Link>;
         })}
       </div>
     </div></section>
@@ -267,7 +288,7 @@ export function App() {
     <Route path="tentang" element={<AboutLokama/>}/>
     {Object.keys(info).map(name=><Route key={name} path={name} element={<InfoPage name={name as keyof typeof info}/>}/>)}
     <Route path="masuk" element={<AuthPage key="login" mode="login"/>}/>
-    <Route path="daftar" element={<AuthPage key="register" mode="register"/>}/>
+    <Route path="daftar" element={<RegistrationPage/>}/>
     <Route path="lupa-kata-sandi" element={<AuthPage key="recovery" mode="recovery"/>}/>
     <Route path="atur-kata-sandi" element={<AuthPage key="password" mode="password"/>}/>
     <Route path="onboarding" element={<AccountArea section="onboarding"/>}/>
