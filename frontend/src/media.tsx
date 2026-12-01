@@ -7,9 +7,10 @@ import { Notice } from './app';
 type ImageKind = 'profile' | 'product';
 const acceptedImages = 'image/jpeg,image/png,image/webp';
 const maxImageSize = 2 * 1024 * 1024;
+export const isDemoIllustration = (id?: string | null) => Boolean(id?.startsWith('d3a0f070'));
 
-export function CatalogImage({ kind, imageID, token, className, alt = '', fallback }: {
-  kind: ImageKind; imageID?: string | null; token?: string; className?: string; alt?: string; fallback?: ReactNode;
+export function CatalogImage({ kind, imageID, token, className, alt = '', fallback, illustrationLabel = false }: {
+  kind: ImageKind; imageID?: string | null; token?: string; className?: string; alt?: string; fallback?: ReactNode; illustrationLabel?: boolean;
 }) {
   const path = '/media/' + kind + '/' + encodeURIComponent(imageID ?? '');
   const [failedURL, setFailedURL] = useState('');
@@ -23,7 +24,8 @@ export function CatalogImage({ kind, imageID, token, className, alt = '', fallba
   const src = !imageID ? '' : token ? (link.data ?? '') : apiURL(path);
   return <span className={className} aria-hidden={alt ? undefined : true}>
     {src && failedURL !== src
-      ? <img src={src} alt={alt} loading={token ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setFailedURL(src)}/>
+      ? <><img src={src} alt={alt} loading={token ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setFailedURL(src)}/>
+        {illustrationLabel && isDemoIllustration(imageID) && <small className="illustration-label">Ilustrasi</small>}</>
       : fallback}
   </span>;
 }

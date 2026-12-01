@@ -70,7 +70,7 @@ function Pager({next}:{next?:string}) {
 function BrowseCover({ kind, imageID, source, name }: {
   kind: 'profile' | 'product'; imageID?: string | null; source: string; name: string;
 }) {
-  return <CatalogImage kind={kind} imageID={imageID} className="browse-cover"
+  return <CatalogImage kind={kind} imageID={imageID} className="browse-cover" illustrationLabel
     alt={(kind === 'profile' ? 'Foto usaha ' : 'Foto produk ') + name}
     fallback={<><img src={source} width={760} height={504} alt="" loading="lazy" decoding="async"/><small className="illustration-label">Ilustrasi</small></>}/>;
 }
@@ -90,6 +90,8 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
     setParams(next);
   }
   const productMode = mode === 'product';
+  const businessSlug = params.get('business');
+  const hasFilters = [...params.keys()].some(key => key !== 'business');
   const { data: categories } = useCategories();
   const activeCategory = params.get('category') || '';
   const filterKey = productMode ? 'category' : 'position';
@@ -133,7 +135,7 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
           <label>Maksimum (Rp)<input type="number" name="max_price" min={1} max={1000000000} step={1} defaultValue={params.get('max_price') || ''} placeholder="Tanpa batas"/></label>
         </fieldset>}
         <div className="actions"><button className="button outline" type="submit">Terapkan</button>
-          {params.size > 0 && <button className="button ghost" type="button" onClick={() => setParams({})}>Reset</button>}</div>
+          {hasFilters && <button className="button ghost" type="button" onClick={() => setParams(businessSlug ? { business: businessSlug } : {})}>Reset</button>}</div>
       </div>
     </form>
     <div className="browse-results">{children}</div>
@@ -221,13 +223,24 @@ function ProductCards({ products, view = 'grid' }: { products: Product[]; view?:
   </Link>)}</div>;
 }
 
+function useBusiness(slug: string) {
+  return useQuery({
+    queryKey: ['discovery', 'detail', slug],
+    enabled: Boolean(slug),
+    queryFn: ({ signal }) => api<Business>('/businesses/' + encodeURIComponent(slug), { signal }).then(response => response.data),
+  });
+}
+
 export function Catalog() {
   const [params] = useSearchParams();
   const result = useCatalog(params);
+  const businessSlug = params.get('business') ?? '';
+  const business = useBusiness(businessSlug);
+  const businessName = business.data?.name ?? result.data?.data[0]?.business_name;
   const [view, setView] = useState<BrowseView>('grid');
   return <section className="container section browse-page">
-    <div className="page-intro browse-intro"><div><h1>Katalog produk</h1><p>Lihat produk yang ditawarkan produsen untuk kerja sama titip jual.</p></div>
-      <Link className="button outline" to="/umkm"><Store size={17} aria-hidden="true"/> Jelajahi UMKM</Link></div>
+    <div className="page-intro browse-intro"><div><h1>{businessName ? 'Katalog ' + businessName : 'Katalog produk'}</h1><p>Lihat produk yang ditawarkan untuk kerja sama titip jual.</p></div>
+      <Link className="button outline" to={businessSlug ? '/umkm/' + encodeURIComponent(businessSlug) : '/umkm'}><Store size={17} aria-hidden="true"/> {businessSlug ? 'Lihat profil usaha' : 'Jelajahi UMKM'}</Link></div>
     <BrowseLayout mode="product">
       <BrowseStatus error={result.error} loading={result.isPending} empty={result.data?.data.length === 0} retry={() => void result.refetch()}>
         <BrowseToolbar count={result.data?.data.length || 0} noun="produk" view={view} setView={setView} sortable/>
@@ -240,7 +253,7 @@ export function Catalog() {
 
 export function BusinessDetail() {
   const {slug=''}=useParams();
-  const business=useQuery({queryKey:['discovery','detail',slug],queryFn:({signal})=>api<Business>('/businesses/'+encodeURIComponent(slug),{signal}).then(r=>r.data)});
+  const business=useBusiness(slug);
   const products=useCatalog(new URLSearchParams({business:slug}));
   return <section className="container section detail-page">
     <Link className="text-link" to="/umkm"><ArrowLeft size={17}/> Direktori UMKM</Link>
@@ -248,10 +261,10 @@ export function BusinessDetail() {
       {business.data&&<><div className="page-intro business-photo-lead"><BrowseCover kind="profile" imageID={business.data.image_id} source={shopIllustration(business.data)} name={business.data.name}/><div><h1>{business.data.name}</h1><p><MapPin size={16}/>{business.data.city} · {categoryLabel(business.data.category)}</p>
       <p>{business.data.description}</p><div className="tags">{business.data.supplies_products&&<span>Produsen</span>}{business.data.accepts_consignment&&<span>Toko penerima</span>}</div></div></div>
       <div className="actions"><Link className="button primary" to={'/app/kemitraan?'+new URLSearchParams({target:slug,position:business.data.accepts_consignment?'producer':'retailer'})}>Ajukan kemitraan <ArrowRight size={16}/></Link></div>
-      <h2 className="workspace-heading">Produk untuk kemitraan</h2>
+      <h2 className="workspace-heading">Katalog {business.data.name}</h2>
       <BrowseStatus loading={products.isPending} error={products.error} empty={products.data?.data.length===0} retry={()=>void products.refetch()}>
         <ProductCards products={products.data?.data||[]}/>
-        {products.data?.meta.next_cursor&&<Link className="text-link" to={'/produk?'+new URLSearchParams({business:slug})}>Lihat seluruh katalog <ArrowRight size={16}/></Link>}
+        {Boolean(products.data?.data.length)&&<Link className="text-link" to={'/produk?'+new URLSearchParams({business:slug})}>Lihat seluruh katalog <ArrowRight size={16}/></Link>}
       </BrowseStatus><ReportBusinessForm slug={slug}/></>}
     </BrowseStatus>
   </section>;

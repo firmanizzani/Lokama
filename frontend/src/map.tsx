@@ -8,7 +8,7 @@ import './map.css';
 import mapLand from './map-land.json';
 import { api, apiURL, type Business } from './api';
 import { BrowseStatus } from './discovery';
-import { CatalogImage } from './media';
+import { CatalogImage, isDemoIllustration } from './media';
 import { shopIllustration } from './public-visuals';
 
 type Point = Pick<Business, 'slug' | 'name' | 'city' | 'category' | 'image_id' | 'supplies_products' | 'accepts_consignment'> & {
@@ -35,7 +35,7 @@ function pointPopup(point: Point) {
   const name = document.createElement('strong');
   name.textContent = point.name;
   const city = document.createElement('small');
-  city.textContent = point.city + ' · Lokasi perkiraan';
+  city.textContent = point.city + ' · Lokasi perkiraan' + (isDemoIllustration(point.image_id) ? ' · Foto ilustrasi' : '');
   const type = document.createElement('span');
   type.className = 'map-popup-role';
   type.textContent = point.accepts_consignment ? 'Menerima titipan' : 'Produsen';

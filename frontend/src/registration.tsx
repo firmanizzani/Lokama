@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { BrandIcon } from './brand';
+import { signupErrorMessage } from './auth-errors';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Account, type OwnedBusiness } from './api';
@@ -103,6 +104,10 @@ export function RegistrationPage() {
     event.preventDefault();
     if (!supabase || pending) return;
     const password = String(new FormData(event.currentTarget).get('password') || '');
+    if (password.length < 8) {
+      setError('Kata sandi harus berisi minimal 8 karakter.');
+      return;
+    }
     const registration = readRegistrationDraft({ ...data, whatsapp: '+62' + data.phone, description: data.description.trim() });
     if (!registration) {
       move(0);
@@ -116,7 +121,7 @@ export function RegistrationPage() {
         email: data.email, password,
         options: { emailRedirectTo: window.location.origin + '/app', data: { lokama_registration: registration } },
       });
-      if (result.error) throw new Error('Pendaftaran belum berhasil. Periksa email dan kata sandi, lalu coba lagi.');
+      if (result.error) throw new Error(signupErrorMessage(result.error));
       move(2);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Akun belum dapat dibuat. Coba lagi.');
@@ -163,6 +168,7 @@ export function RegistrationPage() {
           {showPassword ? <EyeOff size={18} aria-hidden="true"/> : <Eye size={18} aria-hidden="true"/>}
         </button>
       </div></div>
+      <p className="registration-note">Minimal 8 karakter. Gunakan kata sandi yang panjang dan tidak umum; layanan akun dapat menerapkan persyaratan tambahan.</p>
       {!supabase && !loading && <Notice error>Layanan akun belum tersedia.</Notice>}
       <p className="registration-note">Nomor WhatsApp tersimpan bersama data pendaftaran akun.</p>
       <div className="registration-actions">
