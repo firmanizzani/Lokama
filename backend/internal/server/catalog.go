@@ -57,6 +57,7 @@ func (a api) registerCatalog(v1 fiber.Router) {
 	v1.Get("/categories", a.categories)
 	v1.Get("/discovery/stats", a.discoveryStats)
 	v1.Get("/map/businesses", a.mapBusinesses)
+	v1.Get("/map/filters", a.mapFilters)
 	v1.Patch("/businesses/me", a.authorize, a.updateBusiness)
 	v1.Post("/businesses/me/hide", a.authorize, a.hideBusiness)
 	v1.Get("/products/public", a.catalog)
@@ -283,6 +284,10 @@ type mapPoint struct {
 	City      string  `json:"city"`
 	Latitude  float64 `json:"public_latitude"`
 	Longitude float64 `json:"public_longitude"`
+	Category  string  `json:"category"`
+	ImageID   *string `json:"image_id,omitempty"`
+	Producer  bool    `json:"supplies_products"`
+	Retailer  bool    `json:"accepts_consignment"`
 }
 
 func (a api) mapBusinesses(c fiber.Ctx) error {
@@ -310,7 +315,7 @@ func (a api) mapBusinesses(c fiber.Ctx) error {
 			return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
 		}
 	}
-	rows, err := a.store.pool.Query(c.Context(), `SELECT b.slug,b.name,b.city,b.public_latitude,b.public_longitude`+directoryTable+directoryFilter+`
+	rows, err := a.store.pool.Query(c.Context(), `SELECT b.slug,b.name,b.city,b.public_latitude,b.public_longitude,b.category,b.image_id,b.supplies_products,b.accepts_consignment`+directoryTable+directoryFilter+`
  AND b.public_longitude BETWEEN $5 AND $7 AND b.public_latitude BETWEEN $6 AND $8 ORDER BY b.slug LIMIT 100`,
 		q, city, position, category, bounds[0], bounds[1], bounds[2], bounds[3])
 	if err != nil {
@@ -321,6 +326,26 @@ func (a api) mapBusinesses(c fiber.Ctx) error {
 		return err
 	}
 	return respond(c, 200, items, "")
+}
+
+func (a api) mapFilters(c fiber.Ctx) error {
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Filter peta belum tersedia.")
+	}
+	data, err := readJSON(a.store.pool.QueryRow(c.Context(), `WITH mapped AS (
+	 SELECT trim(b.city) AS city,b.category`+directoryTable+`
+	 AND b.public_latitude IS NOT NULL AND b.public_longitude IS NOT NULL
+	)
+	SELECT jsonb_build_object(
+	 'cities',COALESCE((SELECT jsonb_agg(city ORDER BY lower(city)) FROM
+	  (SELECT min(city) AS city FROM mapped GROUP BY lower(city)) cities),'[]'::jsonb),
+	 'categories',COALESCE((SELECT jsonb_agg(jsonb_build_object('code',code,'label',label) ORDER BY label)
+	  FROM lokama.categories WHERE code IN (SELECT category FROM mapped)),'[]'::jsonb)
+	)`))
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, data, "")
 }
 
 func (a api) updateBusiness(c fiber.Ctx) error {

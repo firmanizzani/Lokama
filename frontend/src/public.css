@@ -115,10 +115,6 @@
 .public-visual-card .tags { margin: 0 0 6px; }
 .public-visual-card .button { white-space: normal; }
 .public-expansion-banner { margin-block: 0 15px; }
-.public-map .map-layout { grid-template-columns: minmax(0, 1.75fr) minmax(235px, .85fr); }
-.public-map .map-point { background: #623de2; }
-.public-map .map-list { padding: 12px; border: 1px solid #e7e2f4; background: #fff; border-radius: 12px; }
-.public-map .map-canvas { background: #e0edf6; min-height: 430px; height: min(62vh, 560px); }
 .public-pages .auth-aside.has-auth-art { min-height: 450px; justify-content: flex-start; gap: 10px; }
 .auth-aside.has-auth-art > img { width: 100%; height: auto; max-height: 180px; object-fit: cover; border-radius: 12px; margin-top: auto; }
 .public-pages .auth-aside.has-auth-art > p { max-width: 16ch; }
@@ -164,8 +160,7 @@
   .browse-sidebar { grid-template-columns: repeat(auto-fit,minmax(min(130px,100%),1fr)); align-items: end; padding: 11px; gap: 9px; }
   .browse-filter-title { grid-column: 1 / -1; }
   .browse-roles a { padding-inline: 9px; }
-  .public-map .map-layout, .lokama-editorial-feature { grid-template-columns: minmax(0, 1fr); }
-  .public-map .map-canvas { min-height: 300px; height: 48vh; }
+  .lokama-editorial-feature { grid-template-columns: minmax(0, 1fr); }
   .lokama-editorial-feature img { min-height: 0; height: auto; aspect-ratio: 2 / 1; }
   .public-pages .auth-aside.has-auth-art { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(90px, .65fr); align-items: center; }
   .auth-aside.has-auth-art > p { grid-column: 1; }
@@ -277,19 +272,6 @@
 .catalog-price { font-size: .8rem; }
 .catalog-price strong { color: #251968; font-size: 1rem; font-weight: 850; font-variant-numeric: tabular-nums; }
 .catalog-price span { margin-left: 3px; }
-.public-map .browse-layout { grid-template-columns: minmax(162px, 210px) minmax(0, 1fr); }
-.public-map .map-layout { gap: 11px; grid-template-columns: minmax(0, 1.7fr) minmax(190px, .85fr); }
-.public-map .map-list { max-height: min(62vh, 560px); overflow: auto; }
-.map-shop { border-bottom: 1px solid #ece8f7; }
-.map-list .map-shop .browse-card { grid-template-columns: 48px minmax(0, 1fr); align-items: start; gap: 7px; padding: 3px 0; border: 0; background: transparent; }
-.map-list .map-shop .browse-cover { aspect-ratio: 1; }
-.map-list .map-shop .browse-cover .illustration-label { display: none; }
-.map-list .map-shop .result-content { padding: 1px 0 5px; }
-.map-list .map-shop .result-content h2 { font-size: .83rem; }
-.map-list .map-shop .result-content p { font-size: .75rem; margin-block: 2px; }
-.map-list .map-shop .tags { margin-top: 4px; }
-.map-list .map-shop .tags span { font-size: .68rem; }
-.map-locate { min-height: 38px; font-size: .75rem; margin-left: 55px; }
 
 .public-deal-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(230px, .9fr); align-items: start; gap: 14px; }
 .public-deal-list { display: grid; gap: 10px; }
@@ -331,15 +313,12 @@
 .auth-password button { position: absolute; inset: 1px 1px 1px auto; display: grid; place-items: center; width: 44px; color: var(--deep); border-radius: 8px; }
 .auth-password button:hover { background: #f0ecff; }
 @media(max-width: 1140px) {
-  .public-map .map-layout { grid-template-columns: minmax(0,1fr); }
-  .public-map .map-list { max-height: 420px; }
 }
 @media(max-width: 740px) {
   .public-deal-layout, .expansion-projection { grid-template-columns: minmax(0,1fr); }
   .public-discovery-aside { display: grid; grid-template-columns: minmax(96px,.7fr) minmax(0,1.3fr); }
   .public-discovery-aside img { height: 100%; aspect-ratio: auto; }
   .about-points { grid-template-columns: minmax(0,1fr); }
-  .public-map .browse-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: 'search' 'roles' 'sidebar' 'results'; }
 }
 @media(max-width: 680px) {
   .browse-price-filter { grid-column: 1 / -1; grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -509,4 +488,21 @@
   .lokama-discover-band > a { grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: left; gap: 5px; }
   .lokama-feature-grid > a { padding-inline: 7px; gap: 6px; }
   .lokama-feature-grid > a > svg { width: 18px; }
+}
+
+
+.browse-category-options { display: grid; gap: 1px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.browse-category-options legend { padding: 0; margin-bottom: 5px; color: #251f55; font-size: .82rem; }
+.browse-category-options label { display: flex; align-items: center; gap: 7px; min-height: 31px; color: #524a76; font-size: .79rem; font-weight: 650; }
+.browse-category-options input { width: 16px; height: 16px; flex-shrink: 0; accent-color: #6344df; }
+.browse-category-options label:has(:checked) { color: #4429b2; font-weight: 800; }
+.public-pages:has(.browse-page, .public-map, .public-opportunities, .lokama-editorial) {
+  background: radial-gradient(ellipse at 92% 10%, #eeecff, transparent 52%), #f7f8ff;
+}
+.public-pages .browse-roles a[aria-current] { background: #6447de; border-color: #6447de; color: #fff; }
+.public-pages .browse-card { border-color: #e1def2; }
+.public-pages .browse-card:hover { border-color: #b9acef; }
+@media(max-width: 680px) {
+  .browse-category-options { grid-column: 1 / -1; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .browse-category-options label { min-height: 44px; }
 }

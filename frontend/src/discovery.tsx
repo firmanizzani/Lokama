@@ -75,7 +75,7 @@ function BrowseCover({ kind, imageID, source, name }: {
     fallback={<><img src={source} width={760} height={504} alt="" loading="lazy" decoding="async"/><small className="illustration-label">Ilustrasi</small></>}/>;
 }
 
-export function BrowseLayout({ mode, children }: { mode: 'business' | 'product' | 'map'; children: ReactNode }) {
+function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; children: ReactNode }) {
   const [params, setParams] = useSearchParams();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,6 +90,8 @@ export function BrowseLayout({ mode, children }: { mode: 'business' | 'product' 
     setParams(next);
   }
   const productMode = mode === 'product';
+  const { data: categories } = useCategories();
+  const activeCategory = params.get('category') || '';
   const filterKey = productMode ? 'category' : 'position';
   const roles = productMode
     ? [{ label: 'Semua produk', value: '' }, { label: 'Makanan', value: 'makanan' }, { label: 'Minuman', value: 'minuman' }, { label: 'Kerajinan', value: 'kerajinan' }]
@@ -98,7 +100,7 @@ export function BrowseLayout({ mode, children }: { mode: 'business' | 'product' 
     const next = new URLSearchParams(params);
     next.delete('cursor');
     if (value) next.set(filterKey, value); else next.delete(filterKey);
-    const path = productMode ? '/produk' : mode === 'map' ? '/peta' : '/umkm';
+    const path = productMode ? '/produk' : '/umkm';
     return path + (next.size ? '?' + next : '');
   }
 
@@ -115,7 +117,13 @@ export function BrowseLayout({ mode, children }: { mode: 'business' | 'product' 
       )}</nav>
       <div className="browse-sidebar">
         <div className="browse-filter-title"><SlidersHorizontal size={17} aria-hidden="true"/><h2>Filter {productMode ? 'produk' : 'usaha'}</h2></div>
-        <CategorySelect name="category" defaultValue={params.get('category') || ''}/>
+        <fieldset className="browse-category-options"><legend>Kategori</legend>
+          <label><input type="radio" name="category" value="" defaultChecked={!activeCategory} onChange={e => e.target.form?.requestSubmit()}/> Semua kategori</label>
+          {(categories?.length ? categories : fallbackCategories).map(item => <label key={item.code}>
+            <input type="radio" name="category" value={item.code} defaultChecked={activeCategory === item.code}
+              onChange={e => e.target.form?.requestSubmit()}/>{item.label}
+          </label>)}
+        </fieldset>
         {!productMode && <>
           <input type="hidden" name="position" value={params.get('position') || ''}/>
           <label>Kota<input name="city" maxLength={70} defaultValue={params.get('city') || ''} placeholder="Semua kota"/></label>

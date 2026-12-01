@@ -87,6 +87,15 @@ try {
  assert.ok(discovery.cities>=1)
  const profileImage=await sendImage('producer','/businesses/me/image')
  assert.equal((await api('producer','/me')).business.image_id,profileImage.image_id)
+ const mapOwner=await api('producer','/businesses/me')
+ await api('producer','/businesses/me',200,{name:mapOwner.name,city:mapOwner.city,description:mapOwner.description,
+  supplies_products:true,accepts_consignment:false,category:'makanan',expected_version:mapOwner.version,
+  public_latitude:-6.98,public_longitude:110.41},randomUUID(),'PATCH')
+ const mapPoints=await api('outsider','/map/businesses?city=semarang&category=makanan')
+ assert.equal(mapPoints.length,1)
+ assert.equal(mapPoints[0].image_id,profileImage.image_id)
+ assert.equal(mapPoints[0].supplies_products,true)
+ assert.deepEqual(await api('outsider','/map/filters'),{cities:['Semarang'],categories:[{code:'makanan',label:'Makanan'}]})
  const profilePath='/media/profile/'+profileImage.image_id
  await publicImage(profilePath,302)
  await api('outsider',profilePath+'/link',404)
@@ -94,6 +103,8 @@ try {
  const profile=await api('producer','/businesses/me')
  const hidden=await api('producer','/businesses/me/hide',200,{expected_version:profile.version})
  await publicImage(profilePath,404)
+ assert.deepEqual(await api('outsider','/map/businesses'),[])
+ assert.deepEqual(await api('outsider','/map/filters'),{cities:[],categories:[]})
  await api('producer',profilePath+'/link')
  await api('producer','/businesses/me/publish',200,{expected_version:hidden.version})
  const replacement=await sendImage('producer','/businesses/me/image')
