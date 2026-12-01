@@ -22,8 +22,9 @@ type businessInput struct {
 }
 
 type publicBusiness struct {
-	Slug     string `json:"slug"`
-	Category string `json:"category"`
+	Slug     string  `json:"slug"`
+	Category string  `json:"category"`
+	ImageID  *string `json:"image_id,omitempty"`
 	businessInput
 }
 
@@ -45,11 +46,11 @@ type account struct {
 
 type store struct{ pool *pgxpool.Pool }
 
-const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment, b.category`
+const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment, b.category, b.image_id`
 const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version, b.public_latitude, b.public_longitude`
 
 func (b *publicBusiness) fields() []any {
-	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer, &b.Category}
+	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer, &b.Category, &b.ImageID}
 }
 
 func (b *business) fields() []any {

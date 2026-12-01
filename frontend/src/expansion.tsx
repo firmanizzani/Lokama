@@ -1,3 +1,4 @@
+import { publicImages } from './public-visuals';
 import { type FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, MessageSquare } from 'lucide-react';
@@ -30,14 +31,15 @@ function SimulationNotice(){
 export function ExpansionPublic(){
  const plans=useQuery({queryKey:['discovery','expansion'],queryFn:({signal})=>api<PublicPlan[]>('/expansion/plans',{signal}).then(r=>r.data)});
  return <section className="container section">
-  <div className="page-intro"><h1>Peluang Ekspansi</h1><p>Pelajari rencana pengembangan UMKM dan ajukan minat berdiskusi melalui akun calon mitra modal simulasi.</p></div>
+  <div className="page-intro public-listing-intro"><div><h1>Peluang Ekspansi</h1><p>Pelajari rencana pengembangan UMKM dan ajukan minat berdiskusi melalui akun calon mitra modal simulasi.</p></div><Link className="button outline" to="/app/ekspansi">Susun rencana <ArrowRight size={16} aria-hidden="true"/></Link></div>
   <SimulationNotice/>
   {plans.data?.length===0?<Notice>Belum ada rencana simulasi yang diterbitkan.</Notice>:
    <BrowseStatus error={plans.error} loading={plans.isPending} empty={false} retry={()=>void plans.refetch()}>
-   <div className="results">{plans.data?.map(p=><article key={p.id} className="editor opportunity">
+   <div className="results">{plans.data?.map(p=><article key={p.id} className="editor opportunity public-visual-card">
+    <img alt="" loading="lazy" width={760} height={504} src={publicImages.consignment}/><div>
     <div className="tags"><span>Simulasi</span></div><h2>{p.title}</h2><p>{p.business_name} · {p.city}</p><p>{p.public_summary}</p>
     <p>Perkiraan kebutuhan modal {money.format(p.funding_need)}</p><Link className="text-link" to={'/ekspansi/'+p.id}>Lihat rencana <ArrowRight size={16}/></Link>
-   </article>)}</div></BrowseStatus>}
+   </div></article>)}</div></BrowseStatus>}
  </section>;
 }
 
@@ -57,10 +59,10 @@ export function ExpansionDetail(){
   <Link className="text-link" to="/ekspansi"><ArrowLeft size={17}/> Peluang Ekspansi</Link>
   <SimulationNotice/>
   <BrowseStatus error={plan.error} loading={plan.isPending} empty={false} retry={()=>void plan.refetch()}>
-   {plan.data&&<div className="page-intro"><h1>{plan.data.title}</h1><p>{plan.data.business_name} · {plan.data.city}</p><p>{plan.data.public_summary}</p>
+   {plan.data&&<div className="page-intro expansion-detail-visual"><img alt="" width={760} height={504} src={publicImages.consignment}/><div><h1>{plan.data.title}</h1><p>{plan.data.business_name} · {plan.data.city}</p><p>{plan.data.public_summary}</p>
     <p>Perkiraan kebutuhan modal {money.format(plan.data.funding_need)}</p>
     {!current.session&&<Link className="button primary" to={'/masuk?'+new URLSearchParams({next:'/ekspansi/'+id})}>Masuk untuk menyatakan minat</Link>}
-   </div>}
+   </div></div>}
   </BrowseStatus>
   {plan.data&&account.data?.role==='capital_partner'&&<form className="editor form-stack" onSubmit={submit}>
    <h2>Minat berdiskusi</h2>{action.feedback}<label>Pengantar simulasi<textarea name="intro" minLength={3} maxLength={1200} rows={3} required/></label>
@@ -102,8 +104,18 @@ export function ExpansionWorkspace({token,accountID}:Props){
  }
  return <>
   <div className="page-intro compact"><h1>Rencana ekspansi</h1><p>Susun tujuan, anggaran, dan proyeksi kapasitas usaha untuk simulasi penjajakan.</p></div><SimulationNotice/>{action.feedback}
+  <div className="operations-layout expansion-layout">
+   <section aria-label="Rencana usaha">
+    <h2 className="workspace-heading">Rencana usaha</h2>
+  {list.isPending&&<Notice>Memuat rencana…</Notice>}
+  <div className="trade-stack">{list.data?.map(p=><article className="editor" key={p.id}><h2>{p.title} · {statuses[p.status]}</h2><p>{p.public_summary}</p><p>{money.format(p.funding_need)} · Simulasi</p>
+   {p.status==='draft'?<form className="form-stack" onSubmit={e=>void publish(e,p)}><label className="check"><input type="checkbox" name="share"/> Siapkan ringkasan laporan simulasi untuk diminta calon mitra</label>
+    <button className="button outline" disabled={Boolean(action.pending)}>Terbitkan ringkasan</button></form>:<Link className="text-link" to={'/ekspansi/'+p.id}>Buka ringkasan publik</Link>}
+  </article>)}</div>
+    {list.data?.length===0&&<Notice>Belum ada rencana ekspansi.</Notice>}
+    <details className="editor expansion-form"><summary>Buat draf rencana</summary>
   {list.isError?<Notice error>{list.error.message}</Notice>:<form className="editor form-stack" onSubmit={create}>
-    <h2>Buat draf rencana</h2>
+
     <label>Judul<input name="title" required minLength={3} maxLength={120}/></label>
     <label>Tujuan usaha<textarea name="objective" required minLength={3} maxLength={800} rows={2}/></label>
     <label>Ringkasan yang akan tampil publik<textarea name="summary" required minLength={3} maxLength={500} rows={2}/></label>
@@ -120,12 +132,12 @@ export function ExpansionWorkspace({token,accountID}:Props){
     <label>Risiko dan mitigasi<textarea name="risks" required minLength={3} maxLength={800} rows={2}/></label>
     <button className="button primary" disabled={Boolean(action.pending)}>Simpan draf</button>
   </form>}
-  {list.isPending&&<Notice>Memuat rencana…</Notice>}
-  <div className="trade-stack">{list.data?.map(p=><article className="editor" key={p.id}><h2>{p.title} · {statuses[p.status]}</h2><p>{p.public_summary}</p><p>{money.format(p.funding_need)} · Simulasi</p>
-   {p.status==='draft'?<form className="form-stack" onSubmit={e=>void publish(e,p)}><label className="check"><input type="checkbox" name="share"/> Siapkan ringkasan laporan simulasi untuk diminta calon mitra</label>
-    <button className="button outline" disabled={Boolean(action.pending)}>Terbitkan ringkasan</button></form>:<Link className="text-link" to={'/ekspansi/'+p.id}>Buka ringkasan publik</Link>}
-  </article>)}</div>
+    </details>
+   </section>
+   <section className="editor expansion-discussions" aria-label="Diskusi simulasi">
   <h2 className="workspace-heading" id="diskusi-ekspansi" tabIndex={-1}>Diskusi simulasi</h2><DiscussionList token={token} accountID={accountID}/>
+   </section>
+  </div>
  </>;
 }
 

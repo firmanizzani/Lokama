@@ -74,6 +74,14 @@ const reportSummarySQL = `WITH alloc AS (` + reportRows + `),
  'posted_correction_gross',COALESCE((SELECT sum(quantity*unit_sale_price) FROM corrections WHERE retailer_id=$1::uuid),0),
  'producer_rights_corrections',COALESCE((SELECT sum(quantity*unit_settlement_price) FROM corrections WHERE product_owner_id=$1::uuid AND shipment_id IS NOT NULL),0),
  'sales_count',COALESCE((SELECT count(DISTINCT sale_id) FROM alloc WHERE retailer_id=$1::uuid),0),
+ 'daily_sales',COALESCE((
+  SELECT jsonb_agg(jsonb_build_object('date',days.day::date,'total',COALESCE(totals.total,0)) ORDER BY days.day)
+  FROM generate_series($2::text::date::timestamp,$3::text::date::timestamp,interval '1 day') days(day)
+  LEFT JOIN (
+   SELECT (sold_at AT TIME ZONE 'Asia/Jakarta')::date AS day,sum(quantity*unit_sale_price) AS total
+   FROM alloc WHERE retailer_id=$1::uuid GROUP BY 1
+  ) totals ON totals.day=days.day::date
+ ),'[]'::jsonb),
  'product_units',COALESCE((SELECT sum(quantity) FROM alloc),0))`
 
 func (a api) reportSummary(c fiber.Ctx) error {

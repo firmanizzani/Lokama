@@ -115,8 +115,8 @@ func (a api) uploadEvidence(c fiber.Ctx) error {
 	if err != nil || result.RowsAffected() != 1 {
 		cleanCtx, cancel := context.WithTimeout(context.WithoutCancel(c.Context()), time.Second)
 		defer cancel()
-		removal, _ := json.Marshal(map[string][]string{"prefixes": {object}})
-		_, _ = a.storage.request(cleanCtx, http.MethodDelete, "/object/"+evidenceBucket, "application/json", removal)
+
+		_ = a.storage.removeObject(cleanCtx, evidenceBucket, object)
 		if err != nil {
 			return tradeError(c, err)
 		}
@@ -147,20 +147,37 @@ func (a api) evidenceLink(c fiber.Ctx) error {
 	if err != nil {
 		return tradeError(c, err)
 	}
-	payload := []byte(`{"expiresIn":120}`)
-	raw, err := a.storage.request(c.Context(), http.MethodPost, "/object/sign/"+evidenceBucket+"/"+object, "application/json", payload)
+	link, err := a.storage.signedObjectLink(c.Context(), evidenceBucket, object)
 	if err != nil {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Tautan bukti belum dapat dibuat.")
 	}
-	var signed struct {
+	return respond(c, 200, fiber.Map{"url": link, "expires_in": 120}, "")
+}
+
+func (s *storageClient) signedObjectLink(ctx context.Context, bucket, object string) (string, error) {
+	path := "/object/sign/" + bucket + "/" + object
+	raw, err := s.request(ctx, http.MethodPost, path, "application/json", []byte(`{"expiresIn":120}`))
+	if err != nil {
+		return "", err
+	}
+	var result struct {
 		URL string `json:"signedURL"`
 	}
-	if err = json.Unmarshal(raw, &signed); err != nil {
-		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Tautan bukti belum dapat dibuat.")
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return "", err
 	}
-	parsed, err := url.Parse(signed.URL)
-	if err != nil || parsed.Host != "" || parsed.IsAbs() || !strings.HasPrefix(parsed.Path, "/object/sign/"+evidenceBucket+"/") {
-		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Tautan bukti belum dapat dibuat.")
+	signed, err := url.Parse(result.URL)
+	if err != nil || signed.IsAbs() || signed.Host != "" || signed.Path != path || signed.Query().Get("token") == "" {
+		return "", errUnavailable
 	}
-	return respond(c, 200, fiber.Map{"url": a.storage.Base + "/storage/v1" + parsed.String(), "expires_in": 120}, "")
+	return s.Base + "/storage/v1" + signed.String(), nil
+}
+
+func (s *storageClient) removeObject(ctx context.Context, bucket, object string) error {
+	body, err := json.Marshal(map[string][]string{"prefixes": {object}})
+	if err != nil {
+		return err
+	}
+	_, err = s.request(ctx, http.MethodDelete, "/object/"+bucket, "application/json", body)
+	return err
 }

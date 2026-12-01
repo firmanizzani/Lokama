@@ -1,3 +1,4 @@
+import { publicImages } from './public-visuals';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, MapPin } from 'lucide-react';
@@ -76,7 +77,7 @@ export function PublicOpportunities(){
     setParams(next);
   }
   return <section className="container section">
-    <div className="page-intro"><h1>Peluang kemitraan</h1><p>Lihat kebutuhan produk dan toko mitra yang sedang dibuka.</p></div>
+    <div className="page-intro public-listing-intro"><div><h1>Peluang kemitraan</h1><p>Lihat kebutuhan produk dan toko mitra yang sedang dibuka.</p></div><Link className="button primary" to="/app/peluang">Buat peluang <ArrowRight size={16} aria-hidden="true"/></Link></div>
     <form className="filter-bar" onSubmit={search} key={query.replace(/(^|&)cursor=[^&]*/,'')}>
       <label className="filter-search">Pencarian<input name="q" defaultValue={params.get('q')||''} maxLength={100} placeholder="Cari peluang"/></label>
       <label>Wilayah<input name="region" defaultValue={params.get('region')||''} maxLength={80}/></label>
@@ -85,13 +86,14 @@ export function PublicOpportunities(){
       {params.size>0&&<button type="button" className="button ghost" onClick={()=>setParams({})}>Reset</button>}
     </form>
     <BrowseStatus error={result.error} loading={result.isPending} empty={result.data?.data.length===0} retry={()=>void result.refetch()}>
-      <div className="results">{result.data?.data.map(item=><article className="editor opportunity" key={item.id}>
+      <div className="results">{result.data?.data.map(item=><article className="editor opportunity public-visual-card" key={item.id}>
+        <img alt="" loading="lazy" width={760} height={504} src={item.seeking==='producer'?publicImages.producer:publicImages.market}/><div>
         <div className="tags"><span>{item.seeking==='producer'?'Mencari produk':'Mencari toko'}</span></div>
         <h2>{item.title}</h2><p><MapPin size={15}/>{item.region} · {item.quantity.toLocaleString('id-ID')} {item.unit}</p>
         <p>{item.schedule}</p>{item.requirements&&<p>{item.requirements}</p>}
         <div className="actions"><Link className="text-link" to={'/umkm/'+item.business_slug}>{item.business_name}</Link>
         <Link className="button outline" to={'/app/kemitraan?'+new URLSearchParams({target:item.business_slug||'',opportunity:item.id,position:item.seeking})}>Ajukan kemitraan <ArrowRight size={16}/></Link></div>
-      </article>)}</div>
+      </div></article>)}</div>
       <div className="actions">{params.has('cursor')&&<button className="button outline" onClick={()=>move()}>Halaman awal</button>}
       {result.data?.meta.next_cursor&&<button className="button outline" onClick={()=>move(result.data!.meta.next_cursor!)}>Halaman berikutnya</button>}</div>
     </BrowseStatus>
@@ -216,25 +218,31 @@ function StockSpace({token,accountID}:{token:string;accountID:string}){
   return <>
     <div className="page-intro compact"><h1>Persediaan</h1><p>Lihat saldo per batch dan bedakan barang milik sendiri dari titipan.</p><Link className="text-link" to="/app/ai?mode=record">Catat dengan AI <ArrowRight size={16} aria-hidden="true"/></Link></div>
     {action.feedback}
-    <Editor title="Catat stok awal" action="Simpan batch" pending={action.pending} submit={f=>action.send('/inventory/opening-stock',{
-      product_id:text(f,'product_id'),lot_code:text(f,'lot_code'),quantity:integer(f,'quantity'),expires_on:text(f,'expires_on'),
-    },'Batch dan mutasi stok awal dicatat.')}>
-      {products.isError&&<Notice error>{message(products.error)}</Notice>}
-      <div className="form-grid"><label>Produk<select name="product_id" defaultValue="" required><option value="">Pilih produk sendiri</option>
-        {products.data?.filter(p=>!p.archived).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label>Kode batch<input name="lot_code" maxLength={40} required/></label></div>
-      <div className="form-grid"><label>Jumlah<input name="quantity" type="number" min={1} max={1000000} required/></label>
-      <label>Tanggal kedaluwarsa (opsional)<input name="expires_on" type="date"/></label></div>
-    </Editor>
-    <div className="actions">{([['own','Produk sendiri'],['incoming','Titipan masuk'],['outgoing','Titipan keluar']] as const).map(([key,caption])=><button type="button" className={tab===key?'button primary':'button outline'} aria-pressed={tab===key} onClick={()=>setTab(key)} key={key}>{caption}</button>)}</div>
-    <BrowseStatus error={inventory.error} loading={inventory.isPending} empty={lines.length===0} retry={()=>void inventory.refetch()}>
-      <div className="workspace-list">{lines.map(line=><article key={line.id}><div><h2>{line.product_name}</h2><p>Batch {line.lot_code} · Kedaluwarsa {line.expires_on||'tidak dicatat'}</p></div>
-      <strong>{line.available_quantity} {line.unit}{line.transit_quantity?(' · '+line.transit_quantity+' dalam perjalanan'):''}</strong></article>)}</div>
-    </BrowseStatus>
-    <h2 className="workspace-heading">Riwayat mutasi</h2>
-    <BrowseStatus error={ledger.error} loading={ledger.isPending} empty={ledger.data?.length===0} retry={()=>void ledger.refetch()}>
-      <div className="workspace-list">{ledger.data?.map(m=><article key={m.id}><div><h2>{m.product_name}</h2><p>{label(m.source_kind)} · {label(m.bucket)} · {new Date(m.occurred_at).toLocaleString('id-ID')}</p></div><strong>{m.quantity_delta>0?'+':''}{m.quantity_delta}</strong></article>)}</div>
-    </BrowseStatus>
+    <div className="operations-layout">
+      <section aria-label="Saldo dan mutasi persediaan">
+        <div className="actions">{([['own','Produk sendiri'],['incoming','Titipan masuk'],['outgoing','Titipan keluar']] as const).map(([key,caption])=><button type="button" className={tab===key?'button primary':'button outline'} aria-pressed={tab===key} onClick={()=>setTab(key)} key={key}>{caption}</button>)}</div>
+        <BrowseStatus error={inventory.error} loading={inventory.isPending} empty={lines.length===0} retry={()=>void inventory.refetch()}>
+          <div className="workspace-list">{lines.map(line=><article key={line.id}><div><h2>{line.product_name}</h2><p>Batch {line.lot_code} · Kedaluwarsa {line.expires_on||'tidak dicatat'}</p></div>
+          <strong>{line.available_quantity} {line.unit}{line.transit_quantity?(' · '+line.transit_quantity+' dalam perjalanan'):''}</strong></article>)}</div>
+        </BrowseStatus>
+        <h2 className="workspace-heading">Riwayat mutasi</h2>
+        <BrowseStatus error={ledger.error} loading={ledger.isPending} empty={ledger.data?.length===0} retry={()=>void ledger.refetch()}>
+          <div className="workspace-list">{ledger.data?.map(m=><article key={m.id}><div><h2>{m.product_name}</h2><p>{label(m.source_kind)} · {label(m.bucket)} · {new Date(m.occurred_at).toLocaleString('id-ID')}</p></div><strong>{m.quantity_delta>0?'+':''}{m.quantity_delta}</strong></article>)}</div>
+        </BrowseStatus>
+      </section>
+      <aside>
+        <Editor title="Catat stok awal" action="Simpan batch" pending={action.pending} submit={f=>action.send('/inventory/opening-stock',{
+          product_id:text(f,'product_id'),lot_code:text(f,'lot_code'),quantity:integer(f,'quantity'),expires_on:text(f,'expires_on'),
+        },'Batch dan mutasi stok awal dicatat.')}>
+          {products.isError&&<Notice error>{message(products.error)}</Notice>}
+          <div className="form-grid"><label>Produk<select name="product_id" defaultValue="" required><option value="">Pilih produk sendiri</option>
+            {products.data?.filter(p=>!p.archived).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>Kode batch<input name="lot_code" maxLength={40} required/></label></div>
+          <div className="form-grid"><label>Jumlah<input name="quantity" type="number" min={1} max={1000000} required/></label>
+          <label>Tanggal kedaluwarsa (opsional)<input name="expires_on" type="date"/></label></div>
+        </Editor>
+      </aside>
+    </div>
   </>;
 }
 
@@ -250,24 +258,30 @@ function ShipmentSpace({token,accountID}:{token:string;accountID:string}){
     <div className="page-intro compact"><h1>Pengiriman konsinyasi</h1><p>Kirim batch untuk kemitraan aktif. Catat jumlah fisik yang benar saat menerima barang.</p></div>
     {action.feedback}
     {(inventory.isError||partnerships.isError)&&<Notice error>{message(inventory.error||partnerships.error)}</Notice>}
-    <Editor title="Catat pengiriman" action="Konfirmasi kirim" pending={action.pending} submit={f=>action.send('/shipments',{
-      partnership_id:selection,batch_id:text(f,'batch_id'),quantity:integer(f,'quantity'),
-    },'Pengiriman dicatat. Barang dalam perjalanan.')}>
-      <label>Kemitraan aktif<select value={selection} onChange={e=>setSelection(e.target.value)} required><option value="">Pilih kemitraan</option>
-      {active.map(k=><option value={k.id} key={k.id}>{k.product_name} → {k.retailer_name}</option>)}</select></label>
-      <div className="form-grid"><label>Batch<select key={selection} name="batch_id" defaultValue="" required><option value="">Pilih batch</option>
-      {inventory.data?.own.filter(b=>b.product_id===current?.product_id&&b.available_quantity>0).map(b=><option value={b.id} key={b.id}>{b.lot_code} · {b.available_quantity} {b.unit}</option>)}</select></label>
-      <label>Jumlah dikirim<input name="quantity" type="number" min={1} max={1000000} required/></label></div>
-    </Editor>
-    <BrowseStatus error={shipments.error} loading={shipments.isPending} empty={shipments.data?.length===0} retry={()=>void shipments.refetch()}>
-      <div className="trade-stack">{shipments.data?.map(s=><article className="editor" key={s.id}>
-        <h2>{s.product_name} · {label(s.status)}</h2>
-        <p>Batch {s.lot_code} · Dikirim {s.quantity} · Diterima {s.received_quantity} · Dalam perjalanan {s.transit_quantity}</p>
-        {s.viewer_id===s.retailer_id&&Boolean(s.transit_quantity)&&<Editor title="Konfirmasi penerimaan fisik" action="Catat penerimaan" pending={action.pending} submit={f=>action.send('/shipments/'+s.id+'/receipts',{expected_version:s.version,quantity:integer(f,'quantity')},'Penerimaan tercatat.')}>
-          <label>Jumlah diterima<input name="quantity" type="number" min={1} max={s.transit_quantity} required/></label>
-        </Editor>}
-      </article>)}</div>
-    </BrowseStatus>
+    <div className="operations-layout">
+      <section aria-label="Daftar pengiriman">
+        <BrowseStatus error={shipments.error} loading={shipments.isPending} empty={shipments.data?.length===0} retry={()=>void shipments.refetch()}>
+          <div className="trade-stack">{shipments.data?.map(s=><article className="editor" key={s.id}>
+            <h2>{s.product_name} · {label(s.status)}</h2>
+            <p>Batch {s.lot_code} · Dikirim {s.quantity} · Diterima {s.received_quantity} · Dalam perjalanan {s.transit_quantity}</p>
+            {s.viewer_id===s.retailer_id&&Boolean(s.transit_quantity)&&<Editor title="Konfirmasi penerimaan fisik" action="Catat penerimaan" pending={action.pending} submit={f=>action.send('/shipments/'+s.id+'/receipts',{expected_version:s.version,quantity:integer(f,'quantity')},'Penerimaan tercatat.')}>
+              <label>Jumlah diterima<input name="quantity" type="number" min={1} max={s.transit_quantity} required/></label>
+            </Editor>}
+          </article>)}</div>
+        </BrowseStatus>
+      </section>
+      <aside>
+        <Editor title="Catat pengiriman" action="Konfirmasi kirim" pending={action.pending} submit={f=>action.send('/shipments',{
+          partnership_id:selection,batch_id:text(f,'batch_id'),quantity:integer(f,'quantity'),
+        },'Pengiriman dicatat. Barang dalam perjalanan.')}>
+          <label>Kemitraan aktif<select value={selection} onChange={e=>setSelection(e.target.value)} required><option value="">Pilih kemitraan</option>
+          {active.map(k=><option value={k.id} key={k.id}>{k.product_name} → {k.retailer_name}</option>)}</select></label>
+          <div className="form-grid"><label>Batch<select key={selection} name="batch_id" defaultValue="" required><option value="">Pilih batch</option>
+          {inventory.data?.own.filter(b=>b.product_id===current?.product_id&&b.available_quantity>0).map(b=><option value={b.id} key={b.id}>{b.lot_code} · {b.available_quantity} {b.unit}</option>)}</select></label>
+          <label>Jumlah dikirim<input name="quantity" type="number" min={1} max={1000000} required/></label></div>
+        </Editor>
+      </aside>
+    </div>
   </>;
 }
 

@@ -1,11 +1,14 @@
-import { type FormEvent, useRef, useState, lazy } from 'react';
-import { ArrowLeft, ArrowRight, Store } from 'lucide-react';
+import { publicImages } from './public-visuals';
+import { CatalogImage, ImageFileField, ProfileImageEditor, saveImage } from './media';
+import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
+import { ArrowLeft, ArrowRight, Package, Store, Plus, Upload } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, money, type OwnedBusiness, type Product } from './api';
+import { api, money, type Account, type OwnedBusiness, type Product } from './api';
 import { supabase, useAccount, useSession } from './session';
 import { Notice } from './app';
-import { WorkspaceFrame, WorkspaceOverview } from './workspace';
+import { WorkspaceFrame } from './workspace';
+import { WorkspaceOverview } from './workspace-overview';
 import { CategorySelect } from './discovery';
 import { TradeWorkspace } from './trade';
 import { SalesWorkspace, type SalesSection } from './pos';
@@ -73,8 +76,9 @@ export function AuthPage({mode}: {mode: Mode}) {
 
   if (session && recovery && mode!=='password') return <Navigate to="/atur-kata-sandi" replace/>;
   if (session && (mode==='login'||mode==='register')) return <Navigate to={target} replace/>;
-  return <section className="container section auth-page"><div className="auth-aside">
-    <Store size={37}/><p>Bangun saluran penjualan baru melalui kemitraan titip jual.</p><Link to="/umkm">Lihat direktori <ArrowRight size={17}/></Link>
+  return <section className="container section auth-page"><div className="auth-aside has-auth-art">
+    <Store size={34} aria-hidden="true"/><p>{mode==='register'?'Mulai kemitraan untuk usahamu.':'Kelola usaha dan kemitraan dalam satu akun.'}</p><Link to="/umkm">Lihat direktori <ArrowRight size={17} aria-hidden="true"/></Link>
+    <img src={mode==='register'?publicImages.producer:publicImages.market} width={760} height={504} alt=""/>
   </div><div className="auth-form">
     <h1>{title}</h1><p>{subtitle}</p>
     {!supabase && <Notice error>Konfigurasi layanan akun belum tersedia.</Notice>}
@@ -138,32 +142,65 @@ function ProfileForm({ business, token, userID }: { business?: OwnedBusiness; to
   </form>;
 }
 
-function ProductEditor({product,token,close}: {product?: Product;token:string;close:()=>void}) {
-  const [pending,setPending]=useState(false);
-  const [error,setError]=useState('');
-  const query=useQueryClient();
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fields=new FormData(e.currentTarget);
-    const body={name:fields.get('name'),sku:fields.get('sku'),unit:fields.get('unit'),category:fields.get('category'),price_amount:Number(fields.get('price_amount')),visibility:fields.get('visibility'),expected_version:product?.version||0};
-    setError('');setPending(true);
+function ProductEditor({ product, token, close }: { product?: Product; token: string; close: () => void }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [remove, setRemove] = useState(false);
+  const query = useQueryClient();
+  const saved = useRef<{ product: Product; details: string } | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { nameInput.current?.focus(); }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const details = {
+      name: fields.get('name'), sku: fields.get('sku'), unit: fields.get('unit'),
+      category: fields.get('category'), price_amount: Number(fields.get('price_amount')), visibility: fields.get('visibility'),
+    };
+    const fingerprint = JSON.stringify(details);
+    setError('');
+    setPending(true);
+    let savedDetails = false;
     try {
-      await api(product?'/products/'+product.id:'/products',{method:product?'PATCH':'POST',token,body});
-      await Promise.all([query.invalidateQueries({queryKey:['own-products']}),query.invalidateQueries({queryKey:['trade'],predicate:entry=>entry.queryKey[2]==='/products'}),query.invalidateQueries({queryKey:['discovery']})]);
+      if (saved.current?.details !== fingerprint) {
+        const current = saved.current?.product ?? product;
+        const response = await api<Product>(current ? '/products/' + current.id : '/products', {
+          method: current ? 'PATCH' : 'POST', token, body: { ...details, expected_version: current?.version || 0 },
+        });
+        saved.current = { product: response.data, details: fingerprint };
+      }
+      savedDetails = true;
+      if (file || remove) await saveImage('/products/' + saved.current.product.id + '/image', token, file);
       close();
-    } catch(error) {setError(errorText(error));}
-    finally {setPending(false);}
+    } catch (error) {
+      setError((savedDetails ? 'Detail produk sudah tersimpan. ' : '') + errorText(error));
+    } finally {
+      if (savedDetails) await Promise.all([
+        query.invalidateQueries({ queryKey: ['own-products'] }),
+        query.invalidateQueries({ queryKey: ['trade'], predicate: entry => entry.queryKey[2] === '/products' || entry.queryKey[2] === 'pos' }),
+        query.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+      setPending(false);
+    }
   }
   return <form className="form-stack editor" onSubmit={submit}>
-    <div className="form-grid"><label>Nama produk<input name="name" required minLength={2} maxLength={90} defaultValue={product?.name}/></label>
+    <div className="form-grid"><label>Nama produk<input name="name" ref={nameInput} required minLength={2} maxLength={90} defaultValue={product?.name}/></label>
     <label>SKU<input name="sku" required maxLength={40} defaultValue={product?.sku}/></label></div>
     <div className="form-grid"><CategorySelect name="category" defaultValue={product?.category||'lainnya'} optional={false}/><label>Satuan<input name="unit" maxLength={20} placeholder="Contoh kotak" required defaultValue={product?.unit}/></label></div>
     <div className="form-grid"><label>Harga jual sendiri (Rp)<input name="price_amount" type="number" required min={0} max={1000000000} step={1} defaultValue={product?.price_amount}/></label>
     <label>Visibilitas<select name="visibility" defaultValue={product?.visibility||'private'}><option value="private">Privat</option><option value="public">Tampilkan di katalog mitra</option></select></label></div>
+    {product?.image_id && !file && <CatalogImage kind="product" imageID={product.image_id} token={token}
+      className="profile-image-preview" alt="Foto produk saat ini"/>}
+    <ImageFileField file={file} setFile={next => { setFile(next); if (next) setRemove(false); }} noun="Foto produk (opsional)" disabled={pending}/>
+    {product?.image_id && !file && <label className="check"><input type="checkbox" checked={remove}
+      onChange={event => setRemove(event.target.checked)} disabled={pending}/> Hapus foto produk saat disimpan</label>}
     {error&&<Notice error>{error}</Notice>}
-    <div className="actions"><button className="button primary" disabled={pending}>Simpan produk</button><button className="button outline" type="button" onClick={close}>Batal</button></div>
+    <div className="actions"><button className="button primary" disabled={pending}>{pending ? 'Menyimpan…' : 'Simpan produk'}</button><button className="button outline" type="button" disabled={pending} onClick={close}>Batal</button></div>
   </form>;
 }
+
 
 function Products({ token, userID }: {token:string;userID:string}) {
   const [selected,setSelected]=useState<Product|null|undefined>();
@@ -182,18 +219,42 @@ function Products({ token, userID }: {token:string;userID:string}) {
     finally {setArchiving('');}
   }
   return <>
-    <div className="page-intro compact"><h1>Produk sendiri</h1><p>Kelola produk milik usahamu dan pilih yang boleh muncul di katalog mitra.</p><Link className="text-link" to="/app/produk/impor">Impor banyak produk</Link></div>
-    {selected!==undefined?<ProductEditor key={selected?.id||'new'} product={selected||undefined} token={token} close={()=>setSelected(undefined)}/>:<button className="button primary" onClick={()=>setSelected(null)}>Tambah produk</button>}
+    <div className="page-intro compact overview-title">
+      <div><h1>Produk</h1><p>Kelola produk sendiri, harga jual, dan visibilitas di katalog mitra.</p></div>
+      <div className="workspace-page-actions">
+        <Link className="button outline" to="/app/produk/impor"><Upload size={16} aria-hidden="true"/> Impor produk</Link>
+        <button className="button primary" type="button" onClick={()=>setSelected(null)}><Plus size={17} aria-hidden="true"/> Tambah produk</button>
+      </div>
+    </div>
     {products.isPending&&<Notice>Memuat produk…</Notice>}{(products.isError||error)&&<Notice error>{error||errorText(products.error)}</Notice>}
-    {products.data?.data.length===0&&<Notice>Belum ada produk di halaman ini.</Notice>}
-    <div className="workspace-list">{products.data?.data.map(p=><article key={p.id}>
-      <div><h2>{p.name}</h2><p>{p.sku} · {p.unit} · {money.format(p.price_amount??0)}</p></div>
-      <span>{p.archived?'Diarsipkan':p.visibility==='public'?'Publik':'Privat'}</span>
-      {!p.archived&&<div className="actions"><button className="button outline" onClick={()=>setSelected(p)}>Edit</button><button className="button ghost" disabled={archiving===p.id} onClick={()=>void archive(p)}>Arsipkan</button></div>}
-    </article>)}</div>
-    <div className="actions">{cursor&&<button className="button outline" onClick={()=>setCursor('')}>Halaman awal</button>}{products.data?.meta.next_cursor&&<button className="button outline" onClick={()=>setCursor(products.data!.meta.next_cursor!)}>Halaman berikutnya</button>}</div>
+    <div className={selected===undefined?'products-layout':'products-layout has-editor'}>
+      <div>
+        {products.data?.data.length===0&&<Notice>Belum ada produk di halaman ini.</Notice>}
+        {!!products.data?.data.length&&<div className="workspace-table-frame">
+          <table className="workspace-table">
+            <caption className="sr-only">Daftar produk sendiri</caption>
+            <thead><tr><th scope="col">Produk</th><th scope="col">Visibilitas</th><th scope="col" className="numeric">Harga jual</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+            <tbody>{products.data.data.map(product=><tr key={product.id}>
+              <th scope="row"><span className="product-table-identity"><CatalogImage kind="product" imageID={product.image_id} token={token} className="catalog-thumbnail" fallback={<Package size={16} aria-hidden="true"/>}/><span>{product.name}<small>{product.sku||'—'} · {product.unit}</small></span></span></th>
+              <td><span className={product.visibility==='public'&&!product.archived?'status-pill positive':'status-pill'}>{product.archived?'Diarsipkan':product.visibility==='public'?'Publik':'Privat'}</span></td>
+              <td className="numeric">{money.format(product.price_amount??0)}</td>
+              <td>{!product.archived&&<div className="workspace-page-actions table-actions">
+                <button className="text-link" disabled={!!archiving} type="button" aria-label={'Edit '+product.name} onClick={()=>setSelected(product)}>Edit</button>
+                <button className="text-link" disabled={!!archiving} type="button" aria-label={'Arsipkan '+product.name} onClick={()=>void archive(product)}>Arsipkan</button>
+              </div>}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+        <div className="workspace-page-actions product-pagination">
+          {cursor&&<button className="button outline" onClick={()=>setCursor('')}>Halaman awal</button>}
+          {products.data?.meta.next_cursor&&<button className="button outline" onClick={()=>setCursor(products.data!.meta.next_cursor!)}>Halaman berikutnya</button>}
+        </div>
+      </div>
+      {selected!==undefined&&<ProductEditor key={selected?.id||'new'} product={selected||undefined} token={token} close={()=>setSelected(undefined)}/>}
+    </div>
   </>;
 }
+
 
 export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'settings'|'opportunities'|'partnerships'|'stock'|'shipments'|SalesSection|ExceptionSection|InsightSection|'expansion'|'notifications'}) {
   const {session,loading,recovery}=useSession();
@@ -231,7 +292,11 @@ export function AccountArea({section}: {section:'onboarding'|'home'|'products'|'
 
   return <WorkspaceFrame business={business}>
       {section==='expansion'?<ExpansionWorkspace token={token} accountID={userID}/>:section==='notifications'?<NotificationsWorkspace token={token} accountID={userID}/>:section==='reports'||section==='expiry'||section==='health'||section==='recommendations'||section==='supply'||section==='assistant'||section==='import'?<InsightWorkspace section={section} token={token} accountID={userID}/>:section==='returns'||section==='reconciliation'||section==='corrections'?<ExceptionsWorkspace section={section} token={token} accountID={userID}/>:section==='cashier'||section==='sales'||section==='receipt'||section==='settlement'?<SalesWorkspace section={section} token={token} accountID={userID}/>:section==='products'?<Products token={token} userID={userID}/>:section==='opportunities'||section==='partnerships'||section==='stock'||section==='shipments'?<TradeWorkspace section={section} token={token} accountID={userID}/>:section==='settings'?
-        <><div className="page-intro compact"><h1>Profil usaha</h1><p>Atur informasi yang kamu bagikan ke calon mitra.</p></div><ProfileForm key={business.id} token={token} userID={userID} business={business}/></>:
+        <><div className="page-intro compact"><h1>Profil usaha</h1><p>Atur informasi yang kamu bagikan ke calon mitra.</p></div><div className="operations-layout"><ProfileForm key={business.id} token={token} userID={userID} business={business}/>
+          <ProfileImageEditor token={token} imageID={business.image_id} onChange={imageID=>{
+            query.setQueryData<Account>(['account',userID], current=>current?.business?{...current,business:{...current.business,image_id:imageID}}:current);
+            void query.invalidateQueries({queryKey:['discovery']});
+          }}/></div></>:
         <WorkspaceOverview business={business} token={token} accountID={userID} publishing={publishing} error={error} onPublish={()=>void publish()}/>}
   </WorkspaceFrame>;
 }

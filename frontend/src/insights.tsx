@@ -1,16 +1,17 @@
 import { type FormEvent, useState } from 'react';
-import { ArrowRight, Download, TriangleAlert } from 'lucide-react';
+import { ArrowRight, BarChart3, Download, NotebookPen, Sparkles, TriangleAlert } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, money, type Product } from './api';
 import { Notice } from './app';
 import { BrowseStatus } from './discovery';
 import { usePrivate, useTradeAction } from './trade';
+import { SalesComposition, SalesTrend, type DailySale } from './workspace-overview';
 
 type Props={token:string;accountID:string};
 export type InsightSection='reports'|'expiry'|'health'|'recommendations'|'supply'|'assistant'|'import';
 type Report={
  period_start:string;period_end:string;own_sales:number;consignment_gross:number;retailer_share:number;owed_to_producers:number;
- producer_rights:number;posted_correction_gross:number;producer_rights_corrections:number;sales_count:number;product_units:number;
+ producer_rights:number;posted_correction_gross:number;producer_rights_corrections:number;sales_count:number;product_units:number;daily_sales?:DailySale[];
 };
 type ReportLine={id:string;product_name:string;unit:string;quantity:number;sold_at:string;position:string;visible_unit_value:number};
 type Partnership={id:string;viewer_id:string;producer_id:string;retailer_id:string;product_name:string;producer_name:string;retailer_name:string;status:string};
@@ -36,6 +37,10 @@ function ReportCards({report}:{report:Report}){
  return <>
   <div className="insight-metrics">{moneyMetrics.map(([key,label])=><div key={key}><span>{label}</span><strong>{money.format(Number(report[key]))}</strong></div>)}
   <div><span>Transaksi toko</span><strong>{integer.format(report.sales_count)}</strong></div></div>
+  {report.daily_sales&&<div className="report-analytics">
+    <section className="overview-panel"><h2>Tren penjualan bruto</h2><SalesTrend sales={report.daily_sales}/></section>
+    <section className="overview-panel"><h2>Komposisi penjualan</h2><SalesComposition own={report.own_sales} consignment={report.consignment_gross}/></section>
+  </div>}
   <p className="muted-note">Periode {report.period_start} sampai {report.period_end}. Nilai bruto dan koreksi ditampilkan terpisah.</p>
  </>;
 }
@@ -185,8 +190,9 @@ function Assistant({token}:Props){
   }catch(err){setError(errText(err));}
   finally{setPending(false);}
  }
- return <><div className="page-intro compact"><h1>Asisten Lokama</h1><p>Ringkas laporan atau ubah catatan stok awal menjadi draf yang bisa diperiksa.</p></div>
- <div className="actions">{([['analysis','AI Analis'],['record','AI Pencatatan']] as const).map(([key,label])=><button key={key} type="button" className={mode===key?'button primary':'button outline'} aria-pressed={mode===key} onClick={()=>{setMode(key);setError('');}}>{label}</button>)}</div>
+ return <><div className="page-intro compact"><h1>Asisten AI</h1><p>Ringkas laporan atau ubah catatan stok awal menjadi draf yang bisa diperiksa.</p></div>
+ <div className="cashier-catalog-tabs assistant-tabs" role="group" aria-label="Mode Asisten AI">{([['analysis','AI Analis',BarChart3],['record','AI Pencatatan',NotebookPen]] as const).map(([key,label,Icon])=><button key={key} type="button" aria-pressed={mode===key} onClick={()=>{setMode(key);setError('');}}><Icon size={16} aria-hidden="true"/>{label}</button>)}</div>
+ <div className="operations-layout assistant-layout">
  <form className="editor form-stack assistant-form" key={mode} onSubmit={submit}>
   <label>{mode==='analysis'?'Pertanyaan tentang laporan':'Catatan stok awal'}<textarea name="text" rows={4} minLength={5} maxLength={500} required
    placeholder={mode==='analysis'?'Contoh bagaimana penjualan titipan bulan ini':'Contoh stok awal Brownies Bu Rina 20 kotak, kode batch BR-01'}/></label>
@@ -195,7 +201,9 @@ function Assistant({token}:Props){
   <div className="actions"><button className="button primary" disabled={pending}>{pending?'Memproses…':mode==='analysis'?'Analisis laporan':'Buat draf'}</button>
    {mode==='record'&&<Link className="text-link" to="/app/stok">Catat stok secara manual</Link>}</div>
  </form>
+ <div className="assistant-output">
  {action.feedback}
+ {(mode==='analysis'?!analysis:!draft)&&<div className="editor"><h2><Sparkles size={17} aria-hidden="true"/> {mode==='analysis'?'Hasil analisis':'Pratinjau draf'}</h2><p className="muted-note">{mode==='analysis'?'Ajukan pertanyaan untuk melihat ringkasan dari laporan penjualanmu.':'Draf stok akan muncul di sini setelah catatan diproses.'}</p></div>}
  {mode==='analysis'&&analysis&&<div className="editor">
   <span className="muted-note">{analysis.mode==='model'?'Analisis berbantuan model':'Ringkasan otomatis dari laporan'}</span><h2>{analysis.finding}</h2>
   <ReportCards report={analysis.metrics}/><p>{analysis.limitation}</p><p>{analysis.next_action}</p><Link className="text-link" to={analysis.source_path}>Buka sumber laporan</Link>
@@ -204,7 +212,8 @@ function Assistant({token}:Props){
   <h2>Pratinjau stok awal</h2><p>{draft.product_name} · {draft.quantity} unit · Batch {draft.lot_code} · Kedaluwarsa {draft.expires_on||'tidak dicatat'}</p>
   <p>Berlaku sampai {new Date(draft.expires_at).toLocaleTimeString('id-ID')}.</p>
   <button className="button primary" disabled={Boolean(action.pending)} onClick={()=>void action.send('/ai/record/drafts/'+draft.id+'/confirm',{confirm:true},'Draf disimpan sebagai stok awal.').then(ok=>{if(ok)setDraft(null);})}>Konfirmasi stok awal</button>
- </div>}</>;
+ </div>}
+ </div></div></>;
 }
 
 function ProductImport({token}:Props){

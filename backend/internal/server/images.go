@@ -1,0 +1,232 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
+	"log"
+	"net/http"
+	"regexp"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/jackc/pgx/v5"
+	_ "golang.org/x/image/webp"
+)
+
+const imageBucket = "lokama-images"
+const maxImageSize = 2 << 20
+
+var imageIDPattern = regexp.MustCompile("^[0-9a-f]{32}$")
+
+const ownProfileImage = `
+ SELECT id::text, COALESCE(image_id,'') FROM lokama.businesses WHERE id=$1::uuid`
+const ownProductImage = `
+ SELECT id::text, COALESCE(image_id,'') FROM lokama.products
+ WHERE business_id=$1::uuid AND id=$2::uuid AND NOT archived`
+const setProfileImage = `
+ UPDATE lokama.businesses SET image_id=NULLIF($3,'')
+ WHERE id=$1::uuid AND COALESCE(image_id,'')=$2`
+const setProductImage = `
+ UPDATE lokama.products SET image_id=NULLIF($3,'')
+ WHERE id=$1::uuid AND COALESCE(image_id,'')=$2 AND NOT archived`
+
+func (a api) registerImages(v1 fiber.Router) {
+	v1.Put("/businesses/me/image", a.authorize, a.changeImage("profile"))
+	v1.Delete("/businesses/me/image", a.authorize, a.changeImage("profile"))
+	v1.Put("/products/:id/image", a.authorize, a.changeImage("product"))
+	v1.Delete("/products/:id/image", a.authorize, a.changeImage("product"))
+	v1.Get("/media/:kind/:image", a.publicImage)
+	v1.Get("/media/:kind/:image/link", a.authorize, a.privateImage)
+}
+
+func (a api) changeImage(kind string) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		actor, err := a.businessActor(c)
+		if err != nil {
+			return tradeError(c, err)
+		}
+		ctx := c.Context()
+		var target, previous string
+		update := setProfileImage
+		if kind == "profile" {
+			err = a.store.pool.QueryRow(ctx, ownProfileImage, actor.BusinessID).Scan(&target, &previous)
+		} else {
+			id := c.Params("id")
+			if !uuidPattern.MatchString(id) {
+				return imageNotFound(c)
+			}
+			update = setProductImage
+			err = a.store.pool.QueryRow(ctx, ownProductImage, actor.BusinessID, id).Scan(&target, &previous)
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return imageNotFound(c)
+		}
+		if err != nil {
+			return err
+		}
+
+		deleteImage := c.Method() == fiber.MethodDelete
+		if deleteImage && previous == "" {
+			return respond(c, 200, fiber.Map{"image_id": nil}, "")
+		}
+		if a.storage == nil {
+			return imageUnavailable(c)
+		}
+
+		next := ""
+		if !deleteImage {
+			content := c.BodyRaw()
+			media := validatedImageType(content)
+			if media == "" {
+				return fail(c, 422, "VALIDATION_FAILED", "Gunakan foto JPG, PNG, atau WebP yang valid, maksimal 2 MB.")
+			}
+			var random [16]byte
+			if _, err := rand.Read(random[:]); err != nil {
+				return err
+			}
+			next = hex.EncodeToString(random[:])
+			if _, err := a.storage.request(ctx, http.MethodPost, "/object/"+imageBucket+"/"+kind+"/"+next, media, content); err != nil {
+				return imageUnavailable(c)
+			}
+		}
+
+		result, err := a.store.pool.Exec(ctx, update, target, previous, next)
+		if err != nil {
+			// A connection failure can leave the update outcome unknown. Check before deleting the new object.
+			if next != "" {
+				a.cleanUnattachedImage(ctx, kind, next)
+			}
+			return err
+		}
+		if result.RowsAffected() != 1 {
+			if next != "" {
+				a.removeImage(ctx, kind, next)
+			}
+			return fail(c, 409, "STATE_CONFLICT", "Foto sudah berubah. Muat ulang sebelum mencoba lagi.")
+		}
+		if previous != "" {
+			a.removeImage(ctx, kind, previous)
+		}
+		if deleteImage {
+			return respond(c, 200, fiber.Map{"image_id": nil}, "")
+		}
+		return respond(c, 200, fiber.Map{"image_id": next}, "")
+	}
+}
+
+func validatedImageType(content []byte) string {
+	if len(content) == 0 || len(content) > maxImageSize {
+		return ""
+	}
+	media := http.DetectContentType(content)
+	if media != "image/jpeg" && media != "image/png" && media != "image/webp" {
+		return ""
+	}
+	config, _, err := image.DecodeConfig(bytes.NewReader(content))
+	if err != nil || config.Width < 1 || config.Height < 1 ||
+		config.Width > 8192 || config.Height > 8192 || config.Width*config.Height > 25_000_000 {
+		return ""
+	}
+	return media
+}
+
+func (a api) cleanUnattachedImage(ctx context.Context, kind, imageID string) {
+	probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	query := "SELECT EXISTS (SELECT 1 FROM lokama.businesses WHERE image_id=$1)"
+	if kind == "product" {
+		query = "SELECT EXISTS (SELECT 1 FROM lokama.products WHERE image_id=$1)"
+	}
+	var attached bool
+	if a.store.pool.QueryRow(probeCtx, query, imageID).Scan(&attached) == nil && !attached {
+		a.removeImage(probeCtx, kind, imageID)
+	}
+}
+
+func (a api) removeImage(ctx context.Context, kind, imageID string) {
+	cleanCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	if err := a.storage.removeObject(cleanCtx, imageBucket, kind+"/"+imageID); err != nil {
+		log.Print("Lokama Storage: pembersihan objek lama belum berhasil")
+	}
+}
+
+func imageNotFound(c fiber.Ctx) error {
+	return fail(c, 404, "NOT_FOUND", "Foto tidak tersedia.")
+}
+
+func imageUnavailable(c fiber.Ctx) error {
+	return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Penyimpanan foto belum tersedia. Coba lagi nanti.")
+}
+
+const publicProfileImage = `
+ SELECT EXISTS (SELECT 1 FROM lokama.businesses b JOIN lokama.profiles u ON u.user_id=b.owner_id
+ WHERE b.image_id=$1 AND b.visibility='public' AND u.status='active')`
+const publicProductImage = `
+ SELECT EXISTS (SELECT 1 FROM lokama.products p JOIN lokama.businesses b ON b.id=p.business_id
+ JOIN lokama.profiles u ON u.user_id=b.owner_id
+ WHERE p.image_id=$1 AND NOT p.archived AND p.visibility='public' AND b.visibility='public' AND u.status='active')`
+const privateProfileImage = `
+ SELECT EXISTS (SELECT 1 FROM lokama.businesses WHERE image_id=$1 AND id=$2::uuid)`
+const privateProductImage = `
+ SELECT EXISTS (SELECT 1 FROM lokama.products p WHERE p.image_id=$1 AND
+ (p.business_id=$2::uuid OR (NOT p.archived AND EXISTS (
+  SELECT 1 FROM lokama.shipments s WHERE s.product_id=p.id AND s.retailer_id=$2::uuid AND s.available_quantity>0))))`
+
+func (a api) publicImage(c fiber.Ctx) error {
+	return a.readImage(c, "")
+}
+
+func (a api) privateImage(c fiber.Ctx) error {
+	actor, err := a.businessActor(c)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return a.readImage(c, actor.BusinessID)
+}
+
+func (a api) readImage(c fiber.Ctx, businessID string) error {
+	kind, imageID := c.Params("kind"), c.Params("image")
+	if !imageIDPattern.MatchString(imageID) || (kind != "profile" && kind != "product") {
+		return imageNotFound(c)
+	}
+	if a.store.pool == nil {
+		return imageUnavailable(c)
+	}
+	args := []any{imageID}
+	query := publicProfileImage
+	if kind == "product" {
+		query = publicProductImage
+	}
+	if businessID != "" {
+		args = append(args, businessID)
+		query = privateProfileImage
+		if kind == "product" {
+			query = privateProductImage
+		}
+	}
+	var allowed bool
+	if err := a.store.pool.QueryRow(c.Context(), query, args...).Scan(&allowed); err != nil {
+		return err
+	}
+	if !allowed {
+		return imageNotFound(c)
+	}
+	if a.storage == nil {
+		return imageUnavailable(c)
+	}
+	link, err := a.storage.signedObjectLink(c.Context(), imageBucket, kind+"/"+imageID)
+	if err != nil {
+		return imageUnavailable(c)
+	}
+	if businessID == "" {
+		return c.Redirect().Status(fiber.StatusFound).To(link)
+	}
+	return respond(c, 200, fiber.Map{"url": link, "expires_in": 120}, "")
+}

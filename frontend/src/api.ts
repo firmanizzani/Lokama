@@ -3,6 +3,7 @@ export type Business = {
   name: string;
   city: string;
   description: string;
+  image_id?: string | null;
   supplies_products: boolean;
   accepts_consignment: boolean;
   category?: string;
@@ -30,6 +31,7 @@ export type Product = {
   version?: number;
   business_name?: string;
   business_slug?: string;
+  image_id?: string | null;
 };
 
 type Envelope<T> = { data: T; meta: { request_id: string; next_cursor?: string } };
@@ -38,16 +40,21 @@ export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
+export function apiURL(path: string) {
+  return (import.meta.env.VITE_API_BASE_URL || '/api/v1') + path;
+}
+
 export async function api<T>(path: string, { method = 'GET', body, token, key, signal }: ApiOptions = {}) {
   const headers = new Headers({ Accept: 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (key) headers.set('Idempotency-Key', key);
-  if (body !== undefined && !(body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  const raw = body instanceof FormData || body instanceof Blob;
+  if (body !== undefined && !raw) headers.set('Content-Type', 'application/json');
 
   let response: Response;
   try {
-    response = await fetch((import.meta.env.VITE_API_BASE_URL || '/api/v1') + path, {
-      method, body: body === undefined || body instanceof FormData ? body : JSON.stringify(body), headers, signal,
+    response = await fetch(apiURL(path), {
+      method, body: body === undefined || raw ? body : JSON.stringify(body), headers, signal,
     });
   } catch (error) {
     if (signal?.aborted) throw error;

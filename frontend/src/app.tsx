@@ -1,11 +1,12 @@
+import { publicImages } from './public-visuals';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Search, ShoppingBag, Store, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Boxes, ChartNoAxesColumnIncreasing, ChevronDown, CircleHelp, Handshake, MapPin, Menu, PackageOpen, Play, Plus, Rocket, Search, ShoppingBag, ShoppingCart, Sparkles, Store, X } from 'lucide-react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthPage, AccountArea } from './account';
 import { Directory, Catalog, BusinessDetail } from './discovery';
 import { useSession } from './session';
-import { WorkspaceHeaderActions } from './workspace';
+import { WorkspaceHeaderActions, WorkspaceSearch } from './workspace';
 import { PublicOpportunities } from './trade';
 import { api, money } from './api';
 
@@ -42,10 +43,12 @@ function Layout() {
   const { session } = useSession();
   useEffect(() => { setOpen(false); if (!location.hash) window.scrollTo(0,0); }, [location.pathname,location.hash]);
   const workspace = /^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname);
+  const umkmWorkspace = /^\/app(\/|$)/.test(location.pathname);
   if (workspace) return <>
     <a className="skip" href={location.pathname.startsWith('/app') ? '#workspace-content' : '#konten'}>Lewati navigasi</a>
-    <header className="app-topbar"><div className="container app-topbar-inner">
-      <div className="app-topbar-brand"><Brand/><span>Ruang kerja</span></div>
+    <header className={umkmWorkspace ? 'app-topbar umkm-topbar' : 'app-topbar'}><div className="container app-topbar-inner">
+      <div className="app-topbar-brand"><Brand/>{!umkmWorkspace && <span>Ruang kerja</span>}</div>
+      {umkmWorkspace && <WorkspaceSearch/>}
       <WorkspaceHeaderActions/>
     </div></header>
     <main id="konten" className="workspace-pages" tabIndex={-1}><Outlet/></main>
@@ -65,7 +68,7 @@ function Layout() {
         <div className="nav-account">{session?<Link className="button primary" to="/app">Dashboard</Link>:<><Link className="button ghost" to="/masuk">Masuk</Link><Link className="button primary" to="/daftar">Daftar UMKM</Link></>}</div>
       </nav>
     </div></header>
-    <main id="konten" className={/^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname) ? undefined : "public-pages"} tabIndex={-1}><Outlet/></main>
+    <main id="konten" className="public-pages" tabIndex={-1}><Outlet/></main>
     <footer className="site-footer"><div className="container footer-content">
       <Brand/><p>Platform kemitraan dan operasional UMKM.</p>
       <div><Link to="/tentang">Tentang</Link><Link to="/privasi">Privasi</Link><Link to="/ketentuan">Ketentuan</Link><Link to="/bantuan">Bantuan</Link></div>
@@ -94,83 +97,140 @@ function LandingOpportunities(){
   return <div className="opportunity-preview">{list.data.map(item=><Link key={item.id} to={'/kemitraan/peluang?'+new URLSearchParams({q:item.title})}><span>{item.seeking==='producer'?'Mencari produk':'Mencari toko'}</span><h3>{item.title}</h3><p>{item.region} · {item.quantity} {item.unit}</p></Link>)}</div>;
 }
 
+const heroFeatures = [
+  { title: 'Konsinyasi', detail: '& titipan produk', icon: PackageOpen, href: '/cara-kerja' },
+  { title: 'Kasir campuran', detail: 'Sendiri & titipan', icon: ShoppingCart, href: '#demo-kasir' },
+  { title: 'AI Pencatatan', detail: 'Draf stok awal', icon: Sparkles, href: '/app/ai?mode=record' },
+  { title: 'AI Analis', detail: 'Kinerja & produk', icon: ChartNoAxesColumnIncreasing, href: '/app/ai' },
+  { title: 'Permintaan pasokan', detail: 'Ajukan stok tambahan', icon: Boxes, href: '/app/pasokan' },
+  { title: 'Ekspansi', detail: '& pertumbuhan', icon: Rocket, href: '/ekspansi' },
+];
+
 function Landing() {
-  const navigate=useNavigate();
-  function search(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const q=String(new FormData(e.currentTarget).get('q')||'').trim();
-    navigate(q?'/umkm?'+new URLSearchParams({q}):'/umkm');
+  const navigate = useNavigate();
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = String(new FormData(event.currentTarget).get('q') || '').trim();
+    navigate(query ? '/umkm?' + new URLSearchParams({ q: query }) : '/umkm');
   }
+
   return <>
-    <section className="hero"><div className="container hero-grid">
-      <div className="hero-copy">
-        <h1>Perluas pasar,<br/>tumbuh bersama <em>mitra.</em></h1>
-        <p>Temukan mitra titip jual, kelola stok dan setoran, lalu catat produk sendiri dan titipan dalam satu kasir.</p>
-        <div className="hero-actions"><Link className="button primary" to="/daftar">Daftar UMKM <ArrowRight size={18}/></Link><a className="button outline" href="#demo-kasir">Lihat Demo <ArrowDownRight size={18}/></a></div>
-        <form className="hero-search" onSubmit={search} role="search" aria-label="Cari mitra usaha">
-          <label htmlFor="hero-search"><Search size={20} aria-hidden="true"/><span className="sr-only">Cari usaha, produk, atau kota</span></label>
-          <input id="hero-search" name="q" maxLength={100} placeholder="Cari usaha, produk, atau kota"/>
-          <button type="submit">Cari <span>mitra</span></button>
-        </form>
+    <section className="lokama-hero">
+      <div className="container lokama-hero-grid">
+        <div className="lokama-hero-copy">
+          <h1>Ekosistem kemitraan dan operasional UMKM</h1>
+          <p>Temukan mitra titip jual, kelola stok dan setoran, serta catat penjualan produk sendiri dan titipan dalam satu kasir.</p>
+          <form className="hero-search lokama-hero-search" onSubmit={search} role="search" aria-label="Cari mitra usaha">
+            <label htmlFor="hero-search"><Search size={20} aria-hidden="true"/><span className="sr-only">Cari UMKM, produk, atau kota</span></label>
+            <input id="hero-search" name="q" maxLength={100} placeholder="Cari UMKM, produk, atau kota"/>
+            <button type="submit">Jelajahi</button>
+          </form>
+          <div className="lokama-hero-actions">
+            <Link className="button primary" to="/daftar"><Plus size={18} aria-hidden="true"/> Daftar UMKM</Link>
+            <a className="button outline" href="#demo-kasir"><Play size={16} aria-hidden="true"/> Lihat demo</a>
+          </div>
+        </div>
+        <div className="lokama-hero-visual">
+          <picture>
+            <source media="(max-width: 620px)" srcSet={publicImages.platformSmall}/>
+            <img src={publicImages.platform} width={1280} height={853} fetchPriority="high" alt="Ilustrasi laptop dengan dashboard operasional UMKM berwarna ungu."/>
+          </picture>
+          <div className="hero-feature-links" aria-label="Fitur Lokama">
+            {heroFeatures.map(({ title, detail, href, icon: Icon }) => {
+              const content = <><Icon size={23} aria-hidden="true"/><span><strong>{title}</strong><small>{detail}</small></span></>;
+              const props = { className: 'hero-feature' };
+              return href.startsWith('#') ? <a {...props} key={href} href={href}>{content}</a> : <Link {...props} key={href} to={href}>{content}</Link>;
+            })}
+          </div>
+        </div>
       </div>
-      <div className="hero-visual">
-        <picture className="hero-artwork">
-          <source media="(max-width: 620px)" srcSet="/images/lokama-mitra-flat-640.webp"/>
-          <img src="/images/lokama-mitra-flat.webp" width={1200} height={900} fetchPriority="high" alt="Ilustrasi 2D pemilik toko memindai paket titipan di meja kasir."/>
-        </picture>
-        <Link className="hero-route" to="/cara-kerja" aria-label="Pelajari alur titip jual dari produsen ke toko mitra">
-          <span className="hero-route-icon"><PackageOpen size={21} aria-hidden="true"/></span>
-          <div><strong>Produk dititipkan</strong><small>Produsen ke toko mitra</small></div>
-          <ArrowRight size={18} className="hero-route-arrow" aria-hidden="true"/>
-        </Link>
+    </section>
+    <div className="container lokama-discover-band" aria-label="Jelajahi Lokama">
+      <Link to="/umkm"><Store aria-hidden="true"/><span><strong>Jelajahi UMKM</strong><small>Temukan produsen dan toko</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+      <Link to="/produk"><PackageOpen aria-hidden="true"/><span><strong>Katalog produk</strong><small>Lihat produk untuk titip jual</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+      <Link to="/kemitraan/peluang"><Handshake aria-hidden="true"/><span><strong>Peluang kemitraan</strong><small>Lihat kebutuhan usaha</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+      <Link to="/peta"><MapPin aria-hidden="true"/><span><strong>Peta UMKM</strong><small>Jelajahi lokasi mitra</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+    </div>
+    <section className="container lokama-section">
+      <div className="lokama-section-heading"><h2>Dua jalur kemitraan di Lokama</h2><p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p></div>
+      <div className="lokama-paths">
+        <article className="lokama-path"><img src={publicImages.producer} width={760} height={504} loading="lazy" alt="Produsen menyiapkan kemasan pesanan dari usaha kecil."/>
+          <div><h3>Punya produk?</h3><p>Temukan toko yang menerima titipan di wilayah tujuan dan pantau penjualan produkmu di setiap mitra.</p>
+          <Link className="button primary" to="/umkm?position=retailer">Cari toko mitra <ArrowRight size={16} aria-hidden="true"/></Link></div></article>
+        <article className="lokama-path"><img src={publicImages.market} width={760} height={504} loading="lazy" alt="Ilustrasi fasad toko kelontong dengan kanopi biru."/>
+          <div><h3>Punya toko?</h3><p>Pilih produk lokal yang cocok untuk tokomu dan kelola penjualan sendiri serta titipan dalam satu kasir.</p>
+          <Link className="button primary" to="/umkm?position=producer">Cari produsen <ArrowRight size={16} aria-hidden="true"/></Link></div></article>
+      </div>
+    </section>
+    <section className="lokama-tools-section"><div className="container lokama-section">
+      <div className="lokama-section-heading"><h2>Kelola usaha setelah kerja sama dimulai</h2></div>
+      <div className="lokama-tools">
+        {heroFeatures.map(({ title, detail, href, icon: Icon }) => {
+          const label = <><Icon size={20} aria-hidden="true"/><span><strong>{title}</strong><small>{detail}</small></span><ArrowRight size={15} aria-hidden="true"/></>;
+          return href.startsWith('#') ? <a key={href} href={href}>{label}</a> : <Link key={href} to={href}>{label}</Link>;
+        })}
       </div>
     </div></section>
-    <section className="container section paths"><div className="section-title"><h2>Temukan mitra yang kamu butuhkan</h2><p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p></div>
-      <div className="path-grid">
-        <Link className="path-card" to="/umkm?position=retailer"><PackageOpen/><div><h3>Punya produk?</h3><p>Cari toko yang menerima titipan di wilayah tujuanmu.</p></div><ArrowRight className="path-arrow"/></Link>
-        <Link className="path-card" to="/umkm?position=producer"><Store/><div><h3>Punya toko?</h3><p>Temukan produsen lokal dengan produk yang sesuai untuk tokomu.</p></div><ArrowRight className="path-arrow"/></Link>
-      </div>
-      <LandingOpportunities/>
-    </section>
-    <section className="container section find-band"><div><h2>Jelajahi usaha di sekitarmu</h2><p>Buka peta untuk melihat usaha yang membagikan titik perkiraan lokasinya.</p></div><Link className="button outline" to="/peta"><MapPin size={18}/>Buka Peta UMKM<ArrowRight size={16}/></Link></section>
-    <section className="container section"><div className="section-title"><h2>Cara kerja titip jual</h2></div><div className="steps">
-      <article><Handshake/><h3>Temukan mitra</h3><p>Lihat profil usaha dan produk yang ditawarkan untuk kemitraan.</p></article>
-      <article><PackageOpen/><h3>Sepakati dan kirim</h3><p>Produsen dan toko menyepakati harga, jadwal setoran, serta ketentuan retur sebelum barang dikirim.</p></article>
-      <article><ShoppingBag/><h3>Catat dan cocokkan</h3><p>Produk sendiri dan titipan bisa masuk satu struk. Hak produsen dan bagian toko dihitung terpisah.</p></article>
-    </div><Link className="text-link" to="/cara-kerja">Pelajari konsinyasi <ArrowRight size={16}/></Link></section>
     <section className="demo-section" id="demo-kasir" aria-labelledby="demo-title" tabIndex={-1}>
       <div className="container demo-grid">
         <div className="demo-copy">
-          <h2 id="demo-title">Satu struk, hak tiap mitra tetap jelas.</h2>
-          <p>Dalam simulasi ini, Kedai Sore menjual kopi sendiri dan brownies titipan Bu Rina. Ubah jumlah brownies untuk melihat bagaimana total penjualan dan bagian tiap pihak berubah.</p>
+          <h2 id="demo-title">Produk sendiri dan titipan dalam satu struk</h2>
+          <p>Kedai Sore menjual kopi sendiri dan brownies titipan Bu Rina. Ubah jumlah brownies untuk melihat hitungan bagian tiap pihak.</p>
           <Link className="text-link" to="/cara-kerja">Pelajari alur titip jual <ArrowRight size={17} aria-hidden="true"/></Link>
+          <img className="demo-editorial-photo" src={publicImages.consignment} width={760} height={504} loading="lazy" alt="Penyerahan paket titipan di meja toko."/>
         </div>
         <ReceiptDemo/>
       </div>
     </section>
-    <section className="container section operating-section">
-      <div className="section-title"><h2>Pantau kerja sama setelah barang dikirim</h2><p>Setiap penjualan menghubungkan stok, hak produsen, dan bagian toko.</p></div>
-      <div className="operating-grid">
-        <div className="editor"><h3>Persediaan dan kesepakatan</h3><p>Catat penerimaan, pantau selisih atau retur, dan cek batch menjelang kedaluwarsa.</p>
-          <Link className="text-link" to="/app/stok/kedaluwarsa">Peringatan kedaluwarsa <ArrowRight size={16}/></Link>
-          <Link className="text-link" to="/app/kemitraan/kondisi">Kondisi kemitraan <ArrowRight size={16}/></Link>
-        </div>
-        <div className="editor"><h3>Laporan dan kebutuhan berikutnya</h3><p>Gunakan AI untuk membuat draf stok awal atau meninjau laporan. Ajukan tambahan pasokan saat produk dibutuhkan.</p>
-          <Link className="text-link" to="/app/ai">Asisten Lokama <ArrowRight size={16}/></Link>
-          <Link className="text-link" to="/app/pasokan">Permintaan pasokan <ArrowRight size={16}/></Link>
-        </div>
-      </div>
-      <div className="find-band"><div><h2>Simulasikan rencana ekspansi</h2><p>Susun target dan anggaran, lalu catat hasil penjajakan dengan calon mitra modal simulasi.</p></div>
-        <Link className="button outline" to="/ekspansi">Lihat peluang ekspansi <ArrowRight size={16}/></Link>
-      </div>
+    <section className="container lokama-section lokama-opportunities">
+      <div className="lokama-section-heading"><h2>Peluang kemitraan</h2><p>Lihat produk dan toko yang sedang dicari pelaku usaha.</p></div>
+      <LandingOpportunities/>
     </section>
     <section className="container section final-cta"><h2>Daftarkan usahamu di Lokama</h2><Link className="button light" to="/daftar">Mulai buat profil <ArrowRight size={17}/></Link></section>
   </>;
 }
 
+
+const consignmentSteps = [
+  ['Temukan mitra', 'Cari produsen atau toko yang cocok dengan produk dan wilayahmu.'],
+  ['Sepakati ketentuan', 'Tetapkan harga, bagian toko, jadwal setoran, dan ketentuan retur.'],
+  ['Kirim barang', 'Produsen mencatat pengiriman. Toko mencatat jumlah yang benar-benar diterima.'],
+  ['Catat penjualan', 'Jual produk sendiri dan titipan dalam satu kasir.'],
+  ['Kelola setoran', 'Catat pembayaran dan konfirmasi penerimaan di Lokama.'],
+  ['Evaluasi kemitraan', 'Tinjau kinerja, retur, selisih stok, dan kebutuhan pasokan berikutnya.'],
+];
+
+function ConsignmentGuide() {
+  return <section className="container section lokama-editorial">
+    <div className="page-intro"><h1>Cara kerja konsinyasi</h1><p>Produsen menitipkan barang kepada toko mitra dan menerima bagian penjualan sesuai kesepakatan.</p></div>
+    <ol className="consignment-process">{consignmentSteps.map(([title, description], index) => <li key={title}>
+      <span aria-hidden="true">{index + 1}</span><h2>{title}</h2><p>{description}</p>
+    </li>)}</ol>
+    <div className="lokama-editorial-feature">
+      <img src={publicImages.consignment} width={760} height={504} alt="Ilustrasi penyerahan paket barang titipan di toko."/>
+      <div><h2>Kelola barang titipan dari pengiriman sampai setoran</h2>
+        <p>Produsen dan toko dapat melihat status barang, penjualan, serta hak masing-masing dari satu pencatatan.</p>
+        <Link className="button primary" to="/kemitraan/peluang">Lihat peluang kemitraan <ArrowRight size={16} aria-hidden="true"/></Link>
+      </div>
+    </div>
+  </section>;
+}
+
+function AboutLokama() {
+  return <section className="container section lokama-editorial">
+    <div className="page-intro"><h1>Tentang Lokama</h1><p>Lokama membantu UMKM memperluas jalur penjualan melalui kemitraan titip jual.</p></div>
+    <div className="lokama-editorial-feature">
+      <img src={publicImages.producer} width={760} height={504} alt="Ilustrasi kegiatan pengemasan produk pada usaha kecil."/>
+      <div><h2>Produsen dan toko bisa tumbuh lewat kemitraan</h2>
+        <p>Produsen menemukan tempat baru untuk menjual produknya. Toko bisa memilih produk yang sesuai dengan pelanggannya dan mengelola stok, transaksi, serta setoran bersama mitra.</p>
+        <Link className="button primary" to="/umkm">Jelajahi UMKM <ArrowRight size={16} aria-hidden="true"/></Link>
+      </div>
+    </div>
+  </section>;
+}
+
+
 const info = {
-  'cara-kerja': { title:'Cara kerja konsinyasi', text:'Produsen menitipkan produk di toko mitra. Kepemilikan produk tetap pada produsen sampai produk terjual.', entries:[['Temukan mitra','Cari produsen atau toko melalui direktori dan katalog.'],['Sepakati ketentuan','Diskusikan harga, bagian toko, jadwal setoran, pengiriman, dan retur.'],['Catat penjualan','Pisahkan hak produsen dan bagian toko ketika barang terjual.']] },
-  tentang: { title:'Tentang Lokama', text:'Lokama membantu UMKM membangun saluran penjualan melalui kemitraan titip jual.', entries:[['Produsen','Temukan toko untuk menempatkan produk.'],['Toko','Temukan produk lokal yang sesuai dengan kebutuhan tokomu.']] },
   privasi: { title:'Privasi profil usaha', text:'Profil usaha disimpan privat sampai kamu memublikasikannya.', entries:[['Data direktori','Nama, kota, kategori, deskripsi, dan kemampuan kemitraan tampil saat profil diterbitkan.'],['Lokasi perkiraan','Titik perkiraan hanya muncul jika kamu mengisinya dan profil dipublikasikan.']] },
   ketentuan: { title:'Ketentuan penggunaan', text:'Pakai Lokama untuk kemitraan usaha dan pencatatan yang disetujui pihak terkait.', entries:[['Profil dan produk','Masukkan informasi yang akurat dan publikasikan materi yang berhak kamu bagikan.'],['Simulasi ekspansi','Penjajakan modal di Lokama menggunakan data dan alur simulasi.']] },
   bantuan: { title:'Bantuan', text:'Gunakan panduan ini untuk memulai profil usaha dan menemukan mitra.', entries:[['Membuat profil','Masuk, lengkapi profil usaha, lalu pilih terbitkan saat siap menampilkannya di direktori.'],['Lupa kata sandi','Buka halaman masuk dan pilih lupa kata sandi untuk meminta tautan pemulihan.']] },
@@ -187,6 +247,8 @@ export function App() {
     <Route path="umkm/:slug" element={<BusinessDetail/>}/>
     <Route path="produk" element={<Catalog/>}/>
     <Route path="peta" element={<Suspense fallback={<div className="container section"><Notice>Memuat halaman peta…</Notice></div>}><MapPage/></Suspense>}/>
+    <Route path="cara-kerja" element={<ConsignmentGuide/>}/>
+    <Route path="tentang" element={<AboutLokama/>}/>
     {Object.keys(info).map(name=><Route key={name} path={name} element={<InfoPage name={name as keyof typeof info}/>}/>)}
     <Route path="masuk" element={<AuthPage mode="login"/>}/>
     <Route path="daftar" element={<AuthPage mode="register"/>}/>

@@ -53,7 +53,7 @@ export default function MapPage(){
     if(coords.length)map.current.fitBounds(L.latLngBounds(coords),{padding:[46,46],maxZoom:13});
   },[points.data]);
 
-  return <section className="container section">
+  return <section className="container section public-map">
     <div className="page-intro"><h1>Peta UMKM</h1><p>Temukan usaha dengan titik perkiraan yang mereka bagikan untuk publik.</p></div>
     <DiscoverFilters/>
     <div className="map-layout"><div>

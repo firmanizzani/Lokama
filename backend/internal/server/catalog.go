@@ -22,31 +22,33 @@ type productInput struct {
 }
 
 type product struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	SKU        string `json:"sku"`
-	Category   string `json:"category"`
-	Unit       string `json:"unit"`
-	Price      int64  `json:"price_amount"`
-	Visibility string `json:"visibility"`
-	Archived   bool   `json:"archived"`
-	Version    int64  `json:"version"`
+	ID         string  `json:"id"`
+	Name       string  `json:"name"`
+	SKU        string  `json:"sku"`
+	Category   string  `json:"category"`
+	Unit       string  `json:"unit"`
+	Price      int64   `json:"price_amount"`
+	Visibility string  `json:"visibility"`
+	Archived   bool    `json:"archived"`
+	Version    int64   `json:"version"`
+	ImageID    *string `json:"image_id,omitempty"`
 }
 
 type catalogItem struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Category     string `json:"category"`
-	Unit         string `json:"unit"`
-	BusinessName string `json:"business_name"`
-	BusinessSlug string `json:"business_slug"`
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Category     string  `json:"category"`
+	Unit         string  `json:"unit"`
+	BusinessName string  `json:"business_name"`
+	BusinessSlug string  `json:"business_slug"`
+	ImageID      *string `json:"image_id,omitempty"`
 }
 
-const ownProductColumns = "p.id::text, p.name, p.sku, p.category, p.unit, p.price_amount, p.visibility, p.archived, p.version"
+const ownProductColumns = "p.id::text, p.name, p.sku, p.category, p.unit, p.price_amount, p.visibility, p.archived, p.version, p.image_id"
 
 func scanProduct(row interface{ Scan(...any) error }) (product, error) {
 	var p product
-	err := row.Scan(&p.ID, &p.Name, &p.SKU, &p.Category, &p.Unit, &p.Price, &p.Visibility, &p.Archived, &p.Version)
+	err := row.Scan(&p.ID, &p.Name, &p.SKU, &p.Category, &p.Unit, &p.Price, &p.Visibility, &p.Archived, &p.Version, &p.ImageID)
 	return p, err
 }
 
@@ -211,7 +213,7 @@ func (a api) catalog(c fiber.Ctx) error {
 	if !validLength(q, 0, 100) || len(category) > 40 || len(owner) > 100 || (cursor != "" && !uuidPattern.MatchString(cursor)) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter katalog tidak valid.")
 	}
-	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug FROM lokama.products p
+	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug,p.image_id FROM lokama.products p
  JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE b.visibility='public' AND u.status='active' AND p.visibility='public' AND NOT p.archived
  AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR strpos(lower(b.name),lower($1))>0)

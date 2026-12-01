@@ -7,6 +7,7 @@ import { SessionProvider } from './session';
 import { App } from './app';
 import './styles.css';
 import './workspace.css';
+import './public.css';
 
 const query = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: false } } });
 createRoot(document.getElementById('root')!).render(

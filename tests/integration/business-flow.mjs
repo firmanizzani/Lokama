@@ -10,10 +10,29 @@ const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
 await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY)')
 for(const id of Object.values(identities))await db.query('INSERT INTO auth.users VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
-const auth=createServer((req,res)=>{
+const uploadedImages = new Map()
+const auth=createServer(async (req,res)=>{
+ if(req.url.startsWith('/storage/v1/object/sign/lokama-images/')){
+  const object=req.url.split('/lokama-images/')[1]
+  if(!uploadedImages.has(object)) return res.writeHead(404).end()
+  res.setHeader('Content-Type','application/json')
+  return res.end(JSON.stringify({signedURL:req.url.replace('/storage/v1','')+'?token=local-fixture-only'}))
+ }
+ if(req.url.startsWith('/storage/v1/object/lokama-images/') && req.method==='POST'){
+  const chunks=[]
+  for await(const chunk of req) chunks.push(chunk)
+  uploadedImages.set(req.url.split('/lokama-images/')[1],Buffer.concat(chunks))
+  return res.writeHead(200).end('{}')
+ }
+ if(req.url==='/storage/v1/object/lokama-images' && req.method==='DELETE'){
+  const chunks=[]
+  for await(const chunk of req) chunks.push(chunk)
+  for(const key of JSON.parse(Buffer.concat(chunks)).prefixes) uploadedImages.delete(key)
+  return res.writeHead(200).end('[]')
+ }
   if(req.url.startsWith('/storage/v1/object/sign/') && req.method==='POST'){
   res.setHeader('Content-Type','application/json')
   return res.end(JSON.stringify({signedURL:req.url.replace('/storage/v1','')+'?token=local-fixture-only'}))
@@ -36,6 +55,18 @@ async function api(user,path,status=200,body,key=randomUUID(),method='POST') {
  assert.equal(res.status,status,method+' '+path+' '+user+' '+JSON.stringify(result))
  return result.data
 }
+const testPhoto=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZXc1MAAAAASUVORK5CYII=','base64')
+async function sendImage(user,path,expected=200,body=testPhoto){
+ const result=await fetch(base+path,{method:'PUT',headers:{Authorization:'Bearer '+user,'Content-Type':'image/png'},body})
+ assert.equal(result.status,expected)
+ return (await result.json()).data
+}
+async function publicImage(path,expected){
+ const response=await fetch(base+path,{redirect:'manual'})
+ assert.equal(response.status,expected)
+ if(expected===302) assert.match(response.headers.get('location'),/\/storage\/v1\/object\/sign\/lokama-images\//)
+}
+
 try {
  let ready=false
  for(let i=0;i<60&&!ready;i++){try{await api('producer','/ready');ready=true}catch{};if(!ready)await new Promise(r=>setTimeout(r,100))}
@@ -46,6 +77,30 @@ try {
   await api(user,'/businesses/me/publish',200,{expected_version:businesses[user].version})
  }
  const product=await api('producer','/products',201,{name:'Brownies',sku:'BR-01',category:'makanan',unit:'kotak',price_amount:12000,visibility:'public'})
+ const profileImage=await sendImage('producer','/businesses/me/image')
+ assert.equal((await api('producer','/me')).business.image_id,profileImage.image_id)
+ const profilePath='/media/profile/'+profileImage.image_id
+ await publicImage(profilePath,302)
+ await api('outsider',profilePath+'/link',404)
+ await api('producer',profilePath+'/link')
+ const profile=await api('producer','/businesses/me')
+ const hidden=await api('producer','/businesses/me/hide',200,{expected_version:profile.version})
+ await publicImage(profilePath,404)
+ await api('producer',profilePath+'/link')
+ await api('producer','/businesses/me/publish',200,{expected_version:hidden.version})
+ const replacement=await sendImage('producer','/businesses/me/image')
+ assert.notEqual(replacement.image_id,profileImage.image_id)
+ assert.equal(uploadedImages.has('profile/'+profileImage.image_id),false)
+ await publicImage(profilePath,404)
+ const photoPath='/products/'+product.id+'/image'
+ await sendImage('outsider',photoPath,404)
+ await sendImage('producer',photoPath,422,Buffer.from('<svg></svg>'))
+ const productImage=await sendImage('producer',photoPath)
+ const publicProductPath='/media/product/'+productImage.image_id
+ assert.equal((await api('producer','/products')).find(row=>row.id===product.id).image_id,productImage.image_id)
+ assert.equal((await api('producer','/products/public')).find(row=>row.id===product.id).image_id,productImage.image_id)
+ await publicImage(publicProductPath,302)
+ await api('retailer',publicProductPath+'/link',404)
  const opportunity=await api('retailer','/opportunities',201,{seeking:'producer',title:'Butuh brownies',category:'makanan',region:'Semarang',quantity:30,unit:'kotak',schedule:'Setiap Jumat',requirements:'Kemasan rapi'})
  await api('retailer','/opportunities/'+opportunity.id+'/publish',200,{expected_version:opportunity.version})
  assert.equal((await api('outsider','/opportunities?q=brownies')).length,1)
@@ -83,7 +138,16 @@ try {
  await api('retailer','/inventory/opening-stock',201,{product_id:coffee.id,lot_code:'KOPI-LAMA',quantity:2,expires_on:'2000-01-01'})
  await api('retailer','/inventory/opening-stock',201,{product_id:coffee.id,lot_code:'KOPI-AKTIF',quantity:1,expires_on:''})
  const catalog=await api('retailer','/pos/catalog')
+ assert.equal(catalog.find(x=>x.product_id===product.id).image_id,productImage.image_id)
+ await api('retailer',publicProductPath+'/link')
+ const removed=await fetch(base+photoPath,{method:'DELETE',headers:{Authorization:'Bearer producer'}})
+ assert.equal(removed.status,200)
+ assert.equal((await removed.json()).data.image_id,null)
+ assert.equal(uploadedImages.has('product/'+productImage.image_id),false)
+ await publicImage(publicProductPath,404)
  assert.equal(catalog.find(x=>x.product_id===coffee.id).available_quantity,1)
+ assert.deepEqual((await api('retailer','/pos/catalog?source=own')).map(x=>x.product_id),[coffee.id])
+ assert.deepEqual((await api('retailer','/pos/catalog?source=consignment')).map(x=>x.product_id),[product.id])
  const items=[{product_id:coffee.id,quantity:1,unit_sale_price:10000},{product_id:product.id,quantity:1,unit_sale_price:12000}]
  const quote=await api('retailer','/sales/preview',200,{items})
  assert.equal(quote.total_amount,22000)
@@ -152,6 +216,9 @@ try {
  const report=await api('retailer','/reports/summary')
  assert.equal(report.own_sales,10000)
  assert.equal(report.consignment_gross,12000)
+ assert.equal(report.daily_sales.length,30)
+ assert.equal(report.daily_sales.at(-1).date,report.period_end)
+ assert.equal(report.daily_sales.reduce((total,day)=>total+day.total,0),report.own_sales+report.consignment_gross)
  assert.equal(report.posted_correction_gross,12000)
  const details=await api('producer','/reports/drilldown?metric=producer_rights')
  assert.equal(details[0].visible_unit_value,9000)

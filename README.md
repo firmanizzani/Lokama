@@ -26,9 +26,11 @@ Vite meneruskan /api/v1 ke Fiber di port 8080. Tabel aplikasi berada di schema l
 ## Konfigurasi opsional dan data demo
 
 - Untuk AI, isi AI_PROVIDER=openai, AI_MODEL, dan AI_API_KEY di backend. Aktifkan AI_RECORD_ENABLED atau AI_ANALYZE_ENABLED per kebutuhan. AI Pencatatan saat ini menyiapkan draf stok awal. Tanpa model, analisis menggunakan ringkasan laporan dan stok dapat dicatat manual.
-- Untuk unggah bukti pembayaran, isi SUPABASE_STORAGE_SERVER_CREDENTIAL di backend saja. Migrasi menyiapkan bucket privat lokama-payment-evidence. Tautan bukti berlaku dua menit dan hanya dibuat untuk produsen atau toko terkait.
-- Untuk simulasi ekspansi, gunakan proyek demo terpisah dengan EXPANSION_SANDBOX=true. database/seeds/demo.sql membutuhkan tiga akun Auth fiktif dengan alamat sesuai file dan dapat dijalankan ulang. Akun simulasi diikutsertakan melalui data internal. Signup publik tidak memberikan akses calon mitra modal atau admin.
-- Untuk rilis demo, isi data fiktif melalui UI dari profil sampai struk. Uji satu sesi produsen, satu sesi toko, dan satu sesi calon mitra modal. Pertahankan bukti transaksi dan pekerjaan moderasi dalam akun terpisah.
+- Isi SUPABASE_STORAGE_SERVER_CREDENTIAL dengan secret key Supabase di backend/.env dan pada variabel backend Vercel. Migrasi menyiapkan bucket privat lokama-images untuk foto profil dan produk serta lokama-payment-evidence untuk bukti setoran.
+- Unggah foto profil dari Pengaturan > Profil usaha dan foto produk dari Tambah produk atau Edit. Foto menerima JPG, PNG, atau WebP sampai 2 MB. Foto tampil di direktori dan katalog sesuai visibilitas profil dan produk. Tautan gambar dan bukti setoran berlaku dua menit.
+- Untuk mengisi demo Supabase, siapkan akun Auth `umkm@lokama.com` (atau `toko@example.invalid`), lalu jalankan `go run ./backend/cmd/seed-demo -apply` dari akar proyek. Runner memakai `MIGRATION_DATABASE_URL`, atau `DATABASE_URL` jika kosong, dengan izin mengisi `auth.users` dan schema `lokama`. Tanpa `-apply`, runner hanya memeriksa akun demo dan jumlah data.
+- Seed menyiapkan enam UMKM publik, 18 produk, stok dan mutasinya, tiga kemitraan aktif, 60 struk campuran selama 30 hari terakhir, tagihan, setoran lunas/sebagian/menunggu konfirmasi, permintaan pasokan, peringatan kedaluwarsa, serta rencana ekspansi. Akun UMKM yang sudah ada tetap memakai nama, profil, dan kata sandinya. Lima pemilik usaha fiktif menggunakan alamat `example.invalid` tanpa kata sandi atau identitas login.
+- Seed dapat dijalankan ulang tanpa menggandakan transaksi atau mengatur ulang stok; tanggal data awal tetap dipertahankan. Gunakan `EXPANSION_SANDBOX=true` untuk membuka fitur simulasi. Signup publik tidak memberikan akses calon mitra modal atau admin. Validasi seed dengan `node tests/integration/demo-seed.mjs` setelah dependensi integrasi dipasang.
 
 ## Uji dan deploy
 

@@ -1,11 +1,11 @@
+import { CatalogImage } from './media';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   ArrowUpRight, BarChart3, Bell, ChevronDown, ChevronRight, Handshake, LayoutDashboard,
-  LogOut, Package, PanelLeft, ReceiptText, Settings, ShoppingCart, Sparkles, Store, TrendingUp, Truck, Wallet, Warehouse, type LucideIcon,
+  LogOut, Package, PanelLeft, ReceiptText, Search, Settings, ShoppingCart, Sparkles, Store, TrendingUp, Truck, Wallet, Warehouse, type LucideIcon,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { api, money, type OwnedBusiness } from './api';
+import { type OwnedBusiness } from './api';
 import { Notice } from './app';
 import { supabase, useAccount, useSession } from './session';
 
@@ -84,6 +84,40 @@ function resolveEntry(location:ReturnType<typeof useLocation>) {
   return current;
 }
 
+const searchEntries = navigation.flatMap(item => [
+  item,
+  ...(item.sections ?? []).filter(section => section.path !== item.path),
+]);
+
+export function WorkspaceSearch() {
+  const account = useAccount();
+  const location = useLocation();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const term = query.trim().toLocaleLowerCase('id-ID');
+  const results = (term ? searchEntries.filter(item => item.title.toLocaleLowerCase('id-ID').includes(term)) : navigation).slice(0, 6);
+  useEffect(() => { setOpen(false); setQuery(''); }, [location]);
+
+  if (!account.data?.business || account.data.role !== 'business_manager') return null;
+  return <div className="workspace-search" role="search" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }} onKeyDown={event => {
+    if (event.key === 'Escape') { event.currentTarget.querySelector('input')?.focus(); setOpen(false); }
+  }}>
+    <label><Search size={17} aria-hidden="true"/><span className="sr-only">Cari menu dashboard</span>
+      <input type="search" value={query} placeholder="Cari menu dashboard…" autoComplete="off"
+        onFocus={() => setOpen(true)} onChange={event => { setQuery(event.target.value); setOpen(true); }}/>
+    </label>
+    {open && <div className="workspace-search-results">
+      {results.length === 0
+        ? <p role="status">Menu tidak ditemukan.</p>
+        : <ul>{results.map(item => <li key={item.path}><Link to={item.path}
+          onClick={() => { setOpen(false); setQuery(''); }}>{item.title}<ChevronRight size={14} aria-hidden="true"/></Link></li>)}</ul>}
+    </div>}
+  </div>;
+}
+
+
 export function WorkspaceHeaderActions() {
   const {session}=useSession();
   const account=useAccount();
@@ -116,9 +150,7 @@ export function WorkspaceHeaderActions() {
         event.currentTarget.querySelector('summary')?.focus();
       }
     }}>
-      <summary className="button outline" aria-label="Menu akun"><span className="workspace-account-initial" aria-hidden="true">
-        {(account.data.business?.name||session.user.email||'L').trim().charAt(0).toLocaleUpperCase('id-ID')}
-      </span><span>Akun</span><ChevronDown size={14} aria-hidden="true"/></summary>
+      <summary className="button outline" aria-label="Menu akun"><CatalogImage kind="profile" imageID={account.data.business?.image_id} token={session.access_token} className="workspace-account-initial" fallback={(account.data.business?.name||session.user.email||'L').trim().charAt(0).toLocaleUpperCase('id-ID')}/><span className="workspace-account-name">{account.data.business?.name || 'Akun'}</span><ChevronDown size={14} aria-hidden="true"/></summary>
       <div className="workspace-account-links">
         <Link to="/app/pengaturan"><Settings size={16} aria-hidden="true"/> Profil usaha</Link>
         <Link to="/umkm"><Store size={16} aria-hidden="true"/> Direktori UMKM</Link>
@@ -130,6 +162,7 @@ export function WorkspaceHeaderActions() {
 }
 
 export function WorkspaceFrame({business,children}:{business:OwnedBusiness;children:ReactNode}) {
+  const {session}=useSession();
   const location=useLocation();
   const {parent,entry}=resolveEntry(location);
   const menu=useRef<HTMLButtonElement>(null);
@@ -148,7 +181,7 @@ export function WorkspaceFrame({business,children}:{business:OwnedBusiness;child
   }}>
     <aside className="workspace-nav" aria-label="Navigasi usaha">
       <div className="workspace-identity">
-        <span className="workspace-avatar" aria-hidden="true">{business.name.trim().charAt(0).toLocaleUpperCase('id-ID')||'L'}</span>
+        <CatalogImage kind="profile" imageID={business.image_id} token={session?.access_token} className="workspace-avatar" fallback={business.name.trim().charAt(0).toLocaleUpperCase('id-ID')||'L'}/>
         <div><strong>{business.name}</strong><small>{business.city}</small></div>
         <button className="button outline workspace-toggle" ref={menu} type="button" aria-expanded={open} aria-controls="workspace-links"
           aria-label={open?'Tutup menu usaha':'Buka menu usaha'} onClick={()=>setOpen(!open)}>
@@ -167,10 +200,10 @@ export function WorkspaceFrame({business,children}:{business:OwnedBusiness;child
       </div>
     </aside>
     <div className="workspace-main" id="workspace-content" tabIndex={-1}>
-      <div className="workspace-breadcrumb" aria-label="Lokasi halaman">
+      {parent?.title!==entry.title&&<div className="workspace-breadcrumb" aria-label="Lokasi halaman">
         <span>{parent?.title||'Akun'}</span>
-        {parent?.title!==entry.title&&<><ChevronRight size={14} aria-hidden="true"/><span>{entry.title}</span></>}
-      </div>
+        <ChevronRight size={14} aria-hidden="true"/><span>{entry.title}</span>
+      </div>}
       {parent?.sections&&<nav className="workspace-section-nav" aria-label={'Bagian '+parent.title}>
         {parent.sections.map(section=><Link key={section.path} to={section.path}
           aria-current={entry.path===section.path?'page':undefined}>{section.title}</Link>)}
@@ -178,70 +211,4 @@ export function WorkspaceFrame({business,children}:{business:OwnedBusiness;child
       {children}
     </div>
   </section>;
-}
-
-type OverviewData = {
-  own_sales:number; consignment_gross:number; retailer_share:number;
-  sales_count:number; period_start:string; period_end:string;
-};
-
-const dateLabel=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
-const dateDisplay=(value:string)=>dateLabel.format(new Date(value+'T00:00:00Z'));
-
-const shortcuts=[
-  {title:'Kelola persediaan',description:'Cek stok sendiri dan barang titipan.',path:'/app/stok',icon:Warehouse},
-  {title:'Lihat kemitraan',description:'Pantau pengajuan dan kesepakatan aktif.',path:'/app/kemitraan',icon:Handshake},
-  {title:'Tagihan dan setoran',description:'Periksa kewajiban serta pembayaran.',path:'/app/setoran',icon:Wallet},
-];
-
-export function WorkspaceOverview({business,token,accountID,publishing,error,onPublish}:{
-  business:OwnedBusiness;token:string;accountID:string;publishing:boolean;error:string;onPublish:()=>void;
-}) {
-  const summary=useQuery({queryKey:['trade',accountID,'/reports/summary'],
-    queryFn:({signal})=>api<OverviewData>('/reports/summary',{token,signal}).then(response=>response.data)});
-  const data=summary.data;
-  const metrics=[
-    ['Penjualan sendiri',data?money.format(data.own_sales):'—'],
-    ['Penjualan titipan',data?money.format(data.consignment_gross):'—'],
-    ['Bagian toko dari titipan',data?money.format(data.retailer_share):'—'],
-    ['Transaksi tercatat',data?new Intl.NumberFormat('id-ID').format(data.sales_count):'—'],
-  ];
-  const isPublic=business.visibility==='public';
-
-  return <>
-    <div className="page-intro compact overview-title">
-      <div><h1>Ringkasan usaha</h1><p>Pantau penjualan, stok, dan kemitraan {business.name}.</p></div>
-      <Link className="button primary" to="/app/kasir"><ShoppingCart size={17} aria-hidden="true"/> Buka kasir</Link>
-    </div>
-    <section className="overview-metrics" aria-labelledby="overview-metrics-title" aria-busy={summary.isPending}>
-      <div className="overview-section-heading">
-        <div><h2 id="overview-metrics-title">Penjualan toko</h2><p>{data?dateDisplay(data.period_start)+' – '+dateDisplay(data.period_end):'Periode laporan'}</p></div>
-        <Link className="text-link" to="/app/laporan">Lihat laporan <ArrowUpRight size={15} aria-hidden="true"/></Link>
-      </div>
-      <dl>{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      {summary.isError&&<div className="overview-feedback"><Notice error>Ringkasan penjualan belum dapat dimuat.</Notice>
-        <button className="button outline" type="button" onClick={()=>void summary.refetch()}>Coba lagi</button></div>}
-    </section>
-    <div className="overview-grid">
-      <section className="overview-panel" aria-labelledby="overview-shortcuts-title">
-        <h2 id="overview-shortcuts-title">Operasional usaha</h2>
-        <div className="overview-shortcuts">{shortcuts.map(({title,description,path,icon:Icon})=><Link key={path} to={path}>
-          <Icon size={21} aria-hidden="true"/><div><strong>{title}</strong><small>{description}</small></div>
-          <ChevronRight size={17} aria-hidden="true"/>
-        </Link>)}</div>
-      </section>
-      <section className="overview-panel overview-profile" aria-labelledby="overview-profile-title">
-        <div className="overview-section-heading"><h2 id="overview-profile-title">Profil usaha</h2><span className={isPublic?'status-pill positive':'status-pill'}>{isPublic?'Publik':'Privat'}</span></div>
-        <p>{isPublic?'Profilmu dapat ditemukan di direktori UMKM.':'Terbitkan profil agar calon mitra dapat menemukan usahamu.'}</p>
-        {error&&<Notice error>{error}</Notice>}
-        <div className="actions">
-          <button className="button outline" type="button" onClick={onPublish} disabled={publishing}>
-            {publishing?'Menyimpan…':isPublic?'Sembunyikan profil':'Publikasikan profil'}
-          </button>
-          {isPublic?<Link className="text-link" to={'/umkm/'+business.slug}>Buka profil publik <ArrowUpRight size={15} aria-hidden="true"/></Link>:
-            <Link className="text-link" to="/app/pengaturan">Edit profil</Link>}
-        </div>
-      </section>
-    </div>
-  </>;
 }

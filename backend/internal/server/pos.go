@@ -44,19 +44,20 @@ const sellableStock = `
   AND (b.expires_on IS NULL OR b.expires_on >= ` + businessDate + `)`
 
 func (a api) posCatalog(c fiber.Ctx) error {
-	q, category := c.Query("q"), c.Query("category")
-	if !validLength(q, 0, 100) || len(category) > 40 {
+	q, category, source := c.Query("q"), c.Query("category"), c.Query("source")
+	if !validLength(q, 0, 100) || len(category) > 40 || (source != "" && source != "own" && source != "consignment") {
 		return fail(c, 400, "INVALID_REQUEST", "Filter kasir tidak valid.")
 	}
 	return a.actorRead(c, `WITH sellable AS (`+sellableStock+`)
  SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
-  SELECT product_id,product_name,unit,s.category,s.owner_id,b.name AS owner_name,sale_price,
+  SELECT product_id,product_name,s.unit,s.category,s.owner_id,b.name AS owner_name,sale_price,asset.image_id,
    (s.owner_id=$1::uuid) AS is_own,sum(available_quantity) AS available_quantity
-  FROM sellable s JOIN lokama.businesses b ON b.id=s.owner_id WHERE
+  FROM sellable s JOIN lokama.businesses b ON b.id=s.owner_id JOIN lokama.products asset ON asset.id=s.product_id WHERE
    ($2='' OR strpos(lower(product_name),lower($2))>0 OR strpos(lower(b.name),lower($2))>0)
    AND ($3='' OR s.category=$3)
-  GROUP BY product_id,product_name,unit,s.category,s.owner_id,b.name,sale_price ORDER BY product_name,product_id,sale_price LIMIT 250
- ) x`, q, category)
+   AND ($4='' OR ($4='own' AND s.owner_id=$1::uuid) OR ($4='consignment' AND s.owner_id<>$1::uuid))
+  GROUP BY product_id,product_name,s.unit,s.category,s.owner_id,b.name,sale_price,asset.image_id ORDER BY product_name,product_id,sale_price LIMIT 250
+ ) x`, q, category, source)
 }
 
 type saleItemInput struct {
