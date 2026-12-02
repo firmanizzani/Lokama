@@ -234,7 +234,17 @@ func (a api) discussions(c fiber.Ctx) error {
 		return tradeError(c, err)
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
-  SELECT d.id,d.plan_id,d.status,d.created_at,p.title,b.name AS business_name,(b.owner_id=$1::uuid) AS is_owner`+
+  SELECT d.id,d.plan_id,d.status,d.created_at,p.title,b.name AS business_name,(b.owner_id=$1::uuid) AS is_owner,
+   (SELECT jsonb_build_object('body',m.body,'created_at',m.created_at) FROM lokama.discussion_messages m
+    WHERE m.discussion_id=d.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+   (SELECT COALESCE(jsonb_agg(to_jsonb(m) ORDER BY m.meeting_at),'[]'::jsonb) FROM (
+    SELECT id,meeting_at,body FROM lokama.discussion_messages
+    WHERE discussion_id=d.id AND meeting_at IS NOT NULL ORDER BY meeting_at DESC,id LIMIT 30) m) AS meetings,
+   (SELECT COALESCE(jsonb_agg(to_jsonb(r) ORDER BY r.created_at DESC),'[]'::jsonb) FROM (
+    SELECT id,status,purpose,expires_at,created_at FROM lokama.expansion_access
+    WHERE discussion_id=d.id ORDER BY created_at DESC,id LIMIT 30) r) AS access,
+   (SELECT jsonb_build_object('outcome',v.outcome,'note',v.note) FROM lokama.discussion_outcomes v
+    WHERE v.discussion_id=d.id ORDER BY v.created_at DESC,v.id DESC LIMIT 1) AS outcome`+
 		discussionSource+` ORDER BY d.created_at DESC LIMIT 100) x`, actor.UserID))
 	if err != nil {
 		return tradeError(c, err)

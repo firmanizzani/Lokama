@@ -6,7 +6,8 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { api, money } from './api';
 import { Notice } from './app';
 import { BrowseStatus } from './discovery';
-import { supabase,useAccount,useSession } from './session';
+import { InvestorDashboard, WatchPlanButton } from './investor';
+import { useAccount,useSession } from './session';
 import { usePrivate,useTradeAction } from './trade';
 
 type Props={token:string;accountID:string};
@@ -110,6 +111,7 @@ export function ExpansionDetail(){
     {!current.session&&<Link className="button primary" to={'/masuk?'+new URLSearchParams({next:'/ekspansi/'+id})}>Masuk untuk menyatakan minat</Link>}
    </div></div>}
   </BrowseStatus>
+  {plan.data&&current.session&&account.data?.role==='capital_partner'&&<WatchPlanButton key={plan.data.id + current.session.user.id} accountID={current.session.user.id} plan={plan.data}/>}
   {plan.data&&account.data?.role==='capital_partner'&&<form className="editor form-stack" onSubmit={submit}>
    <h2>Minat berdiskusi</h2>{action.feedback}<label>Pengantar simulasi<textarea name="intro" minLength={3} maxLength={1200} rows={3} required/></label>
    <button className="button primary" disabled={Boolean(action.pending)}>Kirim minat berdiskusi</button>
@@ -193,22 +195,26 @@ export function CapitalArea(){
  const {session,loading}=useSession();
  const account=useAccount();
  const location=useLocation();
+ const {section,id}=useParams();
  if(loading||session&&account.isPending)return <section className="container section"><Notice>Memuat akun…</Notice></section>;
  if(!session)return <Navigate replace to={authPath(location.pathname)}/>;
- return <section className="container section">
-  <div className="page-intro"><h1>Ruang calon mitra modal</h1><p>Akun simulasi dapat meninjau rencana dan mengelola diskusi pribadi.</p></div>
-  <SimulationNotice/>
-  {account.data?.role==='capital_partner'?<><div className="actions"><Link to="/ekspansi" className="button primary">Lihat peluang ekspansi</Link><button className="button ghost" onClick={()=>void supabase?.auth.signOut()}>Keluar</button></div>
-    <h2 className="workspace-heading">Diskusi saya</h2><DiscussionList token={session.access_token} accountID={session.user.id}/></>:<Notice error>{account.error?.message||'Halaman ini khusus akun calon mitra modal simulasi.'}</Notice>}
- </section>;
+ if(account.data?.role!=='capital_partner')return <section className="container section"><Notice error>{account.error?.message||'Halaman ini khusus akun calon mitra modal simulasi.'}</Notice></section>;
+ if(section==='pantauan')return <Navigate to="/mitra-modal#pantauan" replace/>;
+ if(section&&!['minat','laporan','diskusi','pertemuan','riwayat','pengaturan'].includes(section))return <Navigate to="/mitra-modal" replace/>;
+ const token=session.access_token,accountID=session.user.id;
+ return <InvestorDashboard key={accountID} token={token} accountID={accountID} email={account.data.email}
+  name={typeof session.user.user_metadata.display_name === 'string' ? session.user.user_metadata.display_name : undefined}
+  room={id ? <DiscussionRoom key={id} id={id} token={token} accountID={accountID}/> : undefined}/>;
 }
 
 export function DiscussionPage(){
  const {session,loading}=useSession();
  const {id=''}=useParams();
  const loc=useLocation();
- if(loading)return <section className="container section"><Notice>Memuat sesi…</Notice></section>;
+ const account=useAccount();
+ if(loading||session&&account.isPending)return <section className="container section"><Notice>Memuat sesi…</Notice></section>;
  if(!session)return <Navigate replace to={authPath(loc.pathname)}/>;
+ if(account.data?.role==='capital_partner')return <Navigate replace to={'/mitra-modal/diskusi/'+encodeURIComponent(id)}/>;
  return <DiscussionRoom id={id} token={session.access_token} accountID={session.user.id}/>;
 }
 

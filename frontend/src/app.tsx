@@ -46,6 +46,10 @@ function Layout() {
   useEffect(() => { setOpen(false); if (!location.hash) window.scrollTo(0,0); }, [location.pathname,location.hash]);
   const workspace = /^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname);
   const umkmWorkspace = /^\/app(\/|$)/.test(location.pathname);
+  if (/^\/mitra-modal(\/|$)/.test(location.pathname)) return <>
+    <a className="skip" href="#investor-content">Lewati navigasi</a>
+    <main id="konten" className="workspace-pages"><Outlet/></main>
+  </>;
   if (workspace) return <>
     <a className="skip" href={location.pathname.startsWith('/app') ? '#workspace-content' : '#konten'}>Lewati navigasi</a>
     <header className={umkmWorkspace ? 'app-topbar umkm-topbar' : 'app-topbar'}><div className="container app-topbar-inner">
@@ -311,7 +315,8 @@ export function App() {
     <Route path="ekspansi" element={<ExpansionPublic/>}/>
     <Route path="ekspansi/:id" element={<ExpansionDetail/>}/>
     <Route path="mitra-modal" element={<CapitalArea/>}/>
-    <Route path="mitra-modal/diskusi" element={<CapitalArea/>}/>
+    <Route path="mitra-modal/:section" element={<CapitalArea/>}/>
+    <Route path="mitra-modal/diskusi/:id" element={<CapitalArea/>}/>
     <Route path="diskusi/:id" element={<DiscussionPage/>}/>
     <Route path="app/diskusi/:id" element={<DiscussionPage/>}/>
     <Route path="admin" element={<AdminArea/>}/>
