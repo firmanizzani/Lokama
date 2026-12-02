@@ -13,6 +13,7 @@ import { CategorySelect } from '../../shared/components/CategorySelect';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import { CorrectionForm } from '../inventory/ExceptionsWorkspace';
+import { ReportPeriodSelect, type ReportPeriod } from '../workspace/ReportPeriodSelect';
 
 type Offer = {
   product_id: string;
@@ -84,7 +85,8 @@ const methods: Record<string, string> = { cash: 'Tunai', transfer: 'Transfer', q
 const lineKey = (line: Offer) => line.product_id + ':' + line.sale_price;
 const errText = (error: unknown) =>
   error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
-const showDate = (s?: string) => (s ? new Date(s).toLocaleString('id-ID') : '');
+const showDate = (s?: string) =>
+  s ? new Date(s).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '';
 
 function MethodSelect({
   setMethod,
@@ -533,7 +535,11 @@ function Cashier({ token, accountID }: Props) {
 }
 
 function Sales({ token, accountID }: Props) {
-  const sales = usePrivate<Sale[]>('/sales', token, accountID);
+  const [period, setPeriod] = useState<ReportPeriod>('all');
+  const query = new URLSearchParams(
+    typeof period === 'object' ? period : period === 'all' ? undefined : { range: period },
+  ).toString();
+  const sales = usePrivate<Sale[]>(query ? '/sales?' + query : '/sales', token, accountID);
   const [method, setMethod] = useState('');
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
@@ -550,7 +556,7 @@ function Sales({ token, accountID }: Props) {
         <h1>Riwayat transaksi</h1>
         <p>Cari dan buka kembali struk penjualan tokomu.</p>
       </div>
-      <div className="filter-bar">
+      <div className="filter-bar sales-history-filters">
         <label className="filter-search">
           Cari transaksi
           <input
@@ -577,6 +583,14 @@ function Sales({ token, accountID }: Props) {
             ))}
           </select>
         </label>
+        <div className="sales-history-period">
+          <span aria-hidden="true">Periode transaksi</span>
+          <ReportPeriodSelect
+            label="Periode transaksi"
+            value={period}
+            onChange={setPeriod}
+          />
+        </div>
       </div>
       <BrowseStatus
         error={sales.error}

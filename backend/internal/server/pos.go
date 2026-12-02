@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"sort"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
@@ -322,9 +323,27 @@ func (a api) receipt(c fiber.Ctx) error {
 }
 
 func (a api) sales(c fiber.Ctx) error {
+	rangeKey := c.Query("range")
+	start, end := c.Query("start"), c.Query("end")
+	switch {
+	case (rangeKey == "" || rangeKey == "all") && start == "" && end == "":
+	case (rangeKey == "7" || rangeKey == "30") && start == "" && end == "":
+		period := reportPeriod(reportFilter{})
+		start, end = period.Start, period.End
+		if rangeKey == "7" {
+			lastDay, _ := time.Parse(time.DateOnly, end)
+			start = lastDay.AddDate(0, 0, -6).Format(time.DateOnly)
+		}
+	case rangeKey == "" && periodValid(start, end, 366):
+	default:
+		return fail(c, 422, "VALIDATION", "Periksa periode transaksi.")
+	}
 	return a.actorRead(c, `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
  SELECT id,method,total_amount,cash_received,change_amount,created_at FROM lokama.sales
- WHERE retailer_id=$1::uuid ORDER BY created_at DESC,id LIMIT 100) x`)
+ WHERE retailer_id=$1::uuid
+ AND ($2='' OR created_at >= (NULLIF($2,'')::date::timestamp AT TIME ZONE 'Asia/Jakarta'))
+ AND ($3='' OR created_at < ((NULLIF($3,'')::date+1)::timestamp AT TIME ZONE 'Asia/Jakarta'))
+ ORDER BY created_at DESC,id LIMIT 100) x`, start, end)
 }
 
 func (a api) producerSales(c fiber.Ctx) error {

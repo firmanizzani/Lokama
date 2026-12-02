@@ -60,7 +60,7 @@ const reportRows = `
  AND (s.created_at AT TIME ZONE 'Asia/Jakarta')::date BETWEEN $2::text::date AND $3::text::date
  AND ($4='' OR x.product_id=NULLIF($4,'')::uuid) AND ($5='' OR x.partnership_id=NULLIF($5,'')::uuid)`
 
-const reportSummarySQL = `WITH alloc AS (` + reportRows + `),
+const reportSummaryFieldsSQL = `WITH alloc AS (` + reportRows + `),
  corrections AS (
   SELECT v.quantity,x.unit_sale_price,x.unit_settlement_price,x.retailer_id,x.product_owner_id,x.shipment_id
   FROM alloc x JOIN lokama.sale_corrections v ON v.allocation_id=x.id WHERE v.status='posted'
@@ -82,27 +82,93 @@ const reportSummarySQL = `WITH alloc AS (` + reportRows + `),
    FROM alloc WHERE retailer_id=$1::uuid GROUP BY 1
   ) totals ON totals.day=days.day::date
  ),'[]'::jsonb),
- 'product_units',COALESCE((SELECT sum(quantity) FROM alloc),0))`
+ 'product_units',COALESCE((SELECT sum(quantity) FROM alloc),0)`
+
+const reportSummarySQL = reportSummaryFieldsSQL + ")"
+
+const reportDashboardSQL = reportSummaryFieldsSQL + `
+ ,'store_product_units',COALESCE((SELECT sum(quantity) FROM alloc WHERE retailer_id=$1::uuid),0)
+ ,'active_partners',(SELECT count(DISTINCT CASE WHEN producer_id=$1::uuid THEN retailer_id ELSE producer_id END)
+  FROM lokama.partnerships WHERE status='active' AND $1::uuid IN (producer_id,retailer_id))
+ ,'top_products',COALESCE((SELECT jsonb_agg(to_jsonb(item) ORDER BY item.quantity DESC,item.sales DESC,item.name) FROM (
+  SELECT a.product_id AS id,a.product_name AS name,a.unit,sum(a.quantity) AS quantity,sum(a.quantity*a.unit_sale_price) AS sales,
+   CASE WHEN p.business_id=$1::uuid OR (p.visibility='public' AND NOT p.archived) THEN p.image_id END AS image_id,
+   p.business_id=$1::uuid AS is_own
+  FROM alloc a JOIN lokama.products p ON p.id=a.product_id WHERE a.retailer_id=$1::uuid
+  GROUP BY a.product_id,a.product_name,a.unit,p.id
+  ORDER BY quantity DESC,sales DESC,a.product_name,a.product_id LIMIT 8
+ ) item),'[]'::jsonb)
+ ,'categories',COALESCE((SELECT jsonb_agg(to_jsonb(item) ORDER BY item.sales DESC,item.category) FROM (
+  SELECT p.category,sum(a.quantity*a.unit_sale_price) AS sales
+  FROM alloc a JOIN lokama.products p ON p.id=a.product_id WHERE a.retailer_id=$1::uuid GROUP BY p.category
+ ) item),'[]'::jsonb))`
+
+func (a api) requestReportPeriod(c fiber.Ctx) (reportFilter, error) {
+	in := reportFilter{Start: c.Query("start"), End: c.Query("end"), Product: c.Query("product_id"), Partner: c.Query("partnership_id")}
+	switch c.Query("range") {
+	case "":
+		in = reportPeriod(in)
+		if reportValid(in) {
+			return in, nil
+		}
+	case "7", "30", "all":
+		if in.Start != "" || in.End != "" {
+			break
+		}
+		in = reportPeriod(in)
+		if !reportValid(in) {
+			break
+		}
+		if c.Query("range") == "7" {
+			end, _ := time.Parse(time.DateOnly, in.End)
+			in.Start = end.AddDate(0, 0, -6).Format(time.DateOnly)
+		}
+		if c.Query("range") == "all" {
+			actor, err := a.businessActor(c)
+			if err != nil {
+				return in, err
+			}
+			err = a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(min((s.created_at AT TIME ZONE 'Asia/Jakarta')::date),$2::text::date)::text
+FROM lokama.sale_allocations x JOIN lokama.sales s ON s.id=x.sale_id
+WHERE (s.retailer_id=$1::uuid OR (x.product_owner_id=$1::uuid AND x.shipment_id IS NOT NULL))
+AND (s.created_at AT TIME ZONE 'Asia/Jakarta')::date <= $2::text::date
+AND ($3='' OR x.product_id=NULLIF($3,'')::uuid) AND ($4='' OR x.partnership_id=NULLIF($4,'')::uuid)`,
+				actor.BusinessID, in.End, in.Product, in.Partner,
+			).Scan(&in.Start)
+			if err != nil {
+				return in, err
+			}
+		}
+		return in, nil
+	}
+	return in, fiber.NewError(422, "Periksa periode dan filter laporan.")
+}
 
 func (a api) reportSummary(c fiber.Ctx) error {
-	in := reportPeriod(reportFilter{Start: c.Query("start"), End: c.Query("end"), Product: c.Query("product_id"), Partner: c.Query("partnership_id")})
-	if !reportValid(in) {
-		return fail(c, 422, "VALIDATION_FAILED", "Periksa periode dan filter laporan.")
+	in, err := a.requestReportPeriod(c)
+	if err != nil {
+		return tradeError(c, err)
 	}
-	return a.actorRead(c, reportSummarySQL, in.Start, in.End, in.Product, in.Partner)
+
+	query := reportSummarySQL
+	if c.Query("view") == "dashboard" {
+		query = reportDashboardSQL
+	}
+	return a.actorRead(c, query, in.Start, in.End, in.Product, in.Partner)
 }
 
 func (a api) reportDrilldown(c fiber.Ctx) error {
-	in := reportPeriod(reportFilter{Start: c.Query("start"), End: c.Query("end"), Product: c.Query("product_id"), Partner: c.Query("partnership_id")})
+	in, err := a.requestReportPeriod(c)
+	if err != nil {
+		return tradeError(c, err)
+	}
 	metric := c.Query("metric", "all")
 	switch metric {
 	case "all", "own_sales", "consignment_gross", "producer_rights":
 	default:
 		return fail(c, 400, "INVALID_REQUEST", "Metrik laporan tidak tersedia.")
 	}
-	if !reportValid(in) {
-		return fail(c, 422, "VALIDATION_FAILED", "Periksa periode dan filter laporan.")
-	}
+
 	return a.actorRead(c, `WITH alloc AS (`+reportRows+`) SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
  SELECT id,product_name,unit,quantity,sold_at,shipment_id IS NOT NULL AS is_consignment,
  CASE WHEN retailer_id=$1::uuid THEN unit_sale_price ELSE unit_settlement_price END AS visible_unit_value,

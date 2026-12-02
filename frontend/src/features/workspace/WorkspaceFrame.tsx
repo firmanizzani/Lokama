@@ -57,10 +57,6 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         title: 'Produk',
         path: '/app/produk',
         icon: Package,
-        sections: [
-          { title: 'Produk sendiri', path: '/app/produk' },
-          { title: 'Impor produk', path: '/app/produk/impor' },
-        ],
       },
       {
         title: 'Persediaan',
@@ -117,8 +113,12 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         path: '/app/laporan',
         icon: BarChart3,
         sections: [
-          { title: 'Ringkasan penjualan', path: '/app/laporan' },
-          { title: 'Rincian penjualan', path: '/app/laporan#rincian-laporan' },
+          { title: 'Ringkasan laporan', path: '/app/laporan' },
+          { title: 'Penjualan', path: '/app/laporan#rincian-laporan' },
+          { title: 'Produk', path: '/app/laporan#produk-laporan' },
+          { title: 'Persediaan', path: '/app/laporan#persediaan-laporan' },
+          { title: 'Keuangan', path: '/app/laporan#keuangan-laporan' },
+          { title: 'Mitra & Konsinyasi', path: '/app/laporan#mitra-laporan' },
         ],
       },
       { title: 'Asisten AI', path: '/app/ai', icon: Sparkles },
@@ -373,7 +373,7 @@ const workspacePreloads: Record<string, readonly string[]> = {
   '/app/konsinyasi/pengiriman': ['/shipments', '/inventory/balances', '/partnerships'],
   '/app/stok': ['/inventory/balances', '/inventory/ledger', '/products'],
   '/app/setoran': ['/invoices', '/partnerships'],
-  '/app/laporan': ['/reports/summary?', '/reports/drilldown?', '/products', '/partnerships'],
+  '/app/laporan': ['/reports/summary?view=dashboard', '/invoices', '/products', '/partnerships'],
   '/app/ekspansi': ['/expansion/plans/me', '/expansion/discussions'],
 };
 
@@ -545,7 +545,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
             <span>{entry.title}</span>
           </div>
         )}
-        {parent?.sections && (
+        {parent?.sections && parent.path !== '/app/laporan' && (
           <nav
             className="workspace-section-nav"
             aria-label={'Bagian ' + parent.title}

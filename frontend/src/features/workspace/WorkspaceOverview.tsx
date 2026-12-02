@@ -1,9 +1,9 @@
+import { reportPeriodParams, ReportPeriodSelect, type ReportPeriod } from './ReportPeriodSelect';
 import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
   Bell,
-  CalendarDays,
   ChartPie,
   Clock3,
   Package,
@@ -58,28 +58,9 @@ const eventDate = new Intl.DateTimeFormat('id-ID', {
   minute: '2-digit',
   timeZone: 'Asia/Jakarta',
 });
-const dateParts = new Intl.DateTimeFormat('en-CA', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  timeZone: 'Asia/Jakarta',
-});
 const displayDate = (value: string) => shortDate.format(new Date(value + 'T00:00:00Z'));
 const fullTrendDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
 const lowStockLimit = 5;
-
-function reportPath(days: number) {
-  if (days === 30) return '/reports/summary';
-  const parts = dateParts.formatToParts(new Date());
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((entry) => entry.type === type)?.value;
-  const end = [part('year'), part('month'), part('day')].join('-');
-  const start = new Date(end + 'T00:00:00Z');
-  start.setUTCDate(start.getUTCDate() - days + 1);
-  return (
-    '/reports/summary?' + new URLSearchParams({ start: start.toISOString().slice(0, 10), end })
-  );
-}
 
 function DataState({
   pending,
@@ -366,8 +347,13 @@ export function WorkspaceOverview({
   error: string;
   onPublish: () => void;
 }) {
-  const [days, setDays] = useState(30);
-  const summary = usePrivate<Summary>(reportPath(days), token, accountID);
+  const [range, setRange] = useState<ReportPeriod>('30');
+  const periodQuery = reportPeriodParams(range).toString();
+  const summary = usePrivate<Summary>(
+    '/reports/summary' + (periodQuery ? '?' + periodQuery : ''),
+    token,
+    accountID,
+  );
   const inventory = usePrivate<{ own: Batch[] }>('/inventory/balances', token, accountID);
   const expiry = usePrivate<Expiry[]>('/inventory/expiry', token, accountID);
   const activity = usePrivate<Activity[]>('/notifications', token, accountID);
@@ -412,20 +398,10 @@ export function WorkspaceOverview({
           <p>Pantau penjualan, stok, dan aktivitas {business.name}.</p>
         </div>
         <div className="overview-title-actions">
-          <label className="overview-period">
-            <CalendarDays
-              size={16}
-              aria-hidden="true"
-            />
-            <span className="sr-only">Periode penjualan</span>
-            <select
-              value={days}
-              onChange={(event) => setDays(Number(event.target.value))}
-            >
-              <option value={7}>7 hari terakhir</option>
-              <option value={30}>30 hari terakhir</option>
-            </select>
-          </label>
+          <ReportPeriodSelect
+            value={range}
+            onChange={setRange}
+          />
           <Link
             className="button primary"
             to="/app/kasir"

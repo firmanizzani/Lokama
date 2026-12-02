@@ -436,7 +436,7 @@ function Products({ token, userID }: { token: string; userID: string }) {
           <h1>Produk</h1>
           <p>Kelola produk sendiri, harga jual, dan visibilitas di katalog mitra.</p>
         </div>
-        <div className="workspace-page-actions">
+        <div className="workspace-page-actions product-page-actions">
           <Link
             className="button outline"
             to="/app/produk/impor"
@@ -445,7 +445,7 @@ function Products({ token, userID }: { token: string; userID: string }) {
               size={16}
               aria-hidden="true"
             />{' '}
-            Impor produk
+            Impor Excel/CSV
           </Link>
           <button
             className="button primary"

@@ -1,7 +1,32 @@
-import { OperationsSummary } from '../workspace/OperationsSummary';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
+  reportPeriodParams,
+  ReportPeriodSelect,
+  type ReportPeriod,
+} from '../workspace/ReportPeriodSelect';
+import { CatalogImage } from '../../shared/components/Media';
+import { OperationsSummary } from '../workspace/OperationsSummary';
+import {
+  type FormEvent,
+  type ReactNode,
+  type CSSProperties,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  ArrowLeft,
   ArrowRight,
+  ChevronDown,
+  ShoppingCart,
+  ReceiptText,
+  Package,
+  Users,
+  Trophy,
+  Layers,
+  Wallet,
+  CircleCheck,
+  Clock3,
+  CircleX,
   ArrowUp,
   PackageSearch,
   Trash2,
@@ -217,156 +242,652 @@ function ReportCards({ report }: { report: Report }) {
   );
 }
 
+const reportingTabs = [
+  ['', 'Ringkasan'],
+  ['#rincian-laporan', 'Penjualan'],
+  ['#produk-laporan', 'Produk'],
+  ['#persediaan-laporan', 'Persediaan'],
+  ['#keuangan-laporan', 'Keuangan'],
+  ['#mitra-laporan', 'Mitra & Konsinyasi'],
+] as const;
+type RankedProduct = {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  sales: number;
+  image_id?: string | null;
+  is_own: boolean;
+};
+type DashboardReport = Report & {
+  store_product_units?: number;
+  active_partners?: number;
+  top_products?: RankedProduct[];
+  categories?: { category: string; sales: number }[];
+};
+type ReportInvoice = {
+  id: string;
+  period_start: string;
+  period_end: string;
+  due_date: string;
+  total_amount: number;
+  confirmed_amount: number;
+};
+type ReportInventory = {
+  own: {
+    id: string;
+    product_name: string;
+    lot_code: string;
+    available_quantity: number;
+    unit: string;
+  }[];
+};
+
+function ReportPanel({
+  title,
+  caption,
+  icon: Icon,
+  className = '',
+  children,
+}: {
+  title: string;
+  caption?: string;
+  icon: typeof BarChart3;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={'report-dash-panel ' + className}>
+      <header>
+        <span>
+          <Icon
+            size={19}
+            aria-hidden="true"
+          />
+        </span>
+        <div>
+          <h2>{title}</h2>
+          {caption && <p>{caption}</p>}
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
 function Reports({ token, accountID }: Props) {
   const [filters, setFilters] = useState('');
-  const showDetails = useLocation().hash === '#rincian-laporan';
-  const report = usePrivate<Report>('/reports/summary?' + filters, token, accountID);
-  const lines = usePrivate<ReportLine[]>('/reports/drilldown?' + filters, token, accountID);
+  const [range, setRange] = useState<ReportPeriod>('30');
+  const params = new URLSearchParams(filters);
+  reportPeriodParams(range).forEach((value, key) => params.set(key, value));
+  const reportFilters = params.toString();
+  const location = useLocation();
+  const tab = reportingTabs.find(([hash]) => hash === location.hash)?.[0] ?? '';
+  const isSummary = tab === '';
+  const report = usePrivate<DashboardReport>(
+    '/reports/summary?view=dashboard' + (reportFilters ? '&' + reportFilters : ''),
+    token,
+    accountID,
+  );
+  const lines = usePrivate<ReportLine[]>(
+    '/reports/drilldown?' + reportFilters,
+    token,
+    accountID,
+    tab === '#rincian-laporan',
+  );
   const products = usePrivate<Product[]>('/products', token, accountID);
   const partners = usePrivate<Partnership[]>('/partnerships', token, accountID);
-  function filter(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  const inventory = usePrivate<ReportInventory>(
+    '/inventory/balances',
+    token,
+    accountID,
+    tab === '#persediaan-laporan',
+  );
+  const invoices = usePrivate<ReportInvoice[]>(
+    '/invoices',
+    token,
+    accountID,
+    isSummary || tab === '#keuangan-laporan',
+  );
+  const data = report.data;
+  const categoryLabels: Record<string, string> = {
+    makanan: 'Makanan',
+    minuman: 'Minuman',
+    kerajinan: 'Kerajinan',
+    fesyen: 'Fesyen',
+    'rumah-tangga': 'Rumah tangga',
+    lainnya: 'Lainnya',
+  };
+  function filter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const params = new URLSearchParams();
-    for (const [k, v] of new FormData(e.currentTarget)) if (v) params.set(k, String(v));
+    for (const [key, value] of new FormData(event.currentTarget))
+      if (value) params.set(key, String(value));
     setFilters(params.toString());
+    const dropdown = event.currentTarget.closest('details');
+    if (dropdown) dropdown.open = false;
   }
-  function exportCSV() {
-    const data = lines.data || [];
+  function download() {
+    if (!data) return;
     const escape = (entry: string | number) => {
       const value = String(entry);
       return '"' + (/^[\s]*[=+\-@]/.test(value) ? "'" : '') + value.replaceAll('"', '""') + '"';
     };
-    const csv = [
-      ['Produk', 'Tanggal', 'Peran', 'Jumlah', 'Satuan', 'Nilai per unit'],
-      ...data.map((x) => [
-        x.product_name,
-        x.sold_at,
-        x.position,
-        x.quantity,
-        x.unit,
-        x.visible_unit_value,
-      ]),
-    ]
-      .map((row) => row.map(escape).join(','))
-      .join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'lokama-rincian-penjualan.csv';
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 2500);
+    const exports: Record<string, { name: string; rows: (string | number)[][] }> = {
+      '#rincian-laporan': {
+        name: 'rincian-penjualan',
+        rows: [
+          ['Produk', 'Tanggal', 'Peran', 'Jumlah', 'Satuan', 'Nilai per unit'],
+          ...(lines.data ?? []).map((item) => [
+            item.product_name,
+            item.sold_at,
+            item.position,
+            item.quantity,
+            item.unit,
+            item.visible_unit_value,
+          ]),
+        ],
+      },
+      '#produk-laporan': {
+        name: 'produk-terlaris',
+        rows: [
+          ['Produk', 'Jumlah', 'Satuan', 'Penjualan bruto'],
+          ...(data.top_products ?? [])
+            .slice(0, 5)
+            .map((item) => [item.name, item.quantity, item.unit, item.sales]),
+        ],
+      },
+      '#persediaan-laporan': {
+        name: 'stok-sendiri',
+        rows: [
+          ['Produk', 'Batch', 'Stok tersedia', 'Satuan'],
+          ...(inventory.data?.own ?? []).map((item) => [
+            item.product_name,
+            item.lot_code,
+            item.available_quantity,
+            item.unit,
+          ]),
+        ],
+      },
+      '#mitra-laporan': {
+        name: 'mitra-konsinyasi',
+        rows: [
+          ['Mitra', 'Produk', 'Status'],
+          ...(partners.data ?? []).map((item) => [
+            item.producer_id === item.viewer_id ? item.retailer_name : item.producer_name,
+            item.product_name,
+            item.status,
+          ]),
+        ],
+      },
+    };
+    const { name, rows } = exports[tab] ?? {
+      name: tab === '#keuangan-laporan' ? 'laporan-keuangan' : 'ringkasan-laporan',
+      rows: [
+        ['Indikator', 'Nilai'],
+        ['Awal periode', data.period_start],
+        ['Akhir periode', data.period_end],
+        ['Penjualan toko', data.own_sales + data.consignment_gross],
+        ['Total transaksi', data.sales_count],
+        ['Produk terjual di toko', data.store_product_units ?? data.product_units],
+        ...moneyMetrics.map(([key, label]) => [label, Number(data[key])]),
+      ],
+    };
+    const url = URL.createObjectURL(
+      new Blob(['\ufeff' + rows.map((row) => row.map(escape).join(',')).join('\r\n')], {
+        type: 'text/csv;charset=utf-8',
+      }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'lokama-' + name + '.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
   }
+  const show = (
+    query: { error: Error | null; isPending: boolean; refetch: () => unknown },
+    body: ReactNode,
+    empty = false,
+  ) => (
+    <BrowseStatus
+      error={query.error}
+      loading={query.isPending}
+      empty={empty}
+      retry={() => void query.refetch()}
+    >
+      {body}
+    </BrowseStatus>
+  );
+  const topProducts = (
+    <ReportPanel
+      title="Produk Terlaris"
+      caption="Diurutkan berdasarkan jumlah terjual."
+      icon={Trophy}
+    >
+      {data?.top_products?.length ? (
+        <ol className="report-products">
+          {data.top_products.slice(0, 5).map((item, index) => (
+            <li key={item.id + ':' + item.name}>
+              <span className="report-rank">{index + 1}</span>
+              <CatalogImage
+                kind="product"
+                imageID={item.image_id}
+                token={item.is_own ? token : undefined}
+                className="report-product-photo"
+                fallback={<Package size={18} />}
+              />
+              <span>
+                <strong>{item.name}</strong>
+                <small>
+                  {integer.format(item.quantity)} {item.unit}
+                </small>
+              </span>
+              <b>{money.format(item.sales)}</b>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="overview-state">Belum ada produk terjual pada periode ini.</p>
+      )}
+    </ReportPanel>
+  );
+  const categories = data?.categories ?? [];
+  const maxCategory = Math.max(1, ...categories.map((item) => item.sales));
+  const byCategory = (
+    <ReportPanel
+      title="Penjualan per Kategori"
+      caption="Penjualan bruto berdasarkan kategori produk."
+      icon={Layers}
+    >
+      {categories.length ? (
+        <ul className="report-category-bars">
+          {categories.map((item) => (
+            <li key={item.category}>
+              <span>{categoryLabels[item.category] ?? item.category}</span>
+              <div>
+                <i
+                  style={
+                    { '--category-height': (item.sales / maxCategory) * 100 + '%' } as CSSProperties
+                  }
+                />
+              </div>
+              <strong>{money.format(item.sales)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="overview-state">Belum ada penjualan kategori.</p>
+      )}
+    </ReportPanel>
+  );
+  const groups = [
+    { label: 'Lunas', icon: CircleCheck, tone: 'green', amount: 0, count: 0 },
+    { label: 'Menunggu', icon: Clock3, tone: 'amber', amount: 0, count: 0 },
+    { label: 'Tertunda', icon: CircleX, tone: 'red', amount: 0, count: 0 },
+  ];
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts();
+  const today = ['year', 'month', 'day']
+    .map((part) => dateParts.find((value) => value.type === part)?.value)
+    .join('-');
+  for (const item of invoices.data ?? []) {
+    if (data && (item.period_start > data.period_end || item.period_end < data.period_start))
+      continue;
+    const remaining = Math.max(0, item.total_amount - item.confirmed_amount);
+    const group = groups[remaining === 0 ? 0 : item.due_date < today ? 2 : 1];
+    group.count++;
+    group.amount += remaining || item.confirmed_amount;
+  }
+  const settlement = (
+    <ReportPanel
+      title="Ringkasan Setoran"
+      icon={Wallet}
+    >
+      {show(
+        invoices,
+        <ul className="report-settlement">
+          {groups.map(({ label, icon: Icon, tone, amount, count }) => (
+            <li key={label}>
+              <i data-tone={tone}>
+                <Icon
+                  size={19}
+                  aria-hidden="true"
+                />
+              </i>
+              <strong>{label}</strong>
+              <span>
+                <b>{money.format(amount)}</b>
+                <small>({count} tagihan)</small>
+              </span>
+            </li>
+          ))}
+        </ul>,
+      )}
+    </ReportPanel>
+  );
   return (
-    <>
-      <div className="page-intro compact">
-        <h1>{showDetails ? 'Rincian penjualan' : 'Ringkasan penjualan'}</h1>
-        <p>Tinjau penjualan, hak produsen, bagian toko, dan koreksi yang tercatat.</p>
-      </div>
-      <form
-        className="filter-bar"
-        onSubmit={filter}
-      >
-        <label>
-          Awal periode
-          <input
-            type="date"
-            name="start"
+    <div className="report-dashboard">
+      <header className="report-hero">
+        <span className="report-hero-icon">
+          <BarChart3
+            size={28}
+            aria-hidden="true"
           />
-        </label>
-        <label>
-          Akhir periode
-          <input
-            type="date"
-            name="end"
+        </span>
+        <div>
+          <h1>Laporan</h1>
+          <p>Analisis penjualan, produk, dan operasional toko Anda.</p>
+        </div>
+        <div className="report-actions">
+          <ReportPeriodSelect
+            value={range}
+            onChange={setRange}
           />
-        </label>
-        <label>
-          Produk sendiri
-          <select name="product_id">
-            <option value="">Semua produk</option>
-            {products.data?.map((p) => (
-              <option
-                key={p.id}
-                value={p.id}
-              >
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Mitra
-          <select name="partnership_id">
-            <option value="">Semua mitra</option>
-            {partners.data?.map((p) => (
-              <option
-                key={p.id}
-                value={p.id}
-              >
-                {p.product_name} ·{' '}
-                {p.producer_id === p.viewer_id ? p.retailer_name : p.producer_name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="button primary">Terapkan filter</button>
-      </form>
-      <section
-        className="workspace-tab-panel"
-        hidden={showDetails}
-      >
-        <BrowseStatus
-          error={report.error}
-          loading={report.isPending}
-          empty={false}
-          retry={() => void report.refetch()}
-        >
-          {report.data && <ReportCards report={report.data} />}
-        </BrowseStatus>
-      </section>
-      <section
-        className="workspace-tab-panel"
-        hidden={!showDetails}
-        aria-label="Rincian penjualan"
-      >
-        <h2
-          className="workspace-heading"
-          id="rincian-laporan"
-          tabIndex={-1}
-        >
-          Sumber penjualan
-        </h2>
-        <BrowseStatus
-          error={lines.error}
-          loading={lines.isPending}
-          empty={lines.data?.length === 0}
-          retry={() => void lines.refetch()}
-        >
+          <details className="report-period-filter">
+            <summary>
+              Filter <ChevronDown size={14} />
+            </summary>
+            <form
+              className="report-filter-fields"
+              onSubmit={filter}
+            >
+              <label>
+                Produk
+                <select name="product_id">
+                  <option value="">Semua produk</option>
+                  {products.data?.map((p) => (
+                    <option
+                      key={p.id}
+                      value={p.id}
+                    >
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Mitra
+                <select name="partnership_id">
+                  <option value="">Semua mitra</option>
+                  {partners.data?.map((p) => (
+                    <option
+                      key={p.id}
+                      value={p.id}
+                    >
+                      {p.product_name} ·{' '}
+                      {p.producer_id === p.viewer_id ? p.retailer_name : p.producer_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="button primary">Terapkan filter</button>
+            </form>
+          </details>
           <button
-            className="button outline"
-            onClick={exportCSV}
+            type="button"
+            className="button primary report-download"
+            disabled={
+              !data ||
+              (tab === '#rincian-laporan' && !lines.data) ||
+              (tab === '#persediaan-laporan' && !inventory.data) ||
+              (tab === '#mitra-laporan' && !partners.data)
+            }
+            onClick={download}
           >
-            <Download size={16} /> Unduh rincian yang tampil
+            <Download size={17} />
+            Unduh Laporan
           </button>
-          <div className="workspace-list">
-            {lines.data?.map((line) => (
-              <article key={line.id}>
-                <div>
-                  <h2>{line.product_name}</h2>
-                  <p>
-                    {line.position} · {new Date(line.sold_at).toLocaleString('id-ID')}
-                  </p>
-                </div>
-                <strong>
-                  {integer.format(line.quantity)} {line.unit} ·{' '}
-                  {money.format(line.visible_unit_value)} per unit
-                </strong>
-              </article>
-            ))}
-          </div>
-        </BrowseStatus>
-      </section>
-    </>
+        </div>
+      </header>
+      <nav
+        aria-label="Bagian Laporan"
+        className="report-tabs"
+      >
+        {reportingTabs.map(([hash, label]) => (
+          <Link
+            key={hash}
+            to={'/app/laporan' + hash}
+            aria-current={tab === hash ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {isSummary &&
+        show(
+          report,
+          data && (
+            <>
+              <dl className="report-metrics">
+                {[
+                  {
+                    label: 'Total Penjualan',
+                    value: money.format(data.own_sales + data.consignment_gross),
+                    note: 'Bruto · produk sendiri dan titipan',
+                    icon: ShoppingCart,
+                    tone: 'purple',
+                  },
+                  {
+                    label: 'Total Transaksi',
+                    value: integer.format(data.sales_count),
+                    note: 'Transaksi tercatat di kasir',
+                    icon: ReceiptText,
+                    tone: 'blue',
+                  },
+                  {
+                    label: 'Produk Terjual',
+                    value: integer.format(data.store_product_units ?? data.product_units) + ' unit',
+                    note: 'Jumlah produk terjual di toko',
+                    icon: Package,
+                    tone: 'peach',
+                  },
+                  {
+                    label: 'Mitra Aktif',
+                    value:
+                      data.active_partners === undefined
+                        ? '—'
+                        : integer.format(data.active_partners) + ' mitra',
+                    note: 'Kemitraan aktif saat ini',
+                    icon: Users,
+                    tone: 'lilac',
+                  },
+                ].map(({ label, value, note, icon: Icon, tone }) => (
+                  <div
+                    data-tone={tone}
+                    key={label}
+                  >
+                    <svg
+                      className="report-metric-wave"
+                      viewBox="0 0 360 64"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M0 53 C29 52 42 36 71 38 C104 40 117 54 145 46 C169 39 178 28 201 31 C229 33 240 45 266 38 C292 30 305 8 326 10 C339 12 350 25 360 20 L360 64 L0 64 Z" />
+                    </svg>
+                    <span className="report-metric-icon">
+                      <Icon size={23} />
+                    </span>
+                    <div>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                      <small>{note}</small>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+              <div className="report-chart-grid">
+                <ReportPanel
+                  title="Tren Penjualan"
+                  caption="Perkembangan nilai penjualan pada periode terpilih."
+                  icon={BarChart3}
+                >
+                  <SalesTrend sales={data.daily_sales ?? []} />
+                </ReportPanel>
+                <ReportPanel
+                  title="Komposisi Penjualan"
+                  caption="Berdasarkan sumber produk."
+                  icon={Users}
+                >
+                  <SalesComposition
+                    own={data.own_sales}
+                    consignment={data.consignment_gross}
+                  />
+                </ReportPanel>
+              </div>
+              <div className="report-bottom-grid">
+                {topProducts}
+                {byCategory}
+                {settlement}
+              </div>
+            </>
+          ),
+        )}
+      {tab === '#rincian-laporan' && (
+        <ReportPanel
+          title="Rincian Penjualan"
+          icon={ReceiptText}
+        >
+          {show(
+            lines,
+            <div className="workspace-table-frame operations-table">
+              <table className="workspace-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Produk</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Peran</th>
+                    <th scope="col">Jumlah</th>
+                    <th scope="col">Nilai per unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.data?.map((item) => (
+                    <tr key={item.id}>
+                      <th scope="row">{item.product_name}</th>
+                      <td>{new Date(item.sold_at).toLocaleString('id-ID')}</td>
+                      <td>{item.position}</td>
+                      <td>
+                        {item.quantity} {item.unit}
+                      </td>
+                      <td>{money.format(item.visible_unit_value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>,
+            lines.data?.length === 0,
+          )}
+        </ReportPanel>
+      )}
+      {tab === '#produk-laporan' &&
+        show(
+          report,
+          <div className="report-chart-grid">
+            {topProducts}
+            {byCategory}
+          </div>,
+        )}
+      {tab === '#persediaan-laporan' && (
+        <ReportPanel
+          title="Stok Produk Sendiri"
+          icon={Package}
+        >
+          {show(
+            inventory,
+            <div className="workspace-table-frame operations-table">
+              <table className="workspace-table">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th>Batch</th>
+                    <th>Stok tersedia</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inventory.data?.own.map((item) => (
+                    <tr key={item.id}>
+                      <th scope="row">{item.product_name}</th>
+                      <td>{item.lot_code}</td>
+                      <td>
+                        {item.available_quantity} {item.unit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>,
+            inventory.data?.own.length === 0,
+          )}
+        </ReportPanel>
+      )}
+      {tab === '#keuangan-laporan' && (
+        <div className="report-chart-grid">
+          <ReportPanel
+            title="Rincian Nilai Keuangan"
+            icon={Wallet}
+          >
+            {show(
+              report,
+              <dl className="report-settlement">
+                {data &&
+                  moneyMetrics.map(([key, label]) => (
+                    <div key={key}>
+                      <dt>{label}</dt>
+                      <dd>{money.format(Number(data[key]))}</dd>
+                    </div>
+                  ))}
+              </dl>,
+            )}
+          </ReportPanel>
+          {settlement}
+        </div>
+      )}
+      {tab === '#mitra-laporan' && (
+        <ReportPanel
+          title="Mitra dan Konsinyasi"
+          icon={Users}
+        >
+          {show(
+            partners,
+            <div className="workspace-table-frame operations-table">
+              <table className="workspace-table">
+                <thead>
+                  <tr>
+                    <th>Mitra</th>
+                    <th>Produk</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {partners.data?.map((item) => (
+                    <tr key={item.id}>
+                      <th scope="row">
+                        {item.producer_id === item.viewer_id
+                          ? item.retailer_name
+                          : item.producer_name}
+                      </th>
+                      <td>{item.product_name}</td>
+                      <td>
+                        {item.status === 'active'
+                          ? 'Aktif'
+                          : item.status === 'ended'
+                            ? 'Berakhir'
+                            : 'Dalam negosiasi'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>,
+            partners.data?.length === 0,
+          )}
+        </ReportPanel>
+      )}
+    </div>
   );
 }
 
@@ -1278,6 +1799,9 @@ function ProductImport({ token }: Props) {
   }
   return (
     <>
+      <Link className="text-link" to="/app/produk">
+        <ArrowLeft size={16} aria-hidden="true" /> Kembali ke produk
+      </Link>
       <div className="page-intro compact">
         <h1>Impor produk</h1>
         <p>
