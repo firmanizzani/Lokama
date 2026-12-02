@@ -1,12 +1,12 @@
 import { publicImages } from '../../shared/lib/public-visuals';
 import { type FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, MessageSquare } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MessageSquare, Send } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
-import { InvestorDashboard, WatchPlanButton } from './InvestorDashboard';
+import { InvestorDashboard, ShopPhoto, WatchPlanButton } from './InvestorDashboard';
 import { useAccount, useSession } from '../auth/session';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
@@ -31,6 +31,7 @@ type DiscussionSummary = {
 };
 type Discussion = DiscussionSummary & {
   has_report: boolean;
+  image_id?: string | null;
   messages: {
     id: string;
     kind: string;
@@ -755,6 +756,7 @@ export function CapitalArea() {
             id={id}
             token={token}
             accountID={accountID}
+            investor
           />
         ) : undefined
       }
@@ -796,7 +798,12 @@ export function DiscussionPage() {
   );
 }
 
-function DiscussionRoom({ id, token, accountID }: Props & { id: string }) {
+function DiscussionRoom({
+  id,
+  token,
+  accountID,
+  investor = false,
+}: Props & { id: string; investor?: boolean }) {
   const path = '/expansion/discussions/' + encodeURIComponent(id);
   const room = usePrivate<Discussion>(path, token, accountID);
   const [openReport, setOpenReport] = useState(false);
@@ -825,14 +832,22 @@ function DiscussionRoom({ id, token, accountID }: Props & { id: string }) {
     }
   }
   return (
-    <section className="container section discussion-page">
-      <Link
-        className="text-link"
-        to={data?.is_owner ? '/app/ekspansi' : '/mitra-modal/diskusi'}
-      >
-        <ArrowLeft size={17} /> Daftar diskusi
-      </Link>
-      <SimulationNotice />
+    <section
+      className={
+        investor ? 'discussion-page investor-chat-room' : 'container section discussion-page'
+      }
+    >
+      {!investor && (
+        <>
+          <Link
+            className="text-link"
+            to={data?.is_owner ? '/app/ekspansi' : '/mitra-modal/diskusi'}
+          >
+            <ArrowLeft size={17} /> Daftar diskusi
+          </Link>
+          <SimulationNotice />
+        </>
+      )}
       {action.feedback}
       <BrowseStatus
         loading={room.isPending}
@@ -842,30 +857,56 @@ function DiscussionRoom({ id, token, accountID }: Props & { id: string }) {
       >
         {data && (
           <>
-            <div className="page-intro">
-              <h1>{data.title}</h1>
-              <p>Diskusi {statuses[data.status]?.toLowerCase()}</p>
-            </div>
+            {!investor && (
+              <div className="page-intro">
+                <h1>{data.title}</h1>
+                <p>Diskusi {statuses[data.status]?.toLowerCase()}</p>
+              </div>
+            )}
             <div className="discussion-grid">
               <div className="editor trade-stack">
-                <h2>Pesan peserta</h2>
-                {data.messages.map((m) => (
-                  <article
-                    className="trade-comment"
-                    data-mine={m.is_mine}
-                    key={m.id}
-                  >
-                    <b>{m.is_mine ? 'Kamu' : 'Peserta diskusi'}</b>
-                    <p>{m.body}</p>
-                    <small>{new Date(m.created_at).toLocaleString('id-ID')}</small>
-                    {m.meeting_at && (
-                      <p>Usulan pertemuan {new Date(m.meeting_at).toLocaleString('id-ID')}</p>
-                    )}
-                  </article>
-                ))}
+                {investor ? (
+                  <div className="investor-chat-heading">
+                    <ShopPhoto
+                      name={data.business_name || data.title}
+                      image={data.image_id}
+                    />
+                    <div>
+                      <h2>{data.business_name || data.title}</h2>
+                      <p>
+                        {data.business_name
+                          ? data.title
+                          : 'Diskusi ' + statuses[data.status]?.toLowerCase()}{' '}
+                        · Simulasi
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <h2>Pesan peserta</h2>
+                )}
+                <div
+                  className={investor ? 'investor-chat-messages' : 'trade-stack'}
+                  tabIndex={investor ? 0 : undefined}
+                  aria-label={investor ? 'Riwayat pesan' : undefined}
+                >
+                  {data.messages.map((m) => (
+                    <article
+                      className="trade-comment"
+                      data-mine={m.is_mine}
+                      key={m.id}
+                    >
+                      <b>{m.is_mine ? 'Kamu' : 'Peserta diskusi'}</b>
+                      <p>{m.body}</p>
+                      <small>{new Date(m.created_at).toLocaleString('id-ID')}</small>
+                      {m.meeting_at && (
+                        <p>Usulan pertemuan {new Date(m.meeting_at).toLocaleString('id-ID')}</p>
+                      )}
+                    </article>
+                  ))}
+                </div>
                 {data.status === 'open' && (
                   <form
-                    className="form-stack"
+                    className={investor ? 'form-stack investor-composer' : 'form-stack'}
                     onSubmit={(e) =>
                       void submit(e, '/messages', 'Pesan dikirim.', (f) => ({
                         body: str(f, 'body'),
@@ -879,31 +920,58 @@ function DiscussionRoom({ id, token, accountID }: Props & { id: string }) {
                       Pesan simulasi
                       <textarea
                         name="body"
-                        rows={3}
+                        rows={investor ? 2 : 3}
+                        placeholder={investor ? 'Ketik pesan…' : undefined}
                         minLength={2}
                         maxLength={1200}
                         required
                       />
                     </label>
-                    <label>
-                      Usulan waktu pertemuan (opsional)
-                      <input
-                        name="meeting"
-                        type="datetime-local"
-                      />
-                    </label>
+                    {investor ? (
+                      <details className="investor-meeting-option">
+                        <summary>Usulkan waktu pertemuan</summary>
+                        <label>
+                          Waktu pertemuan
+                          <input
+                            name="meeting"
+                            type="datetime-local"
+                          />
+                        </label>
+                      </details>
+                    ) : (
+                      <label>
+                        Usulan waktu pertemuan (opsional)
+                        <input
+                          name="meeting"
+                          type="datetime-local"
+                        />
+                      </label>
+                    )}
                     <button
                       className="button primary"
                       disabled={Boolean(action.pending)}
                     >
-                      Kirim pesan
+                      {investor ? (
+                        <>
+                          <Send
+                            size={19}
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">Kirim pesan</span>
+                        </>
+                      ) : (
+                        'Kirim pesan'
+                      )}
                     </button>
                   </form>
                 )}
               </div>
-              <div>
-                <article className="editor">
-                  <h2>Akses laporan simulasi</h2>
+              <div className={investor ? 'investor-conversation-tools' : undefined}>
+                <details
+                  className="editor"
+                  open={!investor}
+                >
+                  <summary>Akses laporan simulasi</summary>
                   {!data.has_report && <p>Rencana ini belum menyiapkan laporan untuk dibagikan.</p>}
                   {data.access.map((r) => (
                     <div
@@ -1043,9 +1111,12 @@ function DiscussionRoom({ id, token, accountID }: Props & { id: string }) {
                       )}
                     </BrowseStatus>
                   )}
-                </article>
-                <article className="editor">
-                  <h2>Hasil penjajakan</h2>
+                </details>
+                <details
+                  className="editor"
+                  open={!investor}
+                >
+                  <summary>Hasil penjajakan</summary>
                   {data.outcomes.map((o) => (
                     <div
                       className="payment-row"
@@ -1093,7 +1164,7 @@ function DiscussionRoom({ id, token, accountID }: Props & { id: string }) {
                       </button>
                     </form>
                   )}
-                </article>
+                </details>
               </div>
             </div>
           </>

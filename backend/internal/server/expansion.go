@@ -262,7 +262,7 @@ func (a api) discussion(c fiber.Ctx) error {
 		return fail(c, 404, "NOT_FOUND", "Diskusi tidak ditemukan.")
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT jsonb_build_object('id',d.id,'title',p.title,'status',d.status,'is_owner',b.owner_id=$1::uuid,
-  'has_report',EXISTS(SELECT 1 FROM lokama.expansion_snapshots r WHERE r.plan_id=p.id),
+  'business_name',b.name,'image_id',CASE WHEN b.visibility='public' THEN b.image_id END,'has_report',EXISTS(SELECT 1 FROM lokama.expansion_snapshots r WHERE r.plan_id=p.id),
   'messages',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.created_at,x.id),'[]'::jsonb) FROM
    (SELECT m.id,m.kind,m.body,m.meeting_at,m.created_at,m.author_user_id=$1::uuid AS is_mine
     FROM lokama.discussion_messages m WHERE m.discussion_id=d.id ORDER BY m.created_at DESC,m.id LIMIT 200) x),

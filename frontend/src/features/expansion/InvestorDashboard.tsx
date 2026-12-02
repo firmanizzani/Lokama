@@ -185,13 +185,32 @@ function Status({ status }: { status: string }) {
     </span>
   );
 }
-function ShopPhoto({ name, image }: { name: string; image?: string | null }) {
+export function ShopPhoto({ name, image }: { name: string; image?: string | null }) {
+  const sampleImages: Record<string, string> = {
+    'Toko Roti': 'lokama-store-bakery.webp',
+    'Brownies Bu Rina': 'lokama-product-brownies.webp',
+    'Kopi Lereng': 'lokama-store-coffee.webp',
+    'Kedai Sore': 'lokama-store-coffee.webp',
+    'Dapur Mbak Sari': 'lokama-store-market.webp',
+    'Kriya Nusantara': 'lokama-store-craft.webp',
+  };
+  const illustration = sampleImages[name];
   return (
     <CatalogImage
       kind="profile"
       imageID={image}
       className="investor-shop-photo"
-      fallback={<span>{name.slice(0, 2).toUpperCase()}</span>}
+      fallback={
+        illustration ? (
+          <img
+            src={'/images/' + illustration}
+            alt=""
+            loading="lazy"
+          />
+        ) : (
+          <span>{name.slice(0, 2).toUpperCase()}</span>
+        )
+      }
     />
   );
 }
@@ -394,9 +413,10 @@ export function InvestorDashboard({
   const { hash } = useLocation();
   const sectionName = room ? 'diskusi' : section;
   const latest = useQuery({
-    queryKey:['discovery','expansion'],
-    enabled:!sectionName,
-    queryFn:({signal})=>api<WatchedPlan[]>('/expansion/plans',{signal}).then(response=>response.data),
+    queryKey: ['discovery', 'expansion'],
+    enabled: !sectionName,
+    queryFn: ({ signal }) =>
+      api<WatchedPlan[]>('/expansion/plans', { signal }).then((response) => response.data),
   });
   const active =
     navigation.find(([path]) => path === (sectionName ? '/' + sectionName : '')) ?? navigation[0];
@@ -585,7 +605,7 @@ export function InvestorDashboard({
           <BrandIcon />
           Lokama
         </Link>
-        {!room && sectionName !== 'pengaturan' && (
+        {sectionName !== 'pengaturan' && (
           <form
             className="investor-search"
             role="search"
@@ -702,30 +722,57 @@ export function InvestorDashboard({
       >
         {error && <Notice error>{error}</Notice>}
         {room ? (
-          <div className="investor-inbox">
-            <Panel title="Ruang Diskusi">
-              {list(
-                discussions.map((item) => (
-                  <li key={item.id}>
-                    <NavLink
-                      className="investor-thread"
-                      to={discussionPath(item.id)}
-                    >
-                      {shop(item)}
-                      <span>{item.last_message?.body ?? item.title}</span>
-                    </NavLink>
-                  </li>
-                )),
-                'Belum ada diskusi.',
-              )}
-            </Panel>
-            <div>{room}</div>
-          </div>
+          <>
+            <div className="investor-intro">
+              <div>
+                <h1>Ruang Diskusi</h1>
+                <p>Berdiskusi langsung dengan UMKM terkait rencana kemitraan.</p>
+              </div>
+            </div>
+            <div className="investor-inbox">
+              <Panel title="Percakapan">
+                <label className="investor-inbox-search">
+                  <Search
+                    size={15}
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Cari percakapan…"
+                    aria-label="Cari percakapan"
+                  />
+                </label>
+                {list(
+                  discussions.map((item) => (
+                    <li key={item.id}>
+                      <NavLink
+                        className="investor-thread"
+                        to={discussionPath(item.id)}
+                      >
+                        {shop(item)}
+                        <span>{item.last_message?.body ?? item.title}</span>
+                      </NavLink>
+                    </li>
+                  )),
+                  'Belum ada diskusi.',
+                )}
+              </Panel>
+              <div>{room}</div>
+            </div>
+          </>
         ) : (
           <>
             <div className="investor-intro">
               <div>
-                <h1>{sectionName ? active[1] : 'Selamat datang kembali, ' + (displayName.includes('@') ? 'Investor' : displayName.split(' ')[0]) + '!'}</h1>
+                <h1>
+                  {sectionName
+                    ? active[1]
+                    : 'Selamat datang kembali, ' +
+                      (displayName.includes('@') ? 'Investor' : displayName.split(' ')[0]) +
+                      '!'}
+                </h1>
                 <p>
                   {!sectionName
                     ? 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM di sini.'
@@ -749,6 +796,12 @@ export function InvestorDashboard({
                   title="Profil investor"
                   anchor="profil-investor"
                 >
+                  <div className="investor-profile-avatar">
+                    <UserRound
+                      size={28}
+                      aria-hidden="true"
+                    />
+                  </div>
                   <dl className="investor-profile">
                     <div>
                       <dt>Nama akun</dt>
@@ -795,8 +848,28 @@ export function InvestorDashboard({
                         [
                           ['Peluang Ekspansi', latest.data?.length, '#peluang-terbaru', TrendingUp],
                           ['Daftar Pantauan', watched.length, '/pantauan', Bookmark],
-                          ['Penjajakan Aktif', all.filter(item=>item.status==='open').length, '/diskusi', Handshake],
-                          ['Akses Laporan', all.reduce((count,item)=>count+(item.access??[]).filter(access=>access.status==='approved'&&access.expires_at&&Date.parse(access.expires_at)>Date.now()).length,0), '/laporan', FileText],
+                          [
+                            'Penjajakan Aktif',
+                            all.filter((item) => item.status === 'open').length,
+                            '/diskusi',
+                            Handshake,
+                          ],
+                          [
+                            'Akses Laporan',
+                            all.reduce(
+                              (count, item) =>
+                                count +
+                                (item.access ?? []).filter(
+                                  (access) =>
+                                    access.status === 'approved' &&
+                                    access.expires_at &&
+                                    Date.parse(access.expires_at) > Date.now(),
+                                ).length,
+                              0,
+                            ),
+                            '/laporan',
+                            FileText,
+                          ],
                         ] as const
                       ).map(([label, value, path, Icon]) => (
                         <div key={label}>
@@ -808,7 +881,11 @@ export function InvestorDashboard({
                             <div>
                               <span>{label}</span>
                               <strong>
-                                {path === '/pantauan' || path === '#peluang-terbaru' ? (value ?? '—') : result.isPending || result.isError ? '—' : value}
+                                {path === '/pantauan' || path === '#peluang-terbaru'
+                                  ? (value ?? '—')
+                                  : result.isPending || result.isError
+                                    ? '—'
+                                    : value}
                               </strong>
                             </div>
                           </Link>
@@ -825,36 +902,114 @@ export function InvestorDashboard({
                 >
                   {!sectionName && (
                     <div className="investor-overview investor-summary-panels">
-  <Panel title="Aktivitas Terbaru">
-    {(() => {
-      const approved = accesses.find(item=>item.status==='approved');
-      const message = messages[0];
-      const meeting = upcoming[0];
-      const entries = [
-        approved && {id:'report',icon:BadgeCheck,tone:'green',title:'Akses laporan disetujui',detail:approved.item.business_name,to:discussionPath(approved.item.id)},
-        message && {id:'message',icon:MessageSquare,tone:'violet',title:'Pesan baru di Ruang Diskusi',detail:message.business_name+' · '+shortDate(message.last_message!.created_at),to:discussionPath(message.id)},
-        meeting && {id:'meeting',icon:CalendarDays,tone:'violet',title:'Usulan jadwal pertemuan',detail:meeting.item.business_name+' · '+shortDate(meeting.meeting_at),to:base+'/pertemuan'},
-      ];
-      return list(entries.flatMap(entry=>entry ? [<li key={entry.id}><Link className="investor-summary-event" to={entry.to}>
-        <span className="investor-summary-event-icon" data-tone={entry.tone}><entry.icon size={20}/></span>
-        <span><strong>{entry.title}</strong><small>{entry.detail}</small></span>
-      </Link></li>] : []),'Belum ada aktivitas penjajakan.');
-    })()}
-  </Panel>
-  <Panel title="Peluang Ekspansi Terbaru" anchor="peluang-terbaru">
-    <BrowseStatus error={latest.error} loading={latest.isPending} empty={false} retry={()=>void latest.refetch()}>
-      {list((latest.data??[]).filter(plan=>matches(plan.business_name,plan.title,plan.city)).slice(0,2).map(plan=><li key={plan.id}>
-        <Link className="investor-summary-opportunity" to={'/ekspansi/'+plan.id}>
-          <ShopPhoto name={plan.business_name} image={plan.image_id}/>
-          <span><strong>{plan.business_name}</strong><small>{plan.title}</small><b>{money.format(plan.funding_need)} <span>· {plan.city}</span></b></span>
-          <ChevronRight size={18} aria-hidden="true"/>
-        </Link>
-      </li>),'Belum ada peluang ekspansi yang diterbitkan.')}
-    </BrowseStatus>
-  </Panel>
-</div>
+                      <Panel title="Aktivitas Terbaru">
+                        {(() => {
+                          const approved = accesses.find((item) => item.status === 'approved');
+                          const message = messages[0];
+                          const meeting = upcoming[0];
+                          const entries = [
+                            approved && {
+                              id: 'report',
+                              icon: BadgeCheck,
+                              tone: 'green',
+                              title: 'Akses laporan disetujui',
+                              detail: approved.item.business_name,
+                              to: discussionPath(approved.item.id),
+                            },
+                            message && {
+                              id: 'message',
+                              icon: MessageSquare,
+                              tone: 'violet',
+                              title: 'Pesan baru di Ruang Diskusi',
+                              detail:
+                                message.business_name +
+                                ' · ' +
+                                shortDate(message.last_message!.created_at),
+                              to: discussionPath(message.id),
+                            },
+                            meeting && {
+                              id: 'meeting',
+                              icon: CalendarDays,
+                              tone: 'violet',
+                              title: 'Usulan jadwal pertemuan',
+                              detail:
+                                meeting.item.business_name + ' · ' + shortDate(meeting.meeting_at),
+                              to: base + '/pertemuan',
+                            },
+                          ];
+                          return list(
+                            entries.flatMap((entry) =>
+                              entry
+                                ? [
+                                    <li key={entry.id}>
+                                      <Link
+                                        className="investor-summary-event"
+                                        to={entry.to}
+                                      >
+                                        <span
+                                          className="investor-summary-event-icon"
+                                          data-tone={entry.tone}
+                                        >
+                                          <entry.icon size={20} />
+                                        </span>
+                                        <span>
+                                          <strong>{entry.title}</strong>
+                                          <small>{entry.detail}</small>
+                                        </span>
+                                      </Link>
+                                    </li>,
+                                  ]
+                                : [],
+                            ),
+                            'Belum ada aktivitas penjajakan.',
+                          );
+                        })()}
+                      </Panel>
+                      <Panel
+                        title="Peluang Ekspansi Terbaru"
+                        anchor="peluang-terbaru"
+                      >
+                        <BrowseStatus
+                          error={latest.error}
+                          loading={latest.isPending}
+                          empty={false}
+                          retry={() => void latest.refetch()}
+                        >
+                          {list(
+                            (latest.data ?? [])
+                              .filter((plan) => matches(plan.business_name, plan.title, plan.city))
+                              .slice(0, 2)
+                              .map((plan) => (
+                                <li key={plan.id}>
+                                  <Link
+                                    className="investor-summary-opportunity"
+                                    to={'/ekspansi/' + plan.id}
+                                  >
+                                    <ShopPhoto
+                                      name={plan.business_name}
+                                      image={plan.image_id}
+                                    />
+                                    <span>
+                                      <strong>{plan.business_name}</strong>
+                                      <small>{plan.title}</small>
+                                      <b>
+                                        {money.format(plan.funding_need)} <span>· {plan.city}</span>
+                                      </b>
+                                    </span>
+                                    <ChevronRight
+                                      size={18}
+                                      aria-hidden="true"
+                                    />
+                                  </Link>
+                                </li>
+                              )),
+                            'Belum ada peluang ekspansi yang diterbitkan.',
+                          )}
+                        </BrowseStatus>
+                      </Panel>
+                    </div>
                   )}
-{sectionName === 'pantauan' && (
+                  {sectionName === 'pantauan' && (
                     <>
                       <div className="investor-watch-toolbar">
                         <span className="investor-watch-count">
@@ -883,7 +1038,6 @@ export function InvestorDashboard({
                                   name={plan.business_name}
                                   image={plan.image_id}
                                 />
-                                <span>Rencana ekspansi</span>
                               </div>
                               <div className="investor-watch-body">
                                 <h2>
@@ -893,21 +1047,20 @@ export function InvestorDashboard({
                                   <MapPin size={13} />
                                   {plan.city}
                                 </p>
-                                <p>{plan.title}</p>
-                                <div>
-                                  <strong>{money.format(plan.funding_need)}</strong>
-                                  <button
-                                    className="investor-icon"
-                                    type="button"
-                                    aria-label={'Hapus ' + plan.title + ' dari pantauan'}
-                                    onClick={() => remove(plan.id)}
-                                  >
-                                    <Bookmark
-                                      size={17}
-                                      fill="currentColor"
-                                    />
-                                  </button>
-                                </div>
+                              </div>
+                              <div className="investor-watch-actions">
+                                <span>Ekspansi</span>
+                                <button
+                                  className="investor-icon"
+                                  type="button"
+                                  aria-label={'Hapus ' + plan.title + ' dari pantauan'}
+                                  onClick={() => remove(plan.id)}
+                                >
+                                  <Bookmark
+                                    size={17}
+                                    fill="currentColor"
+                                  />
+                                </button>
                               </div>
                             </article>
                           ))}

@@ -1,3 +1,4 @@
+import { BrandIcon } from '../../shared/components/BrandIcon';
 import { CatalogImage } from '../../shared/components/Media';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -24,7 +25,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { type OwnedBusiness } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { supabase, useAccount, useSession } from '../auth/session';
 
@@ -365,14 +365,7 @@ export function WorkspaceHeaderActions() {
   );
 }
 
-export function WorkspaceFrame({
-  business,
-  children,
-}: {
-  business: OwnedBusiness;
-  children: ReactNode;
-}) {
-  const { session } = useSession();
+export function WorkspaceFrame({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { parent, entry } = resolveEntry(location);
   const menu = useRef<HTMLButtonElement>(null);
@@ -388,7 +381,7 @@ export function WorkspaceFrame({
 
   return (
     <section
-      className="workspace simple-workspace"
+      className="workspace simple-workspace umkm-dashboard"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           setOpen(false);
@@ -396,22 +389,40 @@ export function WorkspaceFrame({
         }
       }}
     >
+      <header className="umkm-dashboard-header">
+        <Link
+          className="brand umkm-mobile-brand"
+          to="/"
+          aria-label="Lokama, beranda"
+        >
+          <BrandIcon />
+          Lokama
+        </Link>
+        <WorkspaceSearch />
+        <WorkspaceHeaderActions />
+      </header>
       <aside
         className="workspace-nav"
         aria-label="Navigasi usaha"
       >
-        <div className="workspace-identity">
-          <CatalogImage
-            kind="profile"
-            imageID={business.image_id}
-            token={session?.access_token}
-            className="workspace-avatar"
-            fallback={business.name.trim().charAt(0).toLocaleUpperCase('id-ID') || 'L'}
-          />
-          <div>
-            <strong>{business.name}</strong>
-            <small>{business.city}</small>
-          </div>
+        <div className="umkm-dashboard-brand">
+          <Link
+            className="brand"
+            to="/"
+            aria-label="Lokama, beranda"
+          >
+            <BrandIcon />
+            Lokama
+          </Link>
+          <span>
+            <LayoutDashboard
+              size={13}
+              aria-hidden="true"
+            />
+            Dashboard UMKM
+          </span>
+        </div>
+        <div className="workspace-identity umkm-menu-controls">
           <button
             className="button outline workspace-toggle"
             ref={menu}

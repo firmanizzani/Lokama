@@ -2,7 +2,7 @@ import { BrandIcon } from '../../shared/components/BrandIcon';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useSession } from '../../features/auth/session';
+import { useAccount, useSession } from '../../features/auth/session';
 import { WorkspaceHeaderActions, WorkspaceSearch } from '../../features/workspace/WorkspaceFrame';
 
 function Brand() {
@@ -16,6 +16,33 @@ function Brand() {
       Lokama
     </Link>
   );
+}
+
+function WorkspaceTopbar({ umkm }: { umkm: boolean }) {
+  return (
+    <header className={umkm ? 'app-topbar umkm-topbar' : 'app-topbar'}>
+      <div className="container app-topbar-inner">
+        <div className="app-topbar-brand">
+          <Brand />
+          {!umkm && <span>Ruang kerja</span>}
+        </div>
+        {umkm && <WorkspaceSearch />}
+        <WorkspaceHeaderActions />
+      </div>
+    </header>
+  );
+}
+
+function UmkmFallbackTopbar() {
+  const account = useAccount();
+  const location = useLocation();
+  if (
+    account.data?.role === 'business_manager' &&
+    account.data.business &&
+    !location.pathname.startsWith('/app/diskusi/')
+  )
+    return null;
+  return <WorkspaceTopbar umkm />;
 }
 
 function MenuGroup({ title, links }: { title: string; links: [string, string][] }) {
@@ -97,16 +124,7 @@ export function Layout() {
         >
           Lewati navigasi
         </a>
-        <header className={umkmWorkspace ? 'app-topbar umkm-topbar' : 'app-topbar'}>
-          <div className="container app-topbar-inner">
-            <div className="app-topbar-brand">
-              <Brand />
-              {!umkmWorkspace && <span>Ruang kerja</span>}
-            </div>
-            {umkmWorkspace && <WorkspaceSearch />}
-            <WorkspaceHeaderActions />
-          </div>
-        </header>
+        {umkmWorkspace ? <UmkmFallbackTopbar /> : <WorkspaceTopbar umkm={false} />}
         <main
           id="konten"
           className="workspace-pages"

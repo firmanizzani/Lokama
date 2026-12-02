@@ -741,7 +741,7 @@ export function AccountArea({
   }
 
   return (
-    <WorkspaceFrame business={business}>
+    <WorkspaceFrame>
       {section === 'expansion' ? (
         <ExpansionWorkspace
           token={token}

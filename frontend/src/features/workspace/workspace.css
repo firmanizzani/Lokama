@@ -1912,3 +1912,287 @@ button:disabled {
     flex-basis: 64px;
   }
 }
+/* The UMKM workspace follows the Lokama investor shell while keeping its own navigation and data. */
+.workspace-pages:has(> .umkm-dashboard) {
+  display: flow-root;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 6% 1%, #cfc4ff88, transparent 39%),
+    radial-gradient(ellipse at 91% 78%, #c8cfff79, transparent 54%),
+    linear-gradient(145deg, #e9e7fb 0%, #f2f2ff 43%, #e9e9fc 100%);
+}
+.workspace-pages .umkm-dashboard {
+  --work-rule: #dad6f1;
+  --work-soft: #eee8fb;
+  --work-surface: #faf8ff;
+  --radius-panel: 13px;
+  --workspace-rail: 186px;
+  display: grid;
+  grid-template-columns: var(--workspace-rail) minmax(0, 1fr);
+  grid-template-rows: 48px minmax(0, 1fr);
+  gap: 5px 10px;
+  width: auto;
+  max-width: none;
+  min-height: calc(100dvh - 24px);
+  margin: 12px;
+  padding: 8px;
+  background: transparent;
+}
+.umkm-dashboard .umkm-dashboard-header {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 7px;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: minmax(0, 450px) minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  padding: 5px 11px;
+  border: 1px solid #fff9;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #f9f8ffeb, #eae8faf2);
+  box-shadow: 0 2px 6px #30216e0b;
+}
+.umkm-dashboard-header .workspace-search {
+  grid-column: 1;
+}
+.umkm-dashboard-header .workspace-search label {
+  background: #efedf9;
+  border-color: #dcd7ef;
+  border-radius: 15px;
+}
+.umkm-dashboard-header .workspace-search input[type='search'] {
+  min-height: 32px;
+  padding: 4px 0;
+}
+.umkm-dashboard-header .workspace-account-actions,
+.umkm-dashboard-header > .button {
+  grid-column: 3;
+}
+.umkm-dashboard-header .workspace-account summary {
+  background: transparent;
+  border: 1px solid transparent;
+  min-height: 36px;
+  padding: 4px 6px;
+}
+.umkm-dashboard-header .workspace-bell {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+}
+.umkm-dashboard-header .umkm-mobile-brand {
+  display: none;
+}
+.umkm-dashboard .workspace-nav {
+  grid-column: 1;
+  grid-row: 1/-1;
+  min-width: 0;
+  padding: 10px 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 26% 0%, #8071d1 0, transparent 47%),
+    linear-gradient(165deg, #5546aa 0%, #343077 69%, #3c367e 100%);
+  background-origin: border-box;
+  background-clip: border-box;
+  box-shadow: 0 3px 11px #30216048;
+}
+.umkm-dashboard-brand {
+  padding: 0 6px 11px;
+}
+.umkm-dashboard-brand .brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  color: #fff;
+  font-size: 1.27rem;
+}
+.umkm-dashboard-brand .brand-icon {
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  border-radius: 8px;
+  background: white;
+  object-fit: contain;
+}
+.umkm-dashboard-brand > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  width: max-content;
+  padding: 4px 7px;
+  border: 1px solid #ffffff24;
+  border-radius: 14px;
+  background: #ffffff20;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+.umkm-dashboard .umkm-menu-controls {
+  display: none;
+}
+.umkm-dashboard .simple-nav-label {
+  color: #f4edff;
+  padding: 4px 7px 2px;
+}
+.umkm-dashboard .simple-nav-group + .simple-nav-group {
+  border-color: #ffffff2c;
+  padding-top: 5px;
+  margin-top: 4px;
+}
+.umkm-dashboard .workspace-nav-entry {
+  min-height: 34px;
+  padding: 5px 7px;
+  color: #f7f4ff;
+  border-radius: 7px;
+}
+.umkm-dashboard .workspace-nav-entry svg {
+  color: inherit;
+}
+.umkm-dashboard .workspace-nav-entry:hover {
+  color: #fff;
+  background: #ffffff1e;
+}
+.umkm-dashboard .workspace-nav-entry[aria-current] {
+  color: #2d155d;
+  background: linear-gradient(110deg, #eadfff, #cdbdf7);
+  box-shadow: 0 2px 5px #23104e3c;
+}
+.umkm-dashboard .workspace-nav-entry:focus-visible,
+.umkm-dashboard .workspace-toggle:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.umkm-dashboard .workspace-main {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 12px clamp(12px, 1.35vw, 20px) 22px;
+  max-width: none;
+}
+.umkm-dashboard .page-intro h1 {
+  color: #19153d;
+  font-weight: 850;
+}
+.umkm-dashboard .workspace-main .editor,
+.umkm-dashboard .workspace-main .filter-bar,
+.umkm-dashboard .overview-metrics dl > div,
+.umkm-dashboard .overview-panel {
+  background: linear-gradient(145deg, #fdfcffed, #eeecfcf2);
+  border-color: #fff;
+  border-radius: var(--radius-panel);
+  box-shadow:
+    0 1px 2px #41367d28,
+    0 3px 8px #5844a710,
+    inset 0 0 0 1px #e2def7a8;
+}
+.umkm-dashboard .overview-metrics dl {
+  gap: 9px;
+}
+.umkm-dashboard .overview-metrics dt svg {
+  box-sizing: content-box;
+  flex: none;
+  border-radius: 9px;
+  padding: 7px;
+  background: #e8defe;
+  color: #5c32d5;
+}
+.umkm-dashboard .overview-metrics dl > div:nth-child(2) dt svg {
+  background: #eae4ff;
+  color: #6242c3;
+}
+.umkm-dashboard .overview-metrics dl > div:nth-child(3) dt svg {
+  background: #eee0fa;
+  color: #7734b5;
+}
+.umkm-dashboard .overview-metrics dl > div:nth-child(4) dt svg {
+  background: #f7e8ff;
+  color: #842abc;
+}
+.umkm-dashboard .workspace-section-nav [aria-current] {
+  color: #49269d;
+  background: #ede2ff;
+}
+@media (min-width: 1250px) {
+  .workspace-pages .umkm-dashboard {
+    --workspace-rail: 198px;
+  }
+  .umkm-dashboard .workspace-main {
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 930px) {
+  .workspace-pages .umkm-dashboard {
+    --workspace-rail: 165px;
+  }
+}
+@media (max-width: 760px) {
+  .workspace-pages .umkm-dashboard {
+    display: block;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 6px;
+  }
+  .umkm-dashboard .umkm-dashboard-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
+    margin-bottom: 6px;
+    top: 0;
+    padding: 5px 9px;
+  }
+  .umkm-dashboard-header .umkm-mobile-brand {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 1.16rem;
+  }
+  .umkm-dashboard-header .umkm-mobile-brand .brand-icon {
+    width: 29px;
+    height: 29px;
+  }
+  .umkm-dashboard-header .workspace-search {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-width: none;
+  }
+  .umkm-dashboard-header .workspace-account-actions,
+  .umkm-dashboard-header > .button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .umkm-dashboard .workspace-nav {
+    padding: 6px 8px;
+  }
+  .umkm-dashboard-brand {
+    display: none;
+  }
+  .umkm-dashboard .umkm-menu-controls {
+    display: flex;
+    justify-content: flex-end;
+    padding: 4px 5px;
+  }
+  .umkm-dashboard .workspace-toggle {
+    color: #fff;
+    border-color: #ffffff48;
+    background: #ffffff22;
+  }
+  .umkm-dashboard .workspace-main {
+    padding: 12px 6px 20px;
+  }
+}
+@media print {
+  .workspace-pages:has(> .umkm-dashboard),
+  .workspace-pages .umkm-dashboard {
+    background: #fff;
+    margin: 0;
+    padding: 0;
+  }
+  .umkm-dashboard .umkm-dashboard-header {
+    display: none;
+  }
+}
