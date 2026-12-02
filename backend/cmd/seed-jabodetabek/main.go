@@ -43,17 +43,18 @@ func configFor(name string) (regionConfig, error) {
 }
 
 type business struct {
-	Owner     string          `json:"owner"`
-	Name      string          `json:"name"`
-	Slug      string          `json:"slug"`
-	City      string          `json:"city"`
-	Area      string          `json:"area"`
-	Latitude  float64         `json:"latitude"`
-	Longitude float64         `json:"longitude"`
-	Catalog   string          `json:"catalog"`
-	Products  json.RawMessage `json:"-"`
-	Email     string          `json:"-"`
-	UserID    string          `json:"-"`
+	Owner       string          `json:"owner"`
+	Name        string          `json:"name"`
+	Slug        string          `json:"slug"`
+	City        string          `json:"city"`
+	Area        string          `json:"area"`
+	Latitude    float64         `json:"latitude"`
+	Longitude   float64         `json:"longitude"`
+	Catalog     string          `json:"catalog"`
+	Products    json.RawMessage `json:"-"`
+	Email       string          `json:"-"`
+	LegacyEmail string          `json:"-"`
+	UserID      string          `json:"-"`
 }
 type catalog struct {
 	Category string          `json:"category"`
@@ -133,7 +134,8 @@ func loadFixture(region regionConfig) ([]business, map[string]catalog, error) {
 	seen := map[string]bool{}
 	for i := range shops {
 		s := &shops[i]
-		s.Email = fmt.Sprintf("%s.lokama.demo%02d@gmail.com", strings.ToLower(s.Owner), i+1+region.emailOffset)
+		s.Email = strings.ToLower(s.Owner) + "@lokama.com"
+		s.LegacyEmail = fmt.Sprintf("%s.lokama.demo%02d@gmail.com", strings.ToLower(s.Owner), i+1+region.emailOffset)
 		if seen[s.Slug] || seen[s.Email] || s.Name == "" || s.Area == "" || s.Latitude < -11.5 || s.Latitude > 6.1 || s.Longitude < 94.8 || s.Longitude > 141.2 {
 			return nil, nil, errors.New("fixture usaha tidak valid")
 		}
@@ -177,7 +179,43 @@ func distance(a, b business) float64 {
 	return 6371 * 2 * math.Asin(math.Sqrt(v))
 }
 
-func run(apply, verifyLogin bool, region regionConfig, targetTotal, targetPublic int) error {
+// Resolve both email formats and the business owner before changing anything. A collision
+// with another account must fail rather than create a second user or take over an address.
+func resolveDemoUser(ctx context.Context, conn *pgx.Conn, s business, marker string) (string, string, error) {
+	rows, err := conn.Query(ctx, `SELECT u.id::text,u.email,COALESCE(u.raw_app_meta_data->>'lokama_demo_batch','')
+ FROM auth.users u LEFT JOIN lokama.businesses b ON b.owner_id=u.id
+ WHERE b.slug=$1 OR lower(u.email) IN(lower($2),lower($3))`, s.Slug, s.Email, s.LegacyEmail)
+	if err != nil {
+		return "", "", err
+	}
+	defer rows.Close()
+	var id, email, foundMarker string
+	count := 0
+	for rows.Next() {
+		if err = rows.Scan(&id, &email, &foundMarker); err != nil {
+			return "", "", err
+		}
+		count++
+	}
+	if err = rows.Err(); err != nil {
+		return "", "", err
+	}
+	if count == 0 {
+		return "", "", pgx.ErrNoRows
+	}
+	if count != 1 {
+		return "", "", fmt.Errorf("alamat %s berbenturan dengan akun lain; tidak diubah", s.Email)
+	}
+	if foundMarker != marker {
+		return "", "", fmt.Errorf("akun untuk %s bukan bagian batch demo; tidak diubah", s.Slug)
+	}
+	if !strings.EqualFold(email, s.Email) && !strings.EqualFold(email, s.LegacyEmail) {
+		return "", "", fmt.Errorf("email %s sudah diubah di luar seed; periksa dahulu", s.Slug)
+	}
+	return id, email, nil
+}
+
+func run(apply, verifyLogin, shortenEmails bool, region regionConfig, targetTotal, targetPublic int) error {
 	_ = godotenv.Load("backend/.env")
 	shops, catalogs, err := loadFixture(region)
 	if err != nil {
@@ -195,7 +233,7 @@ func run(apply, verifyLogin bool, region regionConfig, targetTotal, targetPublic
 		}
 	}
 	fmt.Printf("Rencana %s: %d UMKM, %d produk, %d struk; tiap UMKM memiliki 1–2 tetangga dalam radius 2 km.\n", region.name, len(shops), len(shops)*6, len(shops)*12)
-	if !apply && !verifyLogin {
+	if !apply && !verifyLogin && !shortenEmails {
 		return nil
 	}
 	dsn := os.Getenv("MIGRATION_DATABASE_URL")
@@ -247,6 +285,34 @@ func run(apply, verifyLogin bool, region regionConfig, targetTotal, targetPublic
 	if admin.base == "" || admin.key == "" {
 		return errors.New("kredensial server Auth belum tersedia")
 	}
+	if shortenEmails {
+		// Preflight every account in the batch before making the first update.
+		currentEmails := make([]string, len(shops))
+		for i := range shops {
+			shops[i].UserID, currentEmails[i], err = resolveDemoUser(ctx, conn, shops[i], batchMarker)
+			if err != nil {
+				return fmt.Errorf("periksa %s: %w", shops[i].Email, err)
+			}
+		}
+		for i, s := range shops {
+			if !strings.EqualFold(currentEmails[i], s.Email) {
+				var updated struct {
+					ID    string `json:"id"`
+					Email string `json:"email"`
+				}
+				if err = admin.request(ctx, "PUT", "/admin/users/"+s.UserID, map[string]any{"email": s.Email, "email_confirm": true}, &updated); err != nil {
+					return fmt.Errorf("ubah email %s: %w", s.Email, err)
+				}
+				if updated.ID != s.UserID || !strings.EqualFold(updated.Email, s.Email) {
+					return errors.New("hasil perubahan email tidak sesuai akun asal")
+				}
+			}
+			fmt.Printf("Email %02d/%d siap: %s\n", i+1, len(shops), s.Email)
+		}
+		if err = writeAccounts(shops, region); err != nil {
+			return err
+		}
+	}
 	if apply {
 		// Confirm the server credential before making any change.
 		if err = admin.request(ctx, "GET", "/admin/users?page=1&per_page=1", nil, nil); err != nil {
@@ -254,8 +320,8 @@ func run(apply, verifyLogin bool, region regionConfig, targetTotal, targetPublic
 		}
 		for i := range shops {
 			s := &shops[i]
-			var marker string
-			err = conn.QueryRow(ctx, `SELECT id::text,COALESCE(raw_app_meta_data->>'lokama_demo_batch','') FROM auth.users WHERE lower(email)=lower($1)`, s.Email).Scan(&s.UserID, &marker)
+			var currentEmail string
+			s.UserID, currentEmail, err = resolveDemoUser(ctx, conn, *s, batchMarker)
 			if errors.Is(err, pgx.ErrNoRows) {
 				var created struct {
 					ID string `json:"id"`
@@ -271,8 +337,8 @@ func run(apply, verifyLogin bool, region regionConfig, targetTotal, targetPublic
 				s.UserID = created.ID
 			} else if err != nil {
 				return err
-			} else if marker != batchMarker {
-				return fmt.Errorf("alamat %s sudah digunakan akun di luar batch demo; tidak diubah", s.Email)
+			} else if !strings.EqualFold(currentEmail, s.Email) {
+				return errors.New("akun masih memakai email lama; jalankan -shorten-emails terlebih dahulu")
 			}
 			fmt.Printf("Akun %02d/%d siap: %s\n", i+1, len(shops), s.Email)
 		}
@@ -334,6 +400,9 @@ func run(apply, verifyLogin bool, region regionConfig, targetTotal, targetPublic
 			if result.AccessToken == "" || result.User.ID == "" {
 				return fmt.Errorf("sesi login %s tidak lengkap", s.Email)
 			}
+			if s.UserID != "" && result.User.ID != s.UserID {
+				return fmt.Errorf("ID login %s tidak sesuai akun asal", s.Email)
+			}
 			fmt.Printf("Login %02d/%d berhasil: %s\n", i+1, len(shops), s.Email)
 		}
 	}
@@ -369,15 +438,19 @@ func writeAccounts(shops []business, region regionConfig) error {
 func main() {
 	apply := flag.Bool("apply", false, "create marked demo accounts and additive business data")
 	verify := flag.Bool("verify-login", false, "verify every demo account with its requested password")
+	shorten := flag.Bool("shorten-emails", false, "rename existing marked demo emails to name@lokama.com without changing passwords or user IDs")
 	regionName := flag.String("region", "jabodetabek", "demo fixture: jabodetabek or nusantara")
 	target := flag.Int("target-total", 0, "require this exact final business count before applying")
 	publicTarget := flag.Int("target-public", 0, "require this exact final public directory count before applying")
 	flag.Parse()
+	if *apply && *shorten {
+		log.Fatal("gunakan -shorten-emails terpisah dari -apply")
+	}
 	region, err := configFor(*regionName)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := run(*apply, *verify, region, *target, *publicTarget); err != nil {
+	if err := run(*apply, *verify, *shorten, region, *target, *publicTarget); err != nil {
 		var e *pgconn.PgError
 		if errors.As(err, &e) {
 			log.Fatalf("Seed gagal: SQLSTATE %s (%s)", e.Code, e.Message)

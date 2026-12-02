@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { signupErrorMessage } from '../../frontend/src/auth-errors.ts'
+import { signupErrorMessage } from '../../frontend/src/features/auth/auth-errors.ts'
 
 const smtp = signupErrorMessage({code:'email_address_not_authorized'})
 assert.match(smtp,/pengiriman email/)

@@ -1,0 +1,835 @@
+import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
+import {
+  CatalogImage,
+  ImageFileField,
+  ProfileImageEditor,
+  saveImage,
+} from '../../shared/components/Media';
+import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
+import { Package, Plus, Upload } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, money, type Account, type OwnedBusiness, type Product } from '../../shared/lib/api';
+import { supabase, useAccount, useSession } from '../auth/session';
+import { Notice } from '../../shared/components/Notice';
+import { WorkspaceFrame } from '../workspace/WorkspaceFrame';
+import { WorkspaceOverview } from '../workspace/WorkspaceOverview';
+import { CategorySelect } from '../../shared/components/CategorySelect';
+import { TradeWorkspace } from '../partnerships/TradeWorkspace';
+import { SalesWorkspace, type SalesSection } from '../sales/SalesWorkspace';
+import { ExceptionsWorkspace, type ExceptionSection } from '../inventory/ExceptionsWorkspace';
+import type { InsightSection } from '../insights/InsightWorkspace';
+
+const InsightWorkspace = lazy(() =>
+  import('../insights/InsightWorkspace').then((m) => ({ default: m.InsightWorkspace })),
+);
+const ExpansionWorkspace = lazy(() =>
+  import('../expansion/ExpansionWorkspace').then((m) => ({ default: m.ExpansionWorkspace })),
+);
+const NotificationsWorkspace = lazy(() =>
+  import('../platform/PlatformPages').then((m) => ({ default: m.NotificationsWorkspace })),
+);
+
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
+
+function ProfileForm({
+  business,
+  token,
+  userID,
+}: {
+  business?: OwnedBusiness;
+  token: string;
+  userID: string;
+}) {
+  const query = useQueryClient();
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const requestKey = useRef({ payload: '', key: '' });
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const core = {
+      name: String(form.get('name')).trim(),
+      city: String(form.get('city')).trim(),
+      description: String(form.get('description')).trim(),
+      supplies_products: form.has('producer'),
+      accepts_consignment: form.has('retailer'),
+    };
+    if (!core.supplies_products && !core.accepts_consignment) {
+      setError('Pilih minimal satu jenis kemitraan.');
+      return;
+    }
+    setPending(true);
+    setError('');
+    setMessage('');
+    try {
+      if (business) {
+        const latitude = String(form.get('latitude') || '').trim(),
+          longitude = String(form.get('longitude') || '').trim();
+        if (Boolean(latitude) !== Boolean(longitude))
+          throw new Error('Isi kedua koordinat atau kosongkan keduanya.');
+        const body = {
+          ...core,
+          category: form.get('category'),
+          expected_version: business.version,
+          public_latitude: latitude ? Number(latitude) : null,
+          public_longitude: longitude ? Number(longitude) : null,
+        };
+        await api('/businesses/me', { method: 'PATCH', body, token });
+        setMessage('Profil usaha tersimpan.');
+      } else {
+        const payload = JSON.stringify(core);
+        if (requestKey.current.payload !== payload)
+          requestKey.current = { payload, key: crypto.randomUUID() };
+        await api('/businesses', {
+          method: 'POST',
+          body: core,
+          token,
+          key: requestKey.current.key,
+        });
+      }
+      await Promise.all([
+        query.invalidateQueries({ queryKey: ['account', userID] }),
+        query.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+      if (!business) navigate('/app', { replace: true });
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form
+      className="form-stack editor"
+      onSubmit={save}
+    >
+      <div className="form-grid">
+        <label>
+          Nama usaha
+          <input
+            name="name"
+            required
+            minLength={2}
+            maxLength={90}
+            defaultValue={business?.name}
+          />
+        </label>
+        <label>
+          Kota atau kabupaten
+          <input
+            name="city"
+            required
+            minLength={2}
+            maxLength={70}
+            defaultValue={business?.city}
+          />
+        </label>
+      </div>
+      <label>
+        Deskripsi usaha
+        <textarea
+          name="description"
+          maxLength={500}
+          rows={4}
+          defaultValue={business?.description}
+        />
+      </label>
+      <fieldset>
+        <legend>Jenis kemitraan</legend>
+        <label className="check">
+          <input
+            name="producer"
+            type="checkbox"
+            defaultChecked={business?.supplies_products}
+          />{' '}
+          Menitipkan produk ke toko
+        </label>
+        <label className="check">
+          <input
+            name="retailer"
+            type="checkbox"
+            defaultChecked={business?.accepts_consignment}
+          />{' '}
+          Menerima titipan dari produsen
+        </label>
+      </fieldset>
+      {business && (
+        <>
+          <CategorySelect
+            name="category"
+            defaultValue={business.category || 'lainnya'}
+            optional={false}
+          />
+          <fieldset>
+            <legend>Titik perkiraan lokasi publik</legend>
+            <p>
+              Kosongkan keduanya untuk menyembunyikan titik dari peta. Gunakan titik umum di sekitar
+              wilayah usaha.
+            </p>
+            <div className="form-grid">
+              <label>
+                Lintang
+                <input
+                  name="latitude"
+                  type="number"
+                  min={-11.5}
+                  max={6.1}
+                  step="any"
+                  defaultValue={business.public_latitude ?? ''}
+                />
+              </label>
+              <label>
+                Bujur
+                <input
+                  name="longitude"
+                  type="number"
+                  min={94.8}
+                  max={141.2}
+                  step="any"
+                  defaultValue={business.public_longitude ?? ''}
+                />
+              </label>
+            </div>
+          </fieldset>
+        </>
+      )}
+      {error && <Notice error>{error}</Notice>}
+      {message && <Notice>{message}</Notice>}
+      <button
+        className="button primary"
+        type="submit"
+        disabled={pending}
+      >
+        {pending ? 'Menyimpan…' : business ? 'Simpan profil' : 'Simpan profil privat'}
+      </button>
+    </form>
+  );
+}
+
+function ProductEditor({
+  product,
+  token,
+  close,
+}: {
+  product?: Product;
+  token: string;
+  close: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [remove, setRemove] = useState(false);
+  const query = useQueryClient();
+  const saved = useRef<{ product: Product; details: string } | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    nameInput.current?.focus();
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const details = {
+      name: fields.get('name'),
+      sku: fields.get('sku'),
+      unit: fields.get('unit'),
+      category: fields.get('category'),
+      price_amount: Number(fields.get('price_amount')),
+      visibility: fields.get('visibility'),
+    };
+    const fingerprint = JSON.stringify(details);
+    setError('');
+    setPending(true);
+    let savedDetails = false;
+    try {
+      if (saved.current?.details !== fingerprint) {
+        const current = saved.current?.product ?? product;
+        const response = await api<Product>(current ? '/products/' + current.id : '/products', {
+          method: current ? 'PATCH' : 'POST',
+          token,
+          body: { ...details, expected_version: current?.version || 0 },
+        });
+        saved.current = { product: response.data, details: fingerprint };
+      }
+      savedDetails = true;
+      if (file || remove)
+        await saveImage('/products/' + saved.current.product.id + '/image', token, file);
+      close();
+    } catch (error) {
+      setError((savedDetails ? 'Detail produk sudah tersimpan. ' : '') + errorText(error));
+    } finally {
+      if (savedDetails)
+        await Promise.all([
+          query.invalidateQueries({ queryKey: ['own-products'] }),
+          query.invalidateQueries({
+            queryKey: ['trade'],
+            predicate: (entry) => entry.queryKey[2] === '/products' || entry.queryKey[2] === 'pos',
+          }),
+          query.invalidateQueries({ queryKey: ['discovery'] }),
+        ]);
+      setPending(false);
+    }
+  }
+  return (
+    <form
+      className="form-stack editor"
+      onSubmit={submit}
+    >
+      <div className="form-grid">
+        <label>
+          Nama produk
+          <input
+            name="name"
+            ref={nameInput}
+            required
+            minLength={2}
+            maxLength={90}
+            defaultValue={product?.name}
+          />
+        </label>
+        <label>
+          SKU
+          <input
+            name="sku"
+            required
+            maxLength={40}
+            defaultValue={product?.sku}
+          />
+        </label>
+      </div>
+      <div className="form-grid">
+        <CategorySelect
+          name="category"
+          defaultValue={product?.category || 'lainnya'}
+          optional={false}
+        />
+        <label>
+          Satuan
+          <input
+            name="unit"
+            maxLength={20}
+            placeholder="Contoh kotak"
+            required
+            defaultValue={product?.unit}
+          />
+        </label>
+      </div>
+      <div className="form-grid">
+        <label>
+          Harga jual sendiri (Rp)
+          <input
+            name="price_amount"
+            type="number"
+            required
+            min={0}
+            max={1000000000}
+            step={1}
+            defaultValue={product?.price_amount}
+          />
+        </label>
+        <label>
+          Visibilitas
+          <select
+            name="visibility"
+            defaultValue={product?.visibility || 'private'}
+          >
+            <option value="private">Privat</option>
+            <option value="public">Tampilkan produk dan harga di katalog</option>
+          </select>
+        </label>
+      </div>
+      {product?.image_id && !file && (
+        <CatalogImage
+          kind="product"
+          imageID={product.image_id}
+          token={token}
+          className="profile-image-preview"
+          alt="Foto produk saat ini"
+        />
+      )}
+      <ImageFileField
+        file={file}
+        setFile={(next) => {
+          setFile(next);
+          if (next) setRemove(false);
+        }}
+        noun="Foto produk (opsional)"
+        disabled={pending}
+      />
+      {product?.image_id && !file && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={remove}
+            onChange={(event) => setRemove(event.target.checked)}
+            disabled={pending}
+          />{' '}
+          Hapus foto produk saat disimpan
+        </label>
+      )}
+      {error && <Notice error>{error}</Notice>}
+      <div className="actions">
+        <button
+          className="button primary"
+          disabled={pending}
+        >
+          {pending ? 'Menyimpan…' : 'Simpan produk'}
+        </button>
+        <button
+          className="button outline"
+          type="button"
+          disabled={pending}
+          onClick={close}
+        >
+          Batal
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Products({ token, userID }: { token: string; userID: string }) {
+  const [selected, setSelected] = useState<Product | null | undefined>();
+  const [cursor, setCursor] = useState('');
+  const [archiving, setArchiving] = useState('');
+  const [error, setError] = useState('');
+  const query = useQueryClient();
+  const products = useQuery({
+    queryKey: ['own-products', userID, cursor],
+    queryFn: ({ signal }) =>
+      api<Product[]>('/products?' + new URLSearchParams({ cursor }), { token, signal }),
+  });
+  async function archive(product: Product) {
+    if (!window.confirm('Arsipkan ' + product.name + ' dari katalog aktif?')) return;
+    setArchiving(product.id);
+    setError('');
+    try {
+      await api('/products/' + product.id + '/archive', {
+        method: 'POST',
+        token,
+        body: { expected_version: product.version },
+      });
+      await Promise.all([
+        query.invalidateQueries({ queryKey: ['own-products'] }),
+        query.invalidateQueries({
+          queryKey: ['trade'],
+          predicate: (entry) => entry.queryKey[2] === '/products',
+        }),
+        query.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setArchiving('');
+    }
+  }
+  return (
+    <>
+      <div className="page-intro compact overview-title">
+        <div>
+          <h1>Produk</h1>
+          <p>Kelola produk sendiri, harga jual, dan visibilitas di katalog mitra.</p>
+        </div>
+        <div className="workspace-page-actions">
+          <Link
+            className="button outline"
+            to="/app/produk/impor"
+          >
+            <Upload
+              size={16}
+              aria-hidden="true"
+            />{' '}
+            Impor produk
+          </Link>
+          <button
+            className="button primary"
+            type="button"
+            onClick={() => setSelected(null)}
+          >
+            <Plus
+              size={17}
+              aria-hidden="true"
+            />{' '}
+            Tambah produk
+          </button>
+        </div>
+      </div>
+      {products.isPending && <Notice>Memuat produk…</Notice>}
+      {(products.isError || error) && <Notice error>{error || errorText(products.error)}</Notice>}
+      <div className={selected === undefined ? 'products-layout' : 'products-layout has-editor'}>
+        <div>
+          {products.data?.data.length === 0 && <Notice>Belum ada produk di halaman ini.</Notice>}
+          {!!products.data?.data.length && (
+            <div className="workspace-table-frame">
+              <table className="workspace-table">
+                <caption className="sr-only">Daftar produk sendiri</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Produk</th>
+                    <th scope="col">Visibilitas</th>
+                    <th
+                      scope="col"
+                      className="numeric"
+                    >
+                      Harga jual
+                    </th>
+                    <th scope="col">
+                      <span className="sr-only">Aksi</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.data.data.map((product) => (
+                    <tr key={product.id}>
+                      <th scope="row">
+                        <span className="product-table-identity">
+                          <CatalogImage
+                            kind="product"
+                            imageID={product.image_id}
+                            token={token}
+                            className="catalog-thumbnail"
+                            fallback={
+                              <Package
+                                size={16}
+                                aria-hidden="true"
+                              />
+                            }
+                          />
+                          <span>
+                            {product.name}
+                            <small>
+                              {product.sku || '—'} · {product.unit}
+                            </small>
+                          </span>
+                        </span>
+                      </th>
+                      <td>
+                        <span
+                          className={
+                            product.visibility === 'public' && !product.archived
+                              ? 'status-pill positive'
+                              : 'status-pill'
+                          }
+                        >
+                          {product.archived
+                            ? 'Diarsipkan'
+                            : product.visibility === 'public'
+                              ? 'Publik'
+                              : 'Privat'}
+                        </span>
+                      </td>
+                      <td className="numeric">{money.format(product.price_amount ?? 0)}</td>
+                      <td>
+                        {!product.archived && (
+                          <div className="workspace-page-actions table-actions">
+                            <button
+                              className="text-link"
+                              disabled={!!archiving}
+                              type="button"
+                              aria-label={'Edit ' + product.name}
+                              onClick={() => setSelected(product)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="text-link"
+                              disabled={!!archiving}
+                              type="button"
+                              aria-label={'Arsipkan ' + product.name}
+                              onClick={() => void archive(product)}
+                            >
+                              Arsipkan
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="workspace-page-actions product-pagination">
+            {cursor && (
+              <button
+                className="button outline"
+                onClick={() => setCursor('')}
+              >
+                Halaman awal
+              </button>
+            )}
+            {products.data?.meta.next_cursor && (
+              <button
+                className="button outline"
+                onClick={() => setCursor(products.data!.meta.next_cursor!)}
+              >
+                Halaman berikutnya
+              </button>
+            )}
+          </div>
+        </div>
+        {selected !== undefined && (
+          <ProductEditor
+            key={selected?.id || 'new'}
+            product={selected || undefined}
+            token={token}
+            close={() => setSelected(undefined)}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+export function AccountArea({
+  section,
+}: {
+  section:
+    | 'onboarding'
+    | 'home'
+    | 'products'
+    | 'settings'
+    | 'opportunities'
+    | 'partnerships'
+    | 'stock'
+    | 'shipments'
+    | SalesSection
+    | ExceptionSection
+    | InsightSection
+    | 'expansion'
+    | 'notifications';
+}) {
+  const { session, loading, recovery } = useSession();
+  const account = useAccount();
+  const query = useQueryClient();
+  const location = useLocation();
+  const [error, setError] = useState('');
+  const [publishing, setPublishing] = useState(false);
+
+  if (loading)
+    return (
+      <div className="container section">
+        <Notice>Memuat sesi akun…</Notice>
+      </div>
+    );
+  if (recovery)
+    return (
+      <Navigate
+        to="/atur-kata-sandi"
+        replace
+      />
+    );
+  if (!session)
+    return (
+      <Navigate
+        to={'/masuk?' + new URLSearchParams({ next: location.pathname + location.search })}
+        replace
+      />
+    );
+  const token = session.access_token;
+  if (account.isPending)
+    return (
+      <div className="container section">
+        <Notice>Memuat profil…</Notice>
+      </div>
+    );
+  if (account.isError)
+    return (
+      <div className="container section">
+        <Notice error>{errorText(account.error)}</Notice>
+        <button
+          className="button outline"
+          onClick={() => void account.refetch()}
+        >
+          Coba lagi
+        </button>{' '}
+        <button
+          className="button ghost"
+          onClick={() => void supabase?.auth.signOut()}
+        >
+          Keluar
+        </button>
+      </div>
+    );
+  const business = account.data.business;
+  const userID = session.user.id;
+  if (account.data.role === 'capital_partner')
+    return (
+      <Navigate
+        to="/mitra-modal"
+        replace
+      />
+    );
+  if (account.data.role === 'admin')
+    return (
+      <Navigate
+        to="/admin"
+        replace
+      />
+    );
+  if (!business && section !== 'onboarding')
+    return (
+      <Navigate
+        to="/onboarding"
+        replace
+      />
+    );
+  if (business && section === 'onboarding')
+    return (
+      <Navigate
+        to="/app"
+        replace
+      />
+    );
+  const registration = readRegistrationDraft(session.user.user_metadata.lokama_registration);
+  if (!business && registration)
+    return (
+      <RegistrationFinish
+        draft={registration}
+        token={token}
+        userID={userID}
+      />
+    );
+  if (!business)
+    return (
+      <section className="container section editor-page">
+        <div className="page-intro compact">
+          <h1>Buat profil usaha</h1>
+          <p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p>
+        </div>
+        <ProfileForm
+          token={token}
+          userID={userID}
+        />
+      </section>
+    );
+
+  async function publish() {
+    if (!business) return;
+    const makePublic = business.visibility === 'private';
+    if (
+      !window.confirm(
+        makePublic
+          ? 'Publikasikan profil ini agar tampil di direktori?'
+          : 'Sembunyikan profil usaha dari direktori dan peta?',
+      )
+    )
+      return;
+    setPublishing(true);
+    setError('');
+    try {
+      await api('/businesses/me/' + (makePublic ? 'publish' : 'hide'), {
+        method: 'POST',
+        token,
+        body: { expected_version: business.version },
+      });
+      await Promise.all([
+        query.invalidateQueries({ queryKey: ['account', userID] }),
+        query.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  return (
+    <WorkspaceFrame business={business}>
+      {section === 'expansion' ? (
+        <ExpansionWorkspace
+          token={token}
+          accountID={userID}
+        />
+      ) : section === 'notifications' ? (
+        <NotificationsWorkspace
+          token={token}
+          accountID={userID}
+        />
+      ) : section === 'reports' ||
+        section === 'expiry' ||
+        section === 'health' ||
+        section === 'recommendations' ||
+        section === 'supply' ||
+        section === 'assistant' ||
+        section === 'import' ? (
+        <InsightWorkspace
+          section={section}
+          token={token}
+          accountID={userID}
+        />
+      ) : section === 'returns' || section === 'reconciliation' || section === 'corrections' ? (
+        <ExceptionsWorkspace
+          section={section}
+          token={token}
+          accountID={userID}
+        />
+      ) : section === 'cashier' ||
+        section === 'sales' ||
+        section === 'receipt' ||
+        section === 'settlement' ? (
+        <SalesWorkspace
+          section={section}
+          token={token}
+          accountID={userID}
+        />
+      ) : section === 'products' ? (
+        <Products
+          token={token}
+          userID={userID}
+        />
+      ) : section === 'opportunities' ||
+        section === 'partnerships' ||
+        section === 'stock' ||
+        section === 'shipments' ? (
+        <TradeWorkspace
+          section={section}
+          token={token}
+          accountID={userID}
+        />
+      ) : section === 'settings' ? (
+        <>
+          <div className="page-intro compact">
+            <h1>Profil usaha</h1>
+            <p>Atur informasi yang kamu bagikan ke calon mitra.</p>
+          </div>
+          <div className="operations-layout">
+            <ProfileForm
+              key={business.id}
+              token={token}
+              userID={userID}
+              business={business}
+            />
+            <ProfileImageEditor
+              token={token}
+              imageID={business.image_id}
+              onChange={(imageID) => {
+                query.setQueryData<Account>(['account', userID], (current) =>
+                  current?.business
+                    ? { ...current, business: { ...current.business, image_id: imageID } }
+                    : current,
+                );
+                void query.invalidateQueries({ queryKey: ['discovery'] });
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <WorkspaceOverview
+          business={business}
+          token={token}
+          accountID={userID}
+          publishing={publishing}
+          error={error}
+          onPublish={() => void publish()}
+        />
+      )}
+    </WorkspaceFrame>
+  );
+}

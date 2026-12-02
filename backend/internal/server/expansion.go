@@ -48,7 +48,7 @@ func (a api) sandboxActor(c fiber.Ctx) (tradeActor, error) {
 	return tradeActor{UserID: user.ID}, nil
 }
 
-const publicPlanFields = `p.id,p.title,p.public_summary,p.funding_need,p.mode,p.published_at,b.name AS business_name,b.city`
+const publicPlanFields = `p.id,p.title,p.public_summary,p.funding_need,p.mode,p.published_at,b.name AS business_name,b.city,CASE WHEN b.visibility='public' THEN b.image_id END AS image_id`
 const publicPlanSource = ` FROM lokama.expansion_plans p JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE p.status='published' AND u.status='active' AND u.sandbox_participant`
 
@@ -235,6 +235,7 @@ func (a api) discussions(c fiber.Ctx) error {
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
   SELECT d.id,d.plan_id,d.status,d.created_at,p.title,b.name AS business_name,(b.owner_id=$1::uuid) AS is_owner,
+   b.image_id,b.city,p.funding_need,(p.id=md5('lokama-investor-demo-plan:'||b.slug)::uuid) AS demo_sample,
    (SELECT jsonb_build_object('body',m.body,'created_at',m.created_at) FROM lokama.discussion_messages m
     WHERE m.discussion_id=d.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
    (SELECT COALESCE(jsonb_agg(to_jsonb(m) ORDER BY m.meeting_at),'[]'::jsonb) FROM (
