@@ -1,3 +1,5 @@
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { BrandIcon } from '../../shared/components/BrandIcon';
 import { CatalogImage } from '../../shared/components/Media';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -365,7 +367,33 @@ export function WorkspaceHeaderActions() {
   );
 }
 
+const workspacePreloads: Record<string, readonly string[]> = {
+  '/app': ['/reports/summary', '/inventory/balances', '/inventory/expiry', '/notifications'],
+  '/app/kemitraan': ['/applications', '/partnerships'],
+  '/app/konsinyasi/pengiriman': ['/shipments', '/inventory/balances', '/partnerships'],
+  '/app/stok': ['/inventory/balances', '/inventory/ledger', '/products'],
+  '/app/setoran': ['/invoices', '/partnerships'],
+  '/app/laporan': ['/reports/summary?', '/reports/drilldown?', '/products', '/partnerships'],
+  '/app/ekspansi': ['/expansion/plans/me', '/expansion/discussions'],
+};
+
+export function preloadWorkspaceData(
+  query: QueryClient,
+  path: string,
+  token: string,
+  accountID: string,
+) {
+  for (const endpoint of workspacePreloads[path.replace(/\/$/, '')] ?? []) {
+    void query.prefetchQuery(privateQueryOptions(endpoint, token, accountID));
+  }
+}
+
 export function WorkspaceFrame({ children }: { children: ReactNode }) {
+  const { session } = useSession();
+  const queryClient = useQueryClient();
+  function preload(path: string) {
+    if (session) preloadWorkspaceData(queryClient, path, session.access_token, session.user.id);
+  }
   const location = useLocation();
   const { parent, entry } = resolveEntry(location);
   const menu = useRef<HTMLButtonElement>(null);
@@ -373,11 +401,15 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   useEffect(() => setOpen(false), [location.pathname, location.search, location.hash]);
   useEffect(() => {
     if (!location.hash) return;
+    if (entry.path.endsWith(location.hash)) {
+      window.scrollTo(0, 0);
+      return;
+    }
     const target = document.getElementById(location.hash.slice(1));
     if (!target) return;
     target.scrollIntoView({ block: 'start' });
     target.focus({ preventScroll: true });
-  }, [location.hash, location.pathname]);
+  }, [entry.path, location.hash, location.pathname]);
 
   return (
     <section
@@ -473,6 +505,14 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
                           : 'location'
                         : undefined
                     }
+                    onPointerEnter={
+                      workspacePreloads[path]
+                        ? (event) => {
+                            if (event.pointerType === 'mouse') preload(path);
+                          }
+                        : undefined
+                    }
+                    onFocus={workspacePreloads[path] ? () => preload(path) : undefined}
                     onClick={() => setOpen(false)}
                   >
                     <Icon

@@ -70,19 +70,27 @@ export async function api<T>(
   const raw = body instanceof FormData || body instanceof Blob;
   if (body !== undefined && !raw) headers.set('Content-Type', 'application/json');
 
+  const deadline = method === 'GET' ? AbortSignal.timeout(8_000) : undefined;
+  const requestSignal =
+    deadline && signal ? AbortSignal.any([signal, deadline]) : (deadline ?? signal);
   let response: Response;
+  let payload;
   try {
     response = await fetch(apiURL(path), {
       method,
       body: body === undefined || raw ? body : JSON.stringify(body),
       headers,
-      signal,
+      signal: requestSignal,
+    });
+    payload = await response.json().catch((error) => {
+      if (requestSignal?.aborted) throw error;
+      return null;
     });
   } catch (error) {
     if (signal?.aborted) throw error;
+    if (deadline?.aborted) throw new ApiError(504, 'Respons Lokama terlalu lama. Coba lagi.');
     throw new ApiError(503, 'Koneksi ke Lokama terputus. Coba lagi.');
   }
-  const payload = await response.json().catch(() => null);
   if (!response.ok || !payload) {
     throw new ApiError(
       response.status,

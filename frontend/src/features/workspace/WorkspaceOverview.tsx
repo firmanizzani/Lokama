@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { money, type OwnedBusiness } from '../../shared/lib/api';
+import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 
@@ -30,6 +31,7 @@ type Summary = {
 type Batch = {
   id: string;
   product_name: string;
+  image_id?: string | null;
   lot_code: string;
   available_quantity: number;
   unit: string;
@@ -63,6 +65,7 @@ const dateParts = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Jakarta',
 });
 const displayDate = (value: string) => shortDate.format(new Date(value + 'T00:00:00Z'));
+const fullTrendDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
 const lowStockLimit = 5;
 
 function reportPath(days: number) {
@@ -155,23 +158,26 @@ function OverviewPanel({
 }
 
 export function SalesTrend({ sales }: { sales: DailySale[] }) {
+  const gradientId = useId();
+  const [activeDate, setActiveDate] = useState<string | null>(null);
   if (!sales.length)
     return <p className="overview-state">Belum ada data tren untuk periode ini.</p>;
-  const dayCount = Math.ceil(sales.length / 10);
-  const groups: DailySale[][] = [];
-  for (let index = 0; index < sales.length; index += dayCount)
-    groups.push(sales.slice(index, index + dayCount));
-  const points = groups.map((group) => ({
-    date: group[0].date,
-    end: group[group.length - 1].date,
-    total: group.reduce((sum, day) => sum + day.total, 0),
-  }));
-  const max = Math.max(...points.map((day) => day.total));
-  const chartMax = max === 0 ? 1 : max;
+
+  const max = Math.max(0, ...sales.map((day) => day.total));
+  const x = (index: number) => ((index + 0.5) / sales.length) * 100;
+  const y = (total: number) => 100 - (total / (max || 1)) * 91;
+  const points =
+    sales.length === 1
+      ? '0,' + y(sales[0].total) + ' 100,' + y(sales[0].total)
+      : sales.map((day, index) => x(index) + ',' + y(day.total)).join(' ');
+  const selectedIndex = sales.findIndex((day) => day.date === activeDate);
+  const active = sales[selectedIndex];
+  const last = sales.length - 1;
+  const labelIndices = [...new Set([0, Math.round(last / 3), Math.round((last * 2) / 3), last])];
   return (
     <figure
       className="sales-trend"
-      aria-label="Grafik penjualan bruto per periode"
+      aria-label="Grafik penjualan bruto harian"
     >
       <div
         className="trend-axis"
@@ -180,34 +186,129 @@ export function SalesTrend({ sales }: { sales: DailySale[] }) {
         <span>{money.format(max)}</span>
         <span>{money.format(0)}</span>
       </div>
-      <ul className="trend-bars">
-        {points.map(({ date, end, total }) => {
-          const label =
-            date === end ? displayDate(date) : displayDate(date) + '–' + displayDate(end);
-          return (
-            <li
-              key={date}
-              title={label + ': ' + money.format(total)}
-            >
-              <div
-                className="trend-column"
-                aria-hidden="true"
+      <div className="daily-trend">
+        <div
+          className="daily-trend-plot"
+          onPointerLeave={(event) => {
+            if (
+              event.pointerType !== 'touch' &&
+              !event.currentTarget.contains(document.activeElement)
+            )
+              setActiveDate(null);
+          }}
+        >
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient
+                id={gradientId}
+                x2="0%"
+                y2="100%"
               >
-                <span style={{ height: (total / chartMax) * 100 + '%' }} />
-              </div>
+                <stop
+                  offset="0%"
+                  stopColor="#8262ef"
+                  stopOpacity=".3"
+                />
+                <stop
+                  offset="100%"
+                  stopColor="#8262ef"
+                  stopOpacity=".04"
+                />
+              </linearGradient>
+            </defs>
+            <polygon
+              points={x(0) + ',100 ' + points + ' ' + x(last) + ',100'}
+              fill={'url(#' + gradientId + ')'}
+            />
+            <polyline
+              points={points}
+              fill="none"
+              stroke="#6742d7"
+              strokeWidth="2.25"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {active && (
+            <>
               <span
-                className="trend-label"
+                className="daily-trend-guide"
+                style={{ left: x(selectedIndex) + '%' }}
+                aria-hidden="true"
+              />
+              <span
+                className="daily-trend-point"
+                style={{ left: x(selectedIndex) + '%', top: y(active.total) + '%' }}
+                aria-hidden="true"
+              />
+              <div
+                className="daily-trend-tooltip"
+                style={{ '--trend-x': x(selectedIndex) + '%' } as CSSProperties}
                 aria-hidden="true"
               >
-                {displayDate(date)}
-              </span>
-              <span className="sr-only">
-                {label}: {money.format(total)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+                <strong>{money.format(active.total)}</strong>
+                <time dateTime={active.date}>
+                  {fullTrendDate.format(new Date(active.date + 'T00:00:00Z'))}
+                </time>
+              </div>
+            </>
+          )}
+          <div
+            className="daily-trend-targets"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setActiveDate(null);
+            }}
+          >
+            {sales.map((day, index) => (
+              <button
+                key={day.date}
+                type="button"
+                tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
+                aria-label={
+                  fullTrendDate.format(new Date(day.date + 'T00:00:00Z')) +
+                  ', ' +
+                  money.format(day.total)
+                }
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') setActiveDate(day.date);
+                }}
+                onClick={() => setActiveDate(day.date)}
+                onFocus={() => setActiveDate(day.date)}
+                onKeyDown={(event) => {
+                  const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
+                  const next = {
+                    ArrowLeft: Math.max(0, index - 1),
+                    ArrowRight: Math.min(last, index + 1),
+                    Home: 0,
+                    End: last,
+                  }[event.key];
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  buttons?.[next]?.focus();
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        <div
+          className="daily-trend-labels"
+          aria-hidden="true"
+        >
+          {labelIndices.map((index) => (
+            <span
+              key={sales[index].date}
+              style={{ '--trend-x': x(index) + '%' } as CSSProperties}
+            >
+              {displayDate(sales[index].date)}
+            </span>
+          ))}
+        </div>
+      </div>
       {max === 0 && <figcaption>Belum ada penjualan pada periode ini.</figcaption>}
     </figure>
   );
@@ -475,9 +576,18 @@ export function WorkspaceOverview({
             {lowStock.slice(0, 3).map((batch) => (
               <li key={batch.id}>
                 <div>
-                  <span>
-                    <strong>{batch.product_name}</strong>
-                    <small>Batch {batch.lot_code}</small>
+                  <span className="overview-batch-identity">
+                    <CatalogImage
+                      kind="product"
+                      imageID={batch.image_id}
+                      token={token}
+                      className="overview-batch-photo"
+                      fallback={<Package size={17} />}
+                    />
+                    <span>
+                      <strong>{batch.product_name}</strong>
+                      <small>Batch {batch.lot_code}</small>
+                    </span>
                   </span>
                   <em className="stock-warning">
                     Sisa {batch.available_quantity} {batch.unit}
@@ -512,9 +622,18 @@ export function WorkspaceOverview({
             {expiry.data?.slice(0, 3).map((batch) => (
               <li key={batch.position + batch.id}>
                 <div>
-                  <span>
-                    <strong>{batch.product_name}</strong>
-                    <small>Batch {batch.lot_code}</small>
+                  <span className="overview-batch-identity">
+                    <CatalogImage
+                      kind="product"
+                      imageID={batch.image_id}
+                      token={token}
+                      className="overview-batch-photo"
+                      fallback={<Package size={17} />}
+                    />
+                    <span>
+                      <strong>{batch.product_name}</strong>
+                      <small>Batch {batch.lot_code}</small>
+                    </span>
                   </span>
                   <em className="stock-warning">
                     {batch.days_remaining < 0

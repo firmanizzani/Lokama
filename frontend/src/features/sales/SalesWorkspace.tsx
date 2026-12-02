@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router-dom';
+import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
+import { Banknote, CircleCheck, Wallet } from 'lucide-react';
 import { CatalogImage } from '../../shared/components/Media';
 import { type FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -415,12 +418,26 @@ function Cashier({ token, accountID }: Props) {
             <div className="cart-lines">
               {lines.map((line) => (
                 <div key={lineKey(line)}>
-                  <div>
-                    <strong>{line.product_name}</strong>
-                    <p>
-                      {money.format(line.sale_price)} ·{' '}
-                      {line.is_own ? 'Produk sendiri' : 'Titipan ' + line.owner_name}
-                    </p>
+                  <div className="cashier-cart-product">
+                    <CatalogImage
+                      kind="product"
+                      imageID={line.image_id}
+                      token={token}
+                      className="cashier-cart-image"
+                      fallback={
+                        <Package
+                          size={18}
+                          aria-hidden="true"
+                        />
+                      }
+                    />
+                    <div>
+                      <strong>{line.product_name}</strong>
+                      <p>
+                        {money.format(line.sale_price)} ·{' '}
+                        {line.is_own ? 'Produk sendiri' : 'Titipan ' + line.owner_name}
+                      </p>
+                    </div>
                   </div>
                   <div className="actions quantity-control">
                     <button
@@ -788,9 +805,23 @@ function PaymentEvidence({
 }
 
 function Settlement({ token, accountID }: Props) {
+  const showHistory = useLocation().hash === '#riwayat-setoran';
   const invoices = usePrivate<Invoice[]>('/invoices', token, accountID);
   const partnerships = usePrivate<Partner[]>('/partnerships', token, accountID);
+  const eligiblePartners = (partnerships.data ?? []).filter(
+    (p) => p.viewer_id === p.producer_id && p.status !== 'negotiating',
+  );
   const action = useTradeAction(token);
+  const [invoiceID, setInvoiceID] = useState('');
+  const selectedInvoice =
+    invoices.data?.find((item) => item.id === invoiceID) ?? invoices.data?.[0];
+  const totals = invoices.data?.reduce(
+    (total, item) => ({
+      billed: total.billed + item.total_amount,
+      paid: total.paid + item.confirmed_amount,
+    }),
+    { billed: 0, paid: 0 },
+  );
   async function submit(
     e: FormEvent<HTMLFormElement>,
     path: string,
@@ -803,15 +834,48 @@ function Settlement({ token, accountID }: Props) {
   }
   return (
     <>
-      <div className="page-intro compact">
-        <h1>Tagihan dan setoran</h1>
-        <p>
-          Catat pembayaran di luar Lokama. Saldo berubah setelah produsen mengonfirmasi penerimaan.
-        </p>
+      <div className="page-intro compact operations-page-intro">
+        <div>
+          <h1>{showHistory ? 'Riwayat tagihan' : 'Terbitkan tagihan'}</h1>
+          <p>
+            Catat pembayaran di luar Lokama. Saldo berubah setelah produsen mengonfirmasi
+            penerimaan.
+          </p>
+        </div>
+        <a
+          className="button primary"
+          href="#terbitkan-tagihan"
+        >
+          <Banknote size={17} />
+          Terbitkan tagihan
+        </a>
       </div>
+      <OperationsSummary
+        items={[
+          { label: 'Total tagihan', value: totals && money.format(totals.billed), icon: Wallet },
+          {
+            label: 'Setoran dikonfirmasi',
+            value: totals && money.format(totals.paid),
+            icon: CircleCheck,
+            tone: 'green',
+          },
+          {
+            label: 'Sisa tagihan',
+            value: totals && money.format(totals.billed - totals.paid),
+            icon: Banknote,
+            tone: 'orange',
+          },
+        ]}
+      />
       {action.feedback}
-      <div className="operations-layout">
-        <section aria-label="Tagihan dan pembayaran">
+      <div
+        className={showHistory ? 'operations-layout' : 'workspace-tab-panel invoice-create-panel'}
+      >
+        <section
+          className="operations-panel"
+          aria-label="Tagihan dan pembayaran"
+          hidden={!showHistory}
+        >
           <h2
             className="workspace-heading"
             id="riwayat-setoran"
@@ -819,145 +883,216 @@ function Settlement({ token, accountID }: Props) {
           >
             Riwayat tagihan
           </h2>
+          {invoices.isRefetchError && invoices.data && (
+            <div className="actions">
+              <Notice error>Riwayat terakhir masih ditampilkan. Pembaruan gagal.</Notice>
+              <button
+                className="button outline"
+                type="button"
+                onClick={() => void invoices.refetch()}
+              >
+                Muat ulang riwayat
+              </button>
+            </div>
+          )}
           <BrowseStatus
-            error={invoices.error}
+            error={invoices.data ? null : invoices.error}
             loading={invoices.isPending}
             empty={invoices.data?.length === 0}
             retry={() => void invoices.refetch()}
           >
-            <div className="trade-stack">
-              {invoices.data?.map((i) => {
-                const remaining = i.total_amount - i.confirmed_amount;
-                const reportable = remaining - i.pending_amount;
-                return (
-                  <article
-                    className="editor"
-                    key={i.id}
-                  >
-                    <h2>
-                      {i.producer_name} → {i.retailer_name}
-                    </h2>
-                    <p>
-                      Periode {i.period_start} sampai {i.period_end} · Jatuh tempo {i.due_date}
-                    </p>
-                    <dl className="amount-grid">
-                      <dt>Total tagihan</dt>
-                      <dd>{money.format(i.total_amount)}</dd>
-                      <dt>Terkonfirmasi</dt>
-                      <dd>{money.format(i.confirmed_amount)}</dd>
-                      <dt>Menunggu konfirmasi</dt>
-                      <dd>{money.format(i.pending_amount)}</dd>
-                      <dt className="amount-total">Sisa kewajiban</dt>
-                      <dd className="amount-total">{money.format(remaining)}</dd>
-                    </dl>
-                    {i.payments.map((p) => (
-                      <div
-                        className="payment-row"
-                        key={p.id}
+            <div className="workspace-table-frame operations-table">
+              <table className="workspace-table">
+                <thead>
+                  <tr>
+                    <th>Mitra</th>
+                    <th>Jatuh tempo</th>
+                    <th className="numeric">Tagihan</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.data?.map((item) => {
+                    const paid = item.confirmed_amount >= item.total_amount;
+                    return (
+                      <tr
+                        key={item.id}
+                        data-selected={selectedInvoice?.id === item.id}
                       >
-                        <p>
-                          <strong>{money.format(p.amount)}</strong> · {methods[p.method]} ·{' '}
-                          {p.status === 'reported'
-                            ? 'Menunggu konfirmasi'
-                            : p.status === 'confirmed'
-                              ? 'Terkonfirmasi'
-                              : 'Ditolak'}
-                        </p>
-                        {p.reference && <p>Referensi {p.reference}</p>}
-                        {p.reason && <p>{p.reason}</p>}
-                        <PaymentEvidence
-                          payment={p}
-                          token={token}
-                          isProducer={i.is_producer}
-                        />
-                        {i.is_producer && p.status === 'reported' && (
-                          <div className="actions">
-                            <button
-                              className="button outline"
-                              disabled={Boolean(action.pending)}
-                              onClick={() => {
-                                if (window.confirm('Konfirmasi dana sudah diterima?'))
-                                  void action.send(
-                                    '/payments/' + p.id + '/confirm',
-                                    { reason: '' },
-                                    'Setoran dikonfirmasi.',
-                                  );
-                              }}
-                            >
-                              Konfirmasi penerimaan
-                            </button>
-                            <button
-                              className="button ghost"
-                              disabled={Boolean(action.pending)}
-                              onClick={() => {
-                                const reason = window.prompt('Alasan penolakan setoran');
-                                if (reason?.trim())
-                                  void action.send(
-                                    '/payments/' + p.id + '/reject',
-                                    { reason: reason.trim() },
-                                    'Laporan setoran ditolak.',
-                                  );
-                              }}
-                            >
-                              Tolak
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    {!i.is_producer && reportable > 0 && (
-                      <form
-                        className="form-stack editor"
-                        onSubmit={(e) =>
-                          void submit(
-                            e,
-                            '/invoices/' + i.id + '/payments',
-                            'Laporan setoran dikirim kepada produsen.',
-                            (f) => ({
-                              amount: Number(f.get('amount')),
-                              method: f.get('method'),
-                              reference: f.get('reference'),
-                            }),
-                          )
-                        }
-                      >
-                        <div className="form-grid">
-                          <label>
-                            Nominal setoran (Rp)
-                            <input
-                              name="amount"
-                              type="number"
-                              min={1}
-                              max={reportable}
-                              required
-                            />
-                          </label>
-                          <MethodSelect />
-                        </div>
-                        <label>
-                          Referensi pembayaran (opsional)
-                          <input
-                            name="reference"
-                            maxLength={120}
-                          />
-                        </label>
-                        <button
-                          className="button primary"
-                          disabled={Boolean(action.pending)}
-                        >
-                          Laporkan setoran
-                        </button>
-                      </form>
-                    )}
-                  </article>
-                );
-              })}
+                        <th scope="row">
+                          {item.is_producer ? item.retailer_name : item.producer_name}
+                          <small>
+                            {item.period_start} – {item.period_end}
+                          </small>
+                        </th>
+                        <td>{item.due_date}</td>
+                        <td className="numeric">{money.format(item.total_amount)}</td>
+                        <td>
+                          <OperationsStatus tone={paid ? 'green' : 'orange'}>
+                            {paid
+                              ? 'Lunas'
+                              : item.pending_amount > 0
+                                ? 'Menunggu konfirmasi'
+                                : item.confirmed_amount > 0
+                                  ? 'Dibayar sebagian'
+                                  : 'Belum dibayar'}
+                          </OperationsStatus>
+                        </td>
+                        <td>
+                          <button
+                            className="button outline operations-row-button"
+                            type="button"
+                            aria-pressed={selectedInvoice?.id === item.id}
+                            onClick={() => setInvoiceID(item.id)}
+                          >
+                            Detail
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </BrowseStatus>
         </section>
-        <aside>
+        <aside className="operations-side">
+          <div
+            className="trade-stack operations-record-detail"
+            hidden={!showHistory}
+          >
+            {(selectedInvoice ? [selectedInvoice] : []).map((i) => {
+              const remaining = i.total_amount - i.confirmed_amount;
+              const reportable = remaining - i.pending_amount;
+              return (
+                <article
+                  className="editor"
+                  key={i.id}
+                >
+                  <h2>
+                    {i.producer_name} → {i.retailer_name}
+                  </h2>
+                  <p>
+                    Periode {i.period_start} sampai {i.period_end} · Jatuh tempo {i.due_date}
+                  </p>
+                  <dl className="amount-grid">
+                    <dt>Total tagihan</dt>
+                    <dd>{money.format(i.total_amount)}</dd>
+                    <dt>Terkonfirmasi</dt>
+                    <dd>{money.format(i.confirmed_amount)}</dd>
+                    <dt>Menunggu konfirmasi</dt>
+                    <dd>{money.format(i.pending_amount)}</dd>
+                    <dt className="amount-total">Sisa kewajiban</dt>
+                    <dd className="amount-total">{money.format(remaining)}</dd>
+                  </dl>
+                  {i.payments.map((p) => (
+                    <div
+                      className="payment-row"
+                      key={p.id}
+                    >
+                      <p>
+                        <strong>{money.format(p.amount)}</strong> · {methods[p.method]} ·{' '}
+                        {p.status === 'reported'
+                          ? 'Menunggu konfirmasi'
+                          : p.status === 'confirmed'
+                            ? 'Terkonfirmasi'
+                            : 'Ditolak'}
+                      </p>
+                      {p.reference && <p>Referensi {p.reference}</p>}
+                      {p.reason && <p>{p.reason}</p>}
+                      <PaymentEvidence
+                        payment={p}
+                        token={token}
+                        isProducer={i.is_producer}
+                      />
+                      {i.is_producer && p.status === 'reported' && (
+                        <div className="actions">
+                          <button
+                            className="button outline"
+                            disabled={Boolean(action.pending)}
+                            onClick={() => {
+                              if (window.confirm('Konfirmasi dana sudah diterima?'))
+                                void action.send(
+                                  '/payments/' + p.id + '/confirm',
+                                  { reason: '' },
+                                  'Setoran dikonfirmasi.',
+                                );
+                            }}
+                          >
+                            Konfirmasi penerimaan
+                          </button>
+                          <button
+                            className="button ghost"
+                            disabled={Boolean(action.pending)}
+                            onClick={() => {
+                              const reason = window.prompt('Alasan penolakan setoran');
+                              if (reason?.trim())
+                                void action.send(
+                                  '/payments/' + p.id + '/reject',
+                                  { reason: reason.trim() },
+                                  'Laporan setoran ditolak.',
+                                );
+                            }}
+                          >
+                            Tolak
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {!i.is_producer && reportable > 0 && (
+                    <form
+                      className="form-stack editor"
+                      onSubmit={(e) =>
+                        void submit(
+                          e,
+                          '/invoices/' + i.id + '/payments',
+                          'Laporan setoran dikirim kepada produsen.',
+                          (f) => ({
+                            amount: Number(f.get('amount')),
+                            method: f.get('method'),
+                            reference: f.get('reference'),
+                          }),
+                        )
+                      }
+                    >
+                      <div className="form-grid">
+                        <label>
+                          Nominal setoran (Rp)
+                          <input
+                            name="amount"
+                            type="number"
+                            min={1}
+                            max={reportable}
+                            required
+                          />
+                        </label>
+                        <MethodSelect />
+                      </div>
+                      <label>
+                        Referensi pembayaran (opsional)
+                        <input
+                          name="reference"
+                          maxLength={120}
+                        />
+                      </label>
+                      <button
+                        className="button primary"
+                        disabled={Boolean(action.pending)}
+                      >
+                        Laporkan setoran
+                      </button>
+                    </form>
+                  )}
+                </article>
+              );
+            })}
+          </div>
           <form
-            className="editor form-stack"
+            id="terbitkan-tagihan"
+            hidden={showHistory}
+            className="editor form-stack operations-anchor"
             onSubmit={(e) =>
               void submit(e, '/invoices/generate', 'Tagihan konsinyasi diterbitkan.', (f) => ({
                 partnership_id: f.get('partnership'),
@@ -967,7 +1102,21 @@ function Settlement({ token, accountID }: Props) {
             }
           >
             <h2>Terbitkan tagihan</h2>
-            {partnerships.isError && <Notice error>{errText(partnerships.error)}</Notice>}
+            {partnerships.isError && (
+              <div className="actions">
+                <Notice error>{errText(partnerships.error)}</Notice>
+                <button
+                  type="button"
+                  className="button outline"
+                  onClick={() => void partnerships.refetch()}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
+            {partnerships.isSuccess && !eligiblePartners.length && (
+              <Notice>Belum ada kemitraan produsen yang dapat ditagihkan.</Notice>
+            )}
             <label>
               Kemitraan produsen
               <select
@@ -975,17 +1124,17 @@ function Settlement({ token, accountID }: Props) {
                 required
                 defaultValue=""
               >
-                <option value="">Pilih kemitraan</option>
-                {partnerships.data
-                  ?.filter((p) => p.viewer_id === p.producer_id && p.status !== 'negotiating')
-                  .map((p) => (
-                    <option
-                      key={p.id}
-                      value={p.id}
-                    >
-                      {p.product_name} → {p.retailer_name}
-                    </option>
-                  ))}
+                <option value="">
+                  {partnerships.isPending ? 'Memuat kemitraan…' : 'Pilih kemitraan'}
+                </option>
+                {eligiblePartners.map((p) => (
+                  <option
+                    key={p.id}
+                    value={p.id}
+                  >
+                    {p.product_name} → {p.retailer_name}
+                  </option>
+                ))}
               </select>
             </label>
             <div className="form-grid">
@@ -1008,7 +1157,7 @@ function Settlement({ token, accountID }: Props) {
             </div>
             <button
               className="button primary"
-              disabled={Boolean(action.pending)}
+              disabled={Boolean(action.pending) || eligiblePartners.length === 0}
             >
               Terbitkan tagihan
             </button>

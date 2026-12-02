@@ -1,13 +1,17 @@
-import { type FormEvent, useState } from 'react';
+import { OperationsSummary } from '../workspace/OperationsSummary';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUp,
+  PackageSearch,
+  Trash2,
   BarChart3,
   Download,
   NotebookPen,
   Sparkles,
   TriangleAlert,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api, money, type Product } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
@@ -157,18 +161,28 @@ const moneyMetrics: [keyof Report, string][] = [
 function ReportCards({ report }: { report: Report }) {
   return (
     <>
-      <div className="insight-metrics">
-        {moneyMetrics.map(([key, label]) => (
-          <div key={key}>
-            <span>{label}</span>
-            <strong>{money.format(Number(report[key]))}</strong>
-          </div>
-        ))}
-        <div>
-          <span>Transaksi toko</span>
-          <strong>{integer.format(report.sales_count)}</strong>
-        </div>
-      </div>
+      <OperationsSummary
+        items={[
+          {
+            label: 'Penjualan bruto',
+            value: money.format(report.own_sales + report.consignment_gross),
+            icon: BarChart3,
+          },
+          {
+            label: 'Bagian toko dari titipan',
+            value: money.format(report.retailer_share),
+            icon: NotebookPen,
+            tone: 'green',
+          },
+          {
+            label: 'Kewajiban ke produsen',
+            value: money.format(report.owed_to_producers),
+            icon: TriangleAlert,
+            tone: 'orange',
+          },
+          { label: 'Transaksi toko', value: integer.format(report.sales_count), icon: BarChart3 },
+        ]}
+      />
       {report.daily_sales && (
         <div className="report-analytics">
           <section className="overview-panel">
@@ -184,6 +198,17 @@ function ReportCards({ report }: { report: Report }) {
           </section>
         </div>
       )}
+      <details className="editor report-breakdown">
+        <summary>Rincian nilai penjualan dan koreksi</summary>
+        <div className="insight-metrics">
+          {moneyMetrics.map(([key, label]) => (
+            <div key={key}>
+              <span>{label}</span>
+              <strong>{money.format(Number(report[key]))}</strong>
+            </div>
+          ))}
+        </div>
+      </details>
       <p className="muted-note">
         Periode {report.period_start} sampai {report.period_end}. Nilai bruto dan koreksi
         ditampilkan terpisah.
@@ -194,6 +219,7 @@ function ReportCards({ report }: { report: Report }) {
 
 function Reports({ token, accountID }: Props) {
   const [filters, setFilters] = useState('');
+  const showDetails = useLocation().hash === '#rincian-laporan';
   const report = usePrivate<Report>('/reports/summary?' + filters, token, accountID);
   const lines = usePrivate<ReportLine[]>('/reports/drilldown?' + filters, token, accountID);
   const products = usePrivate<Product[]>('/products', token, accountID);
@@ -233,7 +259,7 @@ function Reports({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Laporan usaha</h1>
+        <h1>{showDetails ? 'Rincian penjualan' : 'Ringkasan penjualan'}</h1>
         <p>Tinjau penjualan, hak produsen, bagian toko, dan koreksi yang tercatat.</p>
       </div>
       <form
@@ -285,50 +311,61 @@ function Reports({ token, accountID }: Props) {
         </label>
         <button className="button primary">Terapkan filter</button>
       </form>
-      <BrowseStatus
-        error={report.error}
-        loading={report.isPending}
-        empty={false}
-        retry={() => void report.refetch()}
+      <section
+        className="workspace-tab-panel"
+        hidden={showDetails}
       >
-        {report.data && <ReportCards report={report.data} />}
-      </BrowseStatus>
-      <h2
-        className="workspace-heading"
-        id="rincian-laporan"
-        tabIndex={-1}
-      >
-        Sumber penjualan
-      </h2>
-      <BrowseStatus
-        error={lines.error}
-        loading={lines.isPending}
-        empty={lines.data?.length === 0}
-        retry={() => void lines.refetch()}
-      >
-        <button
-          className="button outline"
-          onClick={exportCSV}
+        <BrowseStatus
+          error={report.error}
+          loading={report.isPending}
+          empty={false}
+          retry={() => void report.refetch()}
         >
-          <Download size={16} /> Unduh rincian yang tampil
-        </button>
-        <div className="workspace-list">
-          {lines.data?.map((line) => (
-            <article key={line.id}>
-              <div>
-                <h2>{line.product_name}</h2>
-                <p>
-                  {line.position} · {new Date(line.sold_at).toLocaleString('id-ID')}
-                </p>
-              </div>
-              <strong>
-                {integer.format(line.quantity)} {line.unit} ·{' '}
-                {money.format(line.visible_unit_value)} per unit
-              </strong>
-            </article>
-          ))}
-        </div>
-      </BrowseStatus>
+          {report.data && <ReportCards report={report.data} />}
+        </BrowseStatus>
+      </section>
+      <section
+        className="workspace-tab-panel"
+        hidden={!showDetails}
+        aria-label="Rincian penjualan"
+      >
+        <h2
+          className="workspace-heading"
+          id="rincian-laporan"
+          tabIndex={-1}
+        >
+          Sumber penjualan
+        </h2>
+        <BrowseStatus
+          error={lines.error}
+          loading={lines.isPending}
+          empty={lines.data?.length === 0}
+          retry={() => void lines.refetch()}
+        >
+          <button
+            className="button outline"
+            onClick={exportCSV}
+          >
+            <Download size={16} /> Unduh rincian yang tampil
+          </button>
+          <div className="workspace-list">
+            {lines.data?.map((line) => (
+              <article key={line.id}>
+                <div>
+                  <h2>{line.product_name}</h2>
+                  <p>
+                    {line.position} · {new Date(line.sold_at).toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <strong>
+                  {integer.format(line.quantity)} {line.unit} ·{' '}
+                  {money.format(line.visible_unit_value)} per unit
+                </strong>
+              </article>
+            ))}
+          </div>
+        </BrowseStatus>
+      </section>
     </>
   );
 }
@@ -863,201 +900,353 @@ function SupplySpace({ token, accountID }: Props) {
   );
 }
 
+type AssistantEntry = {
+  id: string;
+  text: string;
+  reply?:
+    | { kind: 'analysis'; data: Analysis }
+    | { kind: 'draft'; data: Draft; saved?: boolean }
+    | { kind: 'stock'; data: { name: string; quantity: number; unit: string }[] }
+    | { kind: 'error'; message: string };
+};
+const assistantPrompts = [
+  { title: 'Ringkas penjualan', text: 'Ringkas penjualan 30 hari terakhir', icon: BarChart3 },
+  { title: 'Cek stok menipis', text: 'Produk apa yang stoknya menipis?', icon: PackageSearch },
+  { title: 'Siapkan draf stok', text: 'Catat stok awal ', icon: NotebookPen },
+];
+
 function Assistant({ token }: Props) {
-  const [params, setParams] = useSearchParams();
-  const mode = params.get('mode') === 'record' ? 'record' : 'analysis';
-  const setMode = (value: 'analysis' | 'record') =>
-    setParams(value === 'record' ? { mode: 'record' } : {});
-  const [analysis, setAnalysis] = useState<Analysis | null>(null),
-    [draft, setDraft] = useState<Draft | null>(null);
-  const [pending, setPending] = useState(false),
-    [error, setError] = useState('');
+  const [params] = useSearchParams();
+  const [input, setInput] = useState(() =>
+    params.get('mode') === 'record' ? 'Catat stok awal ' : '',
+  );
+  const [entries, setEntries] = useState<AssistantEntry[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
   const action = useTradeAction(token);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError('');
-    setPending(true);
-    const f = new FormData(e.currentTarget);
-    const text = String(f.get('text') || '').trim();
+
+  useEffect(() => {
+    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+  }, [entries, busy]);
+  useEffect(() => {
+    if (params.get('mode') === 'record') setInput((current) => current || 'Catat stok awal ');
+  }, [params]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = input.trim();
+    if (busy || action.pending || text.length < 3 || text.length > 500) return;
+    const form = new FormData(event.currentTarget);
+    const id = crypto.randomUUID();
+    setEntries((current) => [...current, { id, text }]);
+    setInput('');
+    setBusy(true);
+    let reply: NonNullable<AssistantEntry['reply']>;
     try {
-      if (mode === 'analysis')
-        setAnalysis(
-          (
-            await api<Analysis>('/ai/analyze', {
-              method: 'POST',
-              token,
-              body: { question: text, period_start: f.get('start'), period_end: f.get('end') },
-            })
-          ).data,
+      if (
+        /\b(?:stok awal|saldo awal|catat(?:kan)? stok|tambah(?:kan)? stok|buat draf|buat batch)\b/i.test(
+          text,
+        )
+      ) {
+        const result = await api<Draft>('/ai/record/parse', {
+          method: 'POST',
+          token,
+          body: { text },
+        });
+        reply = { kind: 'draft', data: result.data };
+      } else if (/\b(?:stok\w*|persediaan)\b/i.test(text)) {
+        const result = await api<{
+          own: { product_name: string; available_quantity: number; unit: string }[];
+        }>('/inventory/balances', { token });
+        const grouped = new Map<string, { name: string; quantity: number; unit: string }>();
+        for (const batch of result.data.own) {
+          const key = batch.product_name + '|' + batch.unit;
+          const current = grouped.get(key);
+          grouped.set(key, {
+            name: batch.product_name,
+            unit: batch.unit,
+            quantity: (current?.quantity ?? 0) + batch.available_quantity,
+          });
+        }
+        const phrase = text
+          .match(/^(?:cek|lihat|berapa)\s+(?:stok|persediaan)\s+(.+?)[?.!]?$/i)?.[1]
+          ?.trim()
+          .toLowerCase();
+        const data = [...grouped.values()].filter((item) =>
+          /menipis|rendah|habis/i.test(text)
+            ? item.quantity <= 5
+            : !phrase || item.name.toLowerCase().includes(phrase),
         );
-      else
-        setDraft(
-          (await api<Draft>('/ai/record/parse', { method: 'POST', token, body: { text } })).data,
-        );
-    } catch (err) {
-      setError(errText(err));
+        reply = { kind: 'stock', data: data.slice(0, 12) };
+      } else {
+        const result = await api<Analysis>('/ai/analyze', {
+          method: 'POST',
+          token,
+          body: {
+            question: text,
+            period_start: form.get('start') || '',
+            period_end: form.get('end') || '',
+          },
+        });
+        reply = { kind: 'analysis', data: result.data };
+      }
+    } catch (error) {
+      reply = { kind: 'error', message: errText(error) };
     } finally {
-      setPending(false);
+      setBusy(false);
     }
+    setEntries((current) =>
+      current.map((entry) => (entry.id === id ? { ...entry, reply } : entry)),
+    );
+    inputRef.current?.focus({ preventScroll: true });
   }
+
   return (
-    <>
-      <div className="page-intro compact">
-        <h1>Asisten AI</h1>
-        <p>Ringkas laporan atau ubah catatan stok awal menjadi draf yang bisa diperiksa.</p>
-      </div>
-      <div
-        className="cashier-catalog-tabs assistant-tabs"
-        role="group"
-        aria-label="Mode Asisten AI"
-      >
-        {(
-          [
-            ['analysis', 'AI Analis', BarChart3],
-            ['record', 'AI Pencatatan', NotebookPen],
-          ] as const
-        ).map(([key, label, Icon]) => (
+    <section className="lokama-assistant">
+      <header className="lokama-assistant-header">
+        <span className="lokama-assistant-brand">
+          <Sparkles
+            size={24}
+            aria-hidden="true"
+          />
+        </span>
+        <div>
+          <h1>Asisten Lokama</h1>
+          <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+        </div>
+        {entries.length > 0 && (
           <button
-            key={key}
             type="button"
-            aria-pressed={mode === key}
+            className="button ghost"
+            disabled={busy || Boolean(action.pending)}
             onClick={() => {
-              setMode(key);
-              setError('');
+              setEntries([]);
+              inputRef.current?.focus();
             }}
           >
-            <Icon
+            <Trash2
               size={16}
               aria-hidden="true"
-            />
-            {label}
+            />{' '}
+            Bersihkan
           </button>
-        ))}
-      </div>
-      <div className="operations-layout assistant-layout">
-        <form
-          className="editor form-stack assistant-form"
-          key={mode}
-          onSubmit={submit}
-        >
-          <label>
-            {mode === 'analysis' ? 'Pertanyaan tentang laporan' : 'Catatan stok awal'}
-            <textarea
-              name="text"
-              rows={4}
-              minLength={5}
-              maxLength={500}
-              required
-              placeholder={
-                mode === 'analysis'
-                  ? 'Contoh bagaimana penjualan titipan bulan ini'
-                  : 'Contoh stok awal Brownies Bu Rina 20 kotak, kode batch BR-01'
-              }
-            />
-          </label>
-          {mode === 'analysis' && (
-            <div className="form-grid">
-              <label>
-                Awal periode
-                <input
-                  name="start"
-                  type="date"
-                />
-              </label>
-              <label>
-                Akhir periode
-                <input
-                  name="end"
-                  type="date"
-                />
-              </label>
+        )}
+      </header>
+      <div
+        className="lokama-assistant-thread"
+        ref={transcript}
+        role="log"
+        aria-label="Percakapan dengan Asisten Lokama"
+      >
+        {!entries.length && (
+          <div className="lokama-assistant-welcome">
+            <h2>Apa yang bisa saya bantu?</h2>
+            <p>Pilih contoh atau ketik pesan Anda sendiri.</p>
+            <div className="lokama-assistant-prompts">
+              {assistantPrompts.map(({ title, text, icon: Icon }) => (
+                <button
+                  type="button"
+                  key={title}
+                  onClick={() => {
+                    setInput(text);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <Icon
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <span>{title}</span>
+                  <ArrowRight
+                    size={16}
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
             </div>
-          )}
-          {error && <Notice error>{error}</Notice>}
-          <div className="actions">
-            <button
-              className="button primary"
-              disabled={pending}
-            >
-              {pending ? 'Memproses…' : mode === 'analysis' ? 'Analisis laporan' : 'Buat draf'}
-            </button>
-            {mode === 'record' && (
-              <Link
-                className="text-link"
-                to="/app/stok"
-              >
-                Catat stok secara manual
-              </Link>
+          </div>
+        )}
+        {entries.map((entry) => (
+          <div
+            className="lokama-assistant-turn"
+            key={entry.id}
+          >
+            <p className="lokama-user-message">{entry.text}</p>
+            {entry.reply && (
+              <div className="lokama-assistant-reply">
+                {entry.reply.kind === 'error' && <Notice error>{entry.reply.message}</Notice>}
+                {entry.reply.kind === 'analysis' && (
+                  <>
+                    <h2>{entry.reply.data.finding}</h2>
+                    <p>{entry.reply.data.next_action}</p>
+                    <p className="muted-note">{entry.reply.data.limitation}</p>
+                    <Link
+                      className="text-link"
+                      to={entry.reply.data.source_path}
+                    >
+                      Buka sumber laporan <ArrowRight size={16} />
+                    </Link>
+                    <details className="lokama-assistant-details">
+                      <summary>Lihat angka laporan</summary>
+                      <ReportCards report={entry.reply.data.metrics} />
+                    </details>
+                  </>
+                )}
+                {entry.reply.kind === 'stock' && (
+                  <>
+                    <h2>Stok produk sendiri</h2>
+                    {entry.reply.data.length ? (
+                      <dl className="lokama-assistant-stock">
+                        {entry.reply.data.map((item) => (
+                          <div key={item.name + '|' + item.unit}>
+                            <dt>{item.name}</dt>
+                            <dd>
+                              {integer.format(item.quantity)} {item.unit}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      <p>Tidak ada stok yang cocok.</p>
+                    )}
+                    <Link
+                      className="text-link"
+                      to="/app/stok"
+                    >
+                      Buka Persediaan
+                    </Link>
+                  </>
+                )}
+                {entry.reply.kind === 'draft' &&
+                  (() => {
+                    const draft = entry.reply.data;
+                    const saved = entry.reply.saved;
+                    return (
+                      <>
+                        <h2>Pratinjau stok awal</h2>
+                        <p>
+                          {draft.product_name} · {draft.quantity} unit
+                        </p>
+                        <p>
+                          Batch {draft.lot_code} · Kedaluwarsa {draft.expires_on || 'tidak dicatat'}
+                        </p>
+                        {!saved && (
+                          <p className="muted-note">
+                            Draf berlaku sampai{' '}
+                            {new Date(draft.expires_at).toLocaleTimeString('id-ID')}.
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          className="button primary"
+                          disabled={busy || saved || Boolean(action.pending)}
+                          onClick={() =>
+                            void action
+                              .send(
+                                '/ai/record/drafts/' + draft.id + '/confirm',
+                                { confirm: true },
+                                'Draf disimpan sebagai stok awal.',
+                              )
+                              .then((ok) => {
+                                if (ok)
+                                  setEntries((current) =>
+                                    current.map((item) =>
+                                      item.id === entry.id && item.reply?.kind === 'draft'
+                                        ? { ...item, reply: { ...item.reply, saved: true } }
+                                        : item,
+                                    ),
+                                  );
+                              })
+                          }
+                        >
+                          {saved ? 'Stok tersimpan' : 'Konfirmasi stok awal'}
+                        </button>
+                      </>
+                    );
+                  })()}
+              </div>
             )}
           </div>
-        </form>
-        <div className="assistant-output">
-          {action.feedback}
-          {(mode === 'analysis' ? !analysis : !draft) && (
-            <div className="editor">
-              <h2>
-                <Sparkles
-                  size={17}
-                  aria-hidden="true"
-                />{' '}
-                {mode === 'analysis' ? 'Hasil analisis' : 'Pratinjau draf'}
-              </h2>
-              <p className="muted-note">
-                {mode === 'analysis'
-                  ? 'Ajukan pertanyaan untuk melihat ringkasan dari laporan penjualanmu.'
-                  : 'Draf stok akan muncul di sini setelah catatan diproses.'}
-              </p>
-            </div>
-          )}
-          {mode === 'analysis' && analysis && (
-            <div className="editor">
-              <span className="muted-note">
-                {analysis.mode === 'model'
-                  ? 'Analisis berbantuan model'
-                  : 'Ringkasan otomatis dari laporan'}
-              </span>
-              <h2>{analysis.finding}</h2>
-              <ReportCards report={analysis.metrics} />
-              <p>{analysis.limitation}</p>
-              <p>{analysis.next_action}</p>
-              <Link
-                className="text-link"
-                to={analysis.source_path}
-              >
-                Buka sumber laporan
-              </Link>
-            </div>
-          )}
-          {mode === 'record' && draft && (
-            <div className="editor">
-              <h2>Pratinjau stok awal</h2>
-              <p>
-                {draft.product_name} · {draft.quantity} unit · Batch {draft.lot_code} · Kedaluwarsa{' '}
-                {draft.expires_on || 'tidak dicatat'}
-              </p>
-              <p>Berlaku sampai {new Date(draft.expires_at).toLocaleTimeString('id-ID')}.</p>
-              <button
-                className="button primary"
-                disabled={Boolean(action.pending)}
-                onClick={() =>
-                  void action
-                    .send(
-                      '/ai/record/drafts/' + draft.id + '/confirm',
-                      { confirm: true },
-                      'Draf disimpan sebagai stok awal.',
-                    )
-                    .then((ok) => {
-                      if (ok) setDraft(null);
-                    })
-                }
-              >
-                Konfirmasi stok awal
-              </button>
-            </div>
-          )}
-        </div>
+        ))}
+        {busy && (
+          <p
+            className="lokama-assistant-working"
+            role="status"
+          >
+            Asisten sedang memproses…
+          </p>
+        )}
+        {action.feedback}
       </div>
-    </>
+      <form
+        className="lokama-assistant-compose"
+        onSubmit={submit}
+      >
+        <label
+          className="sr-only"
+          htmlFor="lokama-assistant-input"
+        >
+          Pesan untuk Asisten Lokama
+        </label>
+        <div>
+          <textarea
+            id="lokama-assistant-input"
+            ref={inputRef}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder="Ketik pertanyaan atau catatan stok…"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button
+            type="submit"
+            className="button primary"
+            disabled={busy || Boolean(action.pending) || input.trim().length < 3}
+            aria-label="Kirim pesan"
+          >
+            <ArrowUp size={19} />
+          </button>
+        </div>
+        <div className="lokama-assistant-compose-meta">
+          <button
+            type="button"
+            className="text-link"
+            aria-expanded={periodOpen}
+            onClick={() => setPeriodOpen(!periodOpen)}
+          >
+            Periode laporan
+          </button>
+          <span>{input.length}/500</span>
+        </div>
+        <div
+          className="form-grid"
+          hidden={!periodOpen}
+        >
+          <label>
+            Awal periode
+            <input
+              name="start"
+              type="date"
+            />
+          </label>
+          <label>
+            Akhir periode
+            <input
+              name="end"
+              type="date"
+            />
+          </label>
+        </div>
+      </form>
+    </section>
   );
 }
 

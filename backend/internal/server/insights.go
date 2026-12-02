@@ -116,12 +116,12 @@ func (a api) reportDrilldown(c fiber.Ctx) error {
 
 func (a api) expiry(c fiber.Ctx) error {
 	return a.actorRead(c, `WITH batch_positions AS (
-  SELECT b.id,p.name AS product_name,b.lot_code,b.expires_on,b.available_quantity,p.unit,w.name AS location_name,'own' AS position
+  SELECT b.id,p.name AS product_name,b.lot_code,b.expires_on,b.available_quantity,p.unit,w.name AS location_name,'own' AS position,p.image_id
   FROM lokama.stock_batches b JOIN lokama.products p ON p.id=b.product_id JOIN lokama.businesses w ON w.id=b.owner_id
   WHERE b.owner_id=$1::uuid AND b.available_quantity>0 AND NOT p.archived
   UNION ALL
   SELECT s.id,p.name,b.lot_code,b.expires_on,s.available_quantity,p.unit,w.name,
-   CASE WHEN s.retailer_id=$1::uuid THEN 'incoming' ELSE 'outgoing' END
+   CASE WHEN s.retailer_id=$1::uuid THEN 'incoming' ELSE 'outgoing' END,p.image_id
   FROM lokama.shipments s JOIN lokama.stock_batches b ON b.id=s.batch_id JOIN lokama.products p ON p.id=s.product_id
   JOIN lokama.businesses w ON w.id=s.retailer_id WHERE $1::uuid IN (s.retailer_id,s.producer_id) AND s.available_quantity>0 AND NOT p.archived
  ) SELECT COALESCE(jsonb_agg(to_jsonb(q)),'[]'::jsonb) FROM (

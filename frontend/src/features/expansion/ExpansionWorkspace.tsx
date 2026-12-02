@@ -1,3 +1,6 @@
+import { CatalogImage } from '../../shared/components/Media';
+import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
+import { FileText, Rocket } from 'lucide-react';
 import { publicImages } from '../../shared/lib/public-visuals';
 import { type FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -431,6 +434,8 @@ function DiscussionList({ token, accountID }: Props) {
 }
 
 export function ExpansionWorkspace({ token, accountID }: Props) {
+  const business = useAccount().data?.business;
+  const showDiscussions = useLocation().hash === '#diskusi-ekspansi';
   const list = usePrivate<OwnPlan[]>('/expansion/plans/me', token, accountID);
   const action = useTradeAction(token);
   const [budgetCount, setBudgetCount] = useState(2);
@@ -478,13 +483,39 @@ export function ExpansionWorkspace({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Rencana ekspansi</h1>
-        <p>Susun tujuan, anggaran, dan proyeksi kapasitas usaha untuk simulasi penjajakan.</p>
+        <h1>{showDiscussions ? 'Diskusi simulasi' : 'Rencana ekspansi'}</h1>
+        <p>
+          {showDiscussions
+            ? 'Lihat dan buka percakapan dengan calon mitra modal.'
+            : 'Susun tujuan, anggaran, dan proyeksi kapasitas usaha untuk simulasi penjajakan.'}
+        </p>
       </div>
       <SimulationNotice />
       {action.feedback}
-      <div className="operations-layout expansion-layout">
-        <section aria-label="Rencana usaha">
+      <div hidden={showDiscussions}>
+        <OperationsSummary
+          items={[
+            { label: 'Rencana ekspansi', value: list.data?.length, icon: Rocket },
+            {
+              label: 'Ringkasan diterbitkan',
+              value: list.data?.filter((item) => item.status === 'published').length,
+              icon: FileText,
+              tone: 'green',
+            },
+            {
+              label: 'Laporan disiapkan',
+              value: list.data?.filter((item) => item.has_report).length,
+              icon: FileText,
+            },
+          ]}
+        />
+      </div>
+      <div className="workspace-tab-panel">
+        <section
+          className="operations-panel"
+          aria-label="Rencana usaha"
+          hidden={showDiscussions}
+        >
           <h2 className="workspace-heading">Rencana usaha</h2>
           {list.isPending && <Notice>Memuat rencana…</Notice>}
           <div className="trade-stack">
@@ -494,10 +525,30 @@ export function ExpansionWorkspace({ token, accountID }: Props) {
                 key={p.id}
               >
                 <h2>
-                  {p.title} · {statuses[p.status]}
+                  {p.title}{' '}
+                  <OperationsStatus tone={p.status === 'published' ? 'green' : 'purple'}>
+                    {statuses[p.status]}
+                  </OperationsStatus>
                 </h2>
-                <p>{p.public_summary}</p>
-                <p>{money.format(p.funding_need)} · Simulasi</p>
+                <div className="expansion-plan-summary">
+                  <CatalogImage
+                    kind="profile"
+                    imageID={business?.image_id}
+                    token={token}
+                    className="expansion-plan-cover"
+                    fallback={
+                      <Rocket
+                        size={24}
+                        aria-hidden="true"
+                      />
+                    }
+                  />
+                  <div>
+                    <p>{p.public_summary}</p>
+                    <strong>{money.format(p.funding_need)}</strong>
+                    <small>Kebutuhan modal simulasi</small>
+                  </div>
+                </div>
                 {p.status === 'draft' ? (
                   <form
                     className="form-stack"
@@ -678,6 +729,7 @@ export function ExpansionWorkspace({ token, accountID }: Props) {
         <section
           className="editor expansion-discussions"
           aria-label="Diskusi simulasi"
+          hidden={!showDiscussions}
         >
           <h2
             className="workspace-heading"

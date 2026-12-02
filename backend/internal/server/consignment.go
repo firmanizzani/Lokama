@@ -193,7 +193,7 @@ func postOpeningBatch(ctx context.Context, tx pgx.Tx, actor tradeActor, in batch
 func (a api) inventory(c fiber.Ctx) error {
 	return a.actorRead(c, `SELECT jsonb_build_object(
  'own',(SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
-  SELECT b.*,p.name AS product_name,p.unit FROM lokama.stock_batches b JOIN lokama.products p ON p.id=b.product_id
+  SELECT b.*,p.name AS product_name,p.unit,p.image_id FROM lokama.stock_batches b JOIN lokama.products p ON p.id=b.product_id
   WHERE b.owner_id=$1::uuid ORDER BY b.created_at DESC LIMIT 200) x),
  'incoming',(SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
   SELECT s.*,p.name AS product_name,p.unit,b.lot_code,b.expires_on,s.quantity-s.received_quantity AS transit_quantity

@@ -12,7 +12,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type Account, type OwnedBusiness, type Product } from '../../shared/lib/api';
 import { supabase, useAccount, useSession } from '../auth/session';
 import { Notice } from '../../shared/components/Notice';
-import { WorkspaceFrame } from '../workspace/WorkspaceFrame';
+import { preloadWorkspaceData, WorkspaceFrame } from '../workspace/WorkspaceFrame';
 import { WorkspaceOverview } from '../workspace/WorkspaceOverview';
 import { CategorySelect } from '../../shared/components/CategorySelect';
 import { TradeWorkspace } from '../partnerships/TradeWorkspace';
@@ -611,6 +611,10 @@ export function AccountArea({
   const location = useLocation();
   const [error, setError] = useState('');
   const [publishing, setPublishing] = useState(false);
+  useEffect(() => {
+    if (!session || recovery || !account.isPending) return;
+    preloadWorkspaceData(query, location.pathname, session.access_token, session.user.id);
+  }, [account.isPending, location.pathname, query, recovery, session]);
 
   if (loading)
     return (

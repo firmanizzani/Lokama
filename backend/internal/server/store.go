@@ -39,9 +39,10 @@ type business struct {
 
 type account struct {
 	identity
-	Role     string    `json:"role"`
-	Status   string    `json:"status"`
-	Business *business `json:"business"`
+	Role       string    `json:"role"`
+	Status     string    `json:"status"`
+	BusinessID *string   `json:"-"`
+	Business   *business `json:"business"`
 }
 
 type store struct{ pool *pgxpool.Pool }
@@ -59,13 +60,23 @@ func (b *business) fields() []any {
 
 func (s store) account(ctx context.Context, user identity) (account, error) {
 	a := account{identity: user}
+	read := func() error {
+		return s.pool.QueryRow(ctx, accountLookup, user.ID).Scan(&a.Role, &a.Status, &a.BusinessID)
+	}
+	if err := read(); !errors.Is(err, pgx.ErrNoRows) {
+		return a, err
+	}
 	_, err := s.pool.Exec(ctx, `INSERT INTO lokama.profiles (user_id) VALUES ($1::uuid) ON CONFLICT DO NOTHING`, user.ID)
 	if err != nil {
 		return a, err
 	}
-	err = s.pool.QueryRow(ctx, `SELECT role, status FROM lokama.profiles WHERE user_id = $1::uuid`, user.ID).Scan(&a.Role, &a.Status)
+	err = read()
 	return a, err
 }
+
+const accountLookup = `SELECT p.role, p.status, b.id::text
+FROM lokama.profiles p LEFT JOIN lokama.businesses b ON b.owner_id=p.user_id
+WHERE p.user_id=$1::uuid`
 
 func (s store) ownedBusiness(ctx context.Context, ownerID string) (*business, error) {
 	var b business

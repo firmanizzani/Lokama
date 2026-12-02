@@ -44,13 +44,12 @@ func (a api) businessActor(c fiber.Ctx) (tradeActor, error) {
 	if !ok {
 		return tradeActor{}, fiber.NewError(403, "Akses khusus pengelola UMKM.")
 	}
-	var actor tradeActor
-	actor.UserID = user.ID
-	err := a.store.pool.QueryRow(c.Context(), `SELECT id::text FROM lokama.businesses WHERE owner_id=$1::uuid`, user.ID).Scan(&actor.BusinessID)
-	if errors.Is(err, pgx.ErrNoRows) {
+	actor := tradeActor{UserID: user.ID}
+	if user.BusinessID == nil {
 		return actor, fiber.NewError(409, "Buat profil usaha untuk melanjutkan.")
 	}
-	return actor, err
+	actor.BusinessID = *user.BusinessID
+	return actor, nil
 }
 
 func readJSON(row pgx.Row) (json.RawMessage, error) {
