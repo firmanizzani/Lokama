@@ -4,6 +4,8 @@ import { ArrowRight, LocateFixed, MapPin, Minus, Plus, Search } from 'lucide-rea
 import { Link, useSearchParams } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
 import './map.css';
 import mapLand from './map-land.json';
 import { api, apiURL, type Business } from '../../shared/lib/api';
@@ -234,8 +236,9 @@ export default function MapPage() {
   const [selected, setSelected] = useState('');
   const mapNode = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
+  const layer = useRef<L.MarkerClusterGroup | null>(null);
   const markers = useRef(new Map<string, L.Marker>());
+  const requestedMarker = useRef<L.Marker | null>(null);
   const query = params.toString();
   const points = useQuery({
     queryKey: ['discovery', 'map', query],
@@ -265,6 +268,7 @@ export default function MapPage() {
     const instance = L.map(node, {
       scrollWheelZoom: false,
       zoomControl: false,
+      maxZoom: 19,
       fadeAnimation: animate,
       zoomAnimation: animate,
     }).setView(indonesia, 5);
@@ -301,7 +305,29 @@ export default function MapPage() {
       if (!loaded) setTiles('fallback');
     });
     roads.addTo(instance);
-    layer.current = L.layerGroup().addTo(instance);
+    layer.current = L.markerClusterGroup({
+      maxClusterRadius: 52,
+      showCoverageOnHover: false,
+      animate,
+      iconCreateFunction(cluster) {
+        const count = cluster.getChildCount();
+        const label = compactNumber.format(count);
+        const badge = document.createElement('span');
+        badge.textContent = label;
+        badge.setAttribute('aria-hidden', 'true');
+        const accessibleName = document.createElement('span');
+        accessibleName.className = 'sr-only';
+        accessibleName.textContent =
+          'Kelompok ' + label + ' UMKM. Tekan Enter untuk melihat lokasi.';
+        const icon = document.createElement('div');
+        icon.append(badge, accessibleName);
+        return L.divIcon({
+          className: 'map-cluster-marker',
+          html: icon,
+          iconSize: [46, 46],
+        });
+      },
+    }).addTo(instance);
     const resize = new ResizeObserver(() => instance.invalidateSize({ debounceMoveend: true }));
     resize.observe(node);
     return () => {
@@ -316,6 +342,8 @@ export default function MapPage() {
     const instance = map.current;
     const pins = layer.current;
     if (!instance || !pins) return;
+    requestedMarker.current = null;
+    instance.closePopup();
     pins.clearLayers();
     markers.current.clear();
     const results = points.data ?? [];
@@ -328,7 +356,7 @@ export default function MapPage() {
     });
     for (const point of results) {
       const marker = L.marker(locationOf(point), { title: point.name, alt: point.name, icon })
-        .bindPopup(pointPopup(point), {
+        .bindPopup(() => pointPopup(point), {
           className: 'lokama-map-popup',
           maxWidth: 265,
           minWidth: 205,
@@ -341,23 +369,34 @@ export default function MapPage() {
         .on('popupclose', () => {
           setSelected((current) => (current === point.slug ? '' : current));
           marker.getElement()?.classList.remove('is-selected');
-        })
-        .addTo(pins);
+        });
       markers.current.set(point.slug, marker);
     }
     fitResults(instance, results);
-    if (results.length && window.matchMedia('(min-width: 1000px)').matches) {
+    pins.addLayers([...markers.current.values()]);
+    if (results.length === 1 && window.matchMedia('(min-width: 1000px)').matches) {
       markers.current.get(results[0].slug)?.openPopup();
     }
   }, [points.data]);
 
   function selectPoint(point: Point) {
     const instance = map.current;
+    const pins = layer.current;
     const marker = markers.current.get(point.slug);
-    if (!instance || !marker) return;
-    if (!instance.getBounds().contains(locationOf(point)))
-      instance.panTo(locationOf(point), { animate: false });
-    marker.openPopup();
+    if (!instance || !pins || !marker) return;
+    requestedMarker.current = marker;
+    if (!instance.hasLayer(marker) || !instance.getBounds().contains(marker.getLatLng())) {
+      instance.setView(locationOf(point), Math.max(16, instance.getZoom()), { animate: false });
+    }
+    const visibleParent = pins.getVisibleParent(marker);
+    if (visibleParent instanceof L.MarkerCluster) {
+      pins.once('spiderfied', () => {
+        if (requestedMarker.current === marker && instance.hasLayer(marker)) marker.openPopup();
+      });
+      visibleParent.spiderfy();
+    } else {
+      marker.openPopup();
+    }
     mapNode.current?.scrollIntoView({ block: 'nearest' });
   }
 

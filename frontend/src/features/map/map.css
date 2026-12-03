@@ -187,6 +187,24 @@
   background: #4c27c8;
   transform: rotate(-45deg) scale(1.15);
 }
+.map-cluster-marker {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #573ac8;
+  box-shadow:
+    0 0 0 3px #bcaaff96,
+    0 3px 10px #33207954;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.map-cluster-marker:hover {
+  background: #452bb1;
+}
+.map-cluster-marker:focus-visible,
 .map-store-marker:focus-visible {
   outline: 2px solid #362496;
   outline-offset: 2px;
