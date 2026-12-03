@@ -14,6 +14,8 @@ import {
   LogOut,
   Package,
   PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   ReceiptText,
   Search,
   Settings,
@@ -171,7 +173,7 @@ const searchEntries = navigation.flatMap((item) => [
   ...(item.sections ?? []).filter((section) => section.path !== item.path),
 ]);
 
-export function WorkspaceSearch() {
+export function WorkspaceSearch({ placeholder = 'Cari menu dashboard…' }: { placeholder?: string }) {
   const account = useAccount();
   const location = useLocation();
   const [query, setQuery] = useState('');
@@ -211,7 +213,7 @@ export function WorkspaceSearch() {
         <input
           type="search"
           value={query}
-          placeholder="Cari menu dashboard…"
+          placeholder={placeholder}
           autoComplete="off"
           onFocus={() => setOpen(true)}
           onChange={(event) => {
@@ -251,7 +253,13 @@ export function WorkspaceSearch() {
   );
 }
 
-export function WorkspaceHeaderActions() {
+export function WorkspaceHeaderActions({
+  placement = 'header',
+  showBell = true,
+}: {
+  placement?: 'header' | 'sidebar';
+  showBell?: boolean;
+} = {}) {
   const { session } = useSession();
   const account = useAccount();
   const location = useLocation();
@@ -273,37 +281,53 @@ export function WorkspaceHeaderActions() {
     }
   }
 
+  const isSidebar = placement === 'sidebar';
   if (!session || account.data?.role !== 'business_manager') {
     return (
       <Link
-        className="button ghost"
+        className={isSidebar ? 'workspace-nav-entry' : 'button ghost'}
         to="/umkm"
       >
-        Direktori UMKM{' '}
-        <ArrowUpRight
-          size={16}
-          aria-hidden="true"
-        />
+        {isSidebar ? (
+          <>
+            <Store
+              size={17}
+              aria-hidden="true"
+            />
+            <span>Direktori UMKM</span>
+          </>
+        ) : (
+          <>
+            Direktori UMKM{' '}
+            <ArrowUpRight
+              size={16}
+              aria-hidden="true"
+            />
+          </>
+        )}
       </Link>
     );
   }
   return (
-    <div className="workspace-account-actions">
-      <Link
-        className="icon-button workspace-bell"
-        to="/app/notifikasi"
-        title="Notifikasi"
-        aria-label="Notifikasi"
-        aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
-      >
-        <Bell
-          size={19}
-          aria-hidden="true"
-        />
-      </Link>
+    <div className={isSidebar ? 'workspace-account-actions umkm-sidebar-actions' : 'workspace-account-actions'}>
+      {showBell && (
+        <Link
+          className={isSidebar ? 'workspace-nav-entry' : 'icon-button workspace-bell'}
+          to="/app/notifikasi"
+          title="Notifikasi"
+          aria-label="Notifikasi"
+          aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
+        >
+          <Bell
+            size={isSidebar ? 17 : 19}
+            aria-hidden="true"
+          />
+          {isSidebar && <span>Notifikasi</span>}
+        </Link>
+      )}
       <details
         ref={menu}
-        className="workspace-account"
+        className={isSidebar ? 'workspace-account umkm-sidebar-account' : 'workspace-account'}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
         }}
@@ -388,6 +412,21 @@ export function preloadWorkspaceData(
   }
 }
 
+const SIDEBAR_STORAGE_KEY = 'lokama.umkm.sidebar';
+
+function isMobileViewport() {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
+}
+
+function readSidebarPreference() {
+  if (typeof window === 'undefined' || isMobileViewport()) return false;
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'open';
+  } catch {
+    return false;
+  }
+}
+
 export function WorkspaceFrame({ children }: { children: ReactNode }) {
   const { session } = useSession();
   const queryClient = useQueryClient();
@@ -397,8 +436,26 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { parent, entry } = resolveEntry(location);
   const menu = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [location.pathname, location.search, location.hash]);
+  const [open, setOpen] = useState(readSidebarPreference);
+  function toggleSidebar() {
+    setOpen((prev) => {
+      const next = !prev;
+      if (!isMobileViewport()) {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? 'open' : 'closed');
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
+  }
+  function closeOnMobile() {
+    if (isMobileViewport()) setOpen(false);
+  }
+  useEffect(() => {
+    if (isMobileViewport()) setOpen(false);
+  }, [location.pathname, location.search, location.hash]);
   useEffect(() => {
     if (!location.hash) return;
     if (entry.path.endsWith(location.hash)) {
@@ -413,7 +470,11 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
 
   return (
     <section
-      className="workspace simple-workspace umkm-dashboard"
+      className={
+        open
+          ? 'workspace simple-workspace umkm-dashboard drawer-open'
+          : 'workspace simple-workspace umkm-dashboard'
+      }
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           setOpen(false);
@@ -433,19 +494,29 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
         <WorkspaceSearch />
         <WorkspaceHeaderActions />
       </header>
+      <div
+        className="umkm-drawer-backdrop"
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+      />
       <aside
         className="workspace-nav"
+        id="workspace-links"
         aria-label="Navigasi usaha"
+        aria-hidden={!open}
       >
         <div className="umkm-dashboard-brand">
-          <Link
-            className="brand"
-            to="/"
-            aria-label="Lokama, beranda"
-          >
-            <BrandIcon />
-            Lokama
-          </Link>
+          <div className="umkm-brand-row">
+            <Link
+              className="brand"
+              to="/"
+              aria-label="Lokama, beranda"
+              onClick={closeOnMobile}
+            >
+              <BrandIcon />
+              Lokama
+            </Link>
+          </div>
           <span>
             <LayoutDashboard
               size={13}
@@ -454,31 +525,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
             Dashboard UMKM
           </span>
         </div>
-        <div className="workspace-identity umkm-menu-controls">
-          <button
-            className="button outline workspace-toggle"
-            ref={menu}
-            type="button"
-            aria-expanded={open}
-            aria-controls="workspace-links"
-            aria-label={open ? 'Tutup menu usaha' : 'Buka menu usaha'}
-            onClick={() => setOpen(!open)}
-          >
-            <PanelLeft
-              size={17}
-              aria-hidden="true"
-            />
-            <span>Menu</span>
-            <ChevronDown
-              size={13}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-        <div
-          className={open ? 'workspace-links open' : 'workspace-links'}
-          id="workspace-links"
-        >
+        <div className="workspace-links">
           <nav aria-label="Menu usaha">
             {groups.map((group) => (
               <div
@@ -513,7 +560,7 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
                         : undefined
                     }
                     onFocus={workspacePreloads[path] ? () => preload(path) : undefined}
-                    onClick={() => setOpen(false)}
+                    onClick={closeOnMobile}
                   >
                     <Icon
                       size={17}
@@ -532,6 +579,54 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
         id="workspace-content"
         tabIndex={-1}
       >
+        <div className="umkm-page-top">
+          <div className="umkm-mobile-bar">
+            <button
+              className="button outline umkm-mobile-menu"
+              type="button"
+              aria-expanded={open}
+              aria-controls="workspace-links"
+              aria-label="Buka menu usaha"
+              onClick={toggleSidebar}
+            >
+              <PanelLeft
+                size={17}
+                aria-hidden="true"
+              />
+              <span>Menu</span>
+            </button>
+            <Link
+              className="brand umkm-mobile-brand"
+              to="/"
+              aria-label="Lokama, beranda"
+            >
+              <BrandIcon />
+              Lokama
+            </Link>
+          </div>
+          <button
+            className="icon-button umkm-menu-circle"
+            ref={menu}
+            type="button"
+            aria-expanded={open}
+            aria-controls="workspace-links"
+            aria-label={open ? 'Tutup menu usaha' : 'Buka menu usaha'}
+            title={open ? 'Tutup menu' : 'Buka menu'}
+            onClick={toggleSidebar}
+          >
+            {open ? (
+              <PanelLeftClose
+                size={20}
+                aria-hidden="true"
+              />
+            ) : (
+              <PanelLeftOpen
+                size={20}
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        </div>
         {parent?.title !== entry.title && (
           <div
             className="workspace-breadcrumb"

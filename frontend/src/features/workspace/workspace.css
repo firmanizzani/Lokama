@@ -1927,17 +1927,60 @@ button:disabled {
   --work-soft: #eee8fb;
   --work-surface: #faf8ff;
   --radius-panel: 13px;
-  --workspace-rail: 186px;
-  display: grid;
-  grid-template-columns: var(--workspace-rail) minmax(0, 1fr);
-  grid-template-rows: 48px minmax(0, 1fr);
-  gap: 5px 10px;
+  display: block;
   width: auto;
   max-width: none;
   min-height: calc(100dvh - 24px);
   margin: 12px;
   padding: 8px;
   background: transparent;
+}
+.umkm-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(24, 18, 56, 0.28);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.umkm-dashboard.drawer-open .umkm-drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+.umkm-page-top {
+  display: contents;
+}
+.umkm-mobile-bar {
+  display: none;
+}
+.umkm-menu-circle {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  z-index: 41;
+  width: 46px;
+  height: 42px;
+  padding: 0 4px 0 2px;
+  border: 1px solid #ffffff1c;
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(165deg, #5546aa 0%, #3d3588 100%);
+  color: #ffffff;
+  box-shadow: 2px 3px 10px #2b21662e;
+  transition: width 160ms ease, left 180ms ease, box-shadow 160ms ease;
+}
+.umkm-dashboard.drawer-open .umkm-menu-circle {
+  left: 247px;
+  top: 22px;
+  background: linear-gradient(165deg, #5142a4 0%, #41388b 100%);
+  border-color: transparent;
+  box-shadow: 3px 3px 10px #2b21662b;
+}
+.umkm-menu-circle:hover {
+  width: 52px;
+  box-shadow: 3px 6px 16px #261b5e4d;
 }
 .umkm-dashboard .umkm-dashboard-header {
   grid-column: 2;
@@ -1955,6 +1998,9 @@ button:disabled {
   border-radius: 13px;
   background: linear-gradient(110deg, #f9f8ffeb, #eae8faf2);
   box-shadow: 0 2px 6px #30216e0b;
+}
+.umkm-dashboard:not(.drawer-open) .umkm-dashboard-header {
+  margin-left: 42px;
 }
 .umkm-dashboard-header .workspace-search {
   grid-column: 1;
@@ -1988,22 +2034,59 @@ button:disabled {
   display: none;
 }
 .umkm-dashboard .workspace-nav {
-  grid-column: 1;
-  grid-row: 1/-1;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  bottom: 12px;
+  z-index: 40;
+  width: min(244px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 10px 9px 14px;
-  border: 1px solid transparent;
-  border-radius: 13px;
+  padding: 12px 11px 12px;
+  border: 1px solid #ffffff26;
+  border-radius: 14px;
   color: #fff;
   background:
     radial-gradient(ellipse at 26% 0%, #8071d1 0, transparent 47%),
     linear-gradient(165deg, #5546aa 0%, #343077 69%, #3c367e 100%);
   background-origin: border-box;
   background-clip: border-box;
-  box-shadow: 0 3px 11px #30216048;
+  box-shadow: 0 18px 42px #1c13474d;
+  transform: translateX(calc(-100% - 28px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    visibility 250ms;
+}
+.umkm-dashboard.drawer-open .workspace-nav {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 .umkm-dashboard-brand {
-  padding: 0 6px 11px;
+  padding: 0 4px 9px;
+}
+.umkm-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.umkm-drawer-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  background: #ffffff14;
+  color: #fff;
+}
+.umkm-drawer-close:hover {
+  background: #ffffff28;
 }
 .umkm-dashboard-brand .brand {
   display: flex;
@@ -2038,18 +2121,99 @@ button:disabled {
 .umkm-dashboard .umkm-menu-controls {
   display: none;
 }
+.umkm-sidebar-search {
+  padding: 0 2px 10px;
+}
+.umkm-sidebar-search .workspace-search {
+  max-width: none;
+}
+.umkm-sidebar-search .workspace-search label {
+  gap: 7px;
+  padding-inline: 9px;
+  border-radius: 9px;
+  border-color: #ffffff28;
+  background: #ffffff18;
+  color: #e5ddff;
+}
+.umkm-sidebar-search .workspace-search label:focus-within {
+  border-color: #ffffff7a;
+  background: #ffffff24;
+}
+.umkm-sidebar-search .workspace-search input[type='search'] {
+  min-height: 32px;
+  padding: 4px 0;
+  color: #fff;
+  font-size: 0.81rem;
+}
+.umkm-sidebar-search .workspace-search input[type='search']::placeholder {
+  color: #dcd4ff;
+}
+.umkm-sidebar-search .workspace-search-results {
+  z-index: 20;
+  color: var(--ink);
+}
+.umkm-sidebar-search .workspace-search-results a {
+  color: var(--ink);
+}
+.umkm-sidebar-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff28;
+  display: grid;
+  gap: 4px;
+}
+.umkm-sidebar-actions {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.umkm-sidebar-account {
+  width: 100%;
+}
+.umkm-sidebar-account summary {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 7px;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  background: #ffffff14;
+  color: #fff;
+  cursor: pointer;
+}
+.umkm-sidebar-account summary:hover {
+  background: #ffffff24;
+  border-color: #ffffff3d;
+}
+.umkm-sidebar-account .workspace-account-name {
+  flex: 1;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #fff;
+}
+.umkm-sidebar-account .workspace-account-links {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: auto;
+  width: 100%;
+  min-width: 190px;
+  z-index: 20;
+}
 .umkm-dashboard .simple-nav-label {
   color: #f4edff;
-  padding: 4px 7px 2px;
+  padding: 2px 7px 2px;
 }
 .umkm-dashboard .simple-nav-group + .simple-nav-group {
   border-color: #ffffff2c;
-  padding-top: 5px;
+  padding-top: 4px;
   margin-top: 4px;
 }
 .umkm-dashboard .workspace-nav-entry {
-  min-height: 34px;
-  padding: 5px 7px;
+  min-height: 31px;
+  padding: 4px 7px;
   color: #f7f4ff;
   border-radius: 7px;
 }
@@ -2071,10 +2235,87 @@ button:disabled {
   outline-offset: 2px;
 }
 .umkm-dashboard .workspace-main {
-  grid-column: 2;
-  grid-row: 2;
-  padding: 12px clamp(12px, 1.35vw, 20px) 22px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 14px clamp(14px, 1.5vw, 24px) 24px;
   max-width: none;
+  min-width: 0;
+}
+.umkm-dashboard .workspace-main > .umkm-page-top {
+  order: 1;
+}
+.umkm-dashboard .workspace-main > .workspace-breadcrumb {
+  order: 2;
+}
+.umkm-dashboard .workspace-main > .page-intro {
+  order: 3;
+}
+.umkm-dashboard .workspace-main > .workspace-section-nav {
+  order: 4;
+}
+.umkm-dashboard .workspace-main > *:not(.umkm-page-top):not(.workspace-breadcrumb):not(.page-intro):not(.workspace-section-nav) {
+  order: 5;
+}
+@media (min-width: 761px) {
+  .workspace-pages .umkm-dashboard {
+    display: grid;
+    grid-template-columns: 0px minmax(0, 1fr);
+    grid-template-rows: 48px minmax(0, 1fr);
+    gap: 5px 0;
+  }
+  .workspace-pages .umkm-dashboard.drawer-open {
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 5px 12px;
+  }
+  .umkm-drawer-backdrop {
+    display: none;
+  }
+  .umkm-dashboard .workspace-nav {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 12px;
+    left: auto;
+    bottom: auto;
+    align-self: start;
+    height: calc(100dvh - 24px);
+    width: 0;
+    padding: 0;
+    border-width: 0;
+    overflow: hidden;
+    transform: none;
+    box-shadow: 0 3px 11px #30216048;
+    transition: opacity 160ms ease;
+  }
+  .umkm-dashboard.drawer-open .workspace-nav {
+    width: 100%;
+    padding: 12px 11px 12px;
+    border: 1px solid #ffffff26;
+    overflow: visible;
+    animation: umkmSidebarSlideRight 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .umkm-dashboard .workspace-main {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .umkm-dashboard .workspace-main > .workspace-breadcrumb,
+  .umkm-dashboard .workspace-main > .page-intro {
+    padding-left: 36px;
+  }
+  .umkm-dashboard .workspace-main > .overview-title {
+    align-items: center;
+  }
+}
+@keyframes umkmSidebarSlideRight {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 .umkm-dashboard .page-intro h1 {
   color: #19153d;
@@ -2120,16 +2361,8 @@ button:disabled {
   background: #ede2ff;
 }
 @media (min-width: 1250px) {
-  .workspace-pages .umkm-dashboard {
-    --workspace-rail: 198px;
-  }
   .umkm-dashboard .workspace-main {
-    padding-inline: 20px;
-  }
-}
-@media (max-width: 930px) {
-  .workspace-pages .umkm-dashboard {
-    --workspace-rail: 165px;
+    padding-inline: 24px;
   }
 }
 @media (max-width: 760px) {
@@ -2166,38 +2399,54 @@ button:disabled {
     grid-column: 2;
     grid-row: 1;
   }
-  .umkm-dashboard .workspace-nav {
-    padding: 6px 8px;
-  }
-  .umkm-dashboard-brand {
+  .umkm-menu-circle {
     display: none;
   }
-  .umkm-dashboard .umkm-menu-controls {
+  .umkm-page-top {
     display: flex;
-    justify-content: flex-end;
-    padding: 4px 5px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
   }
-  .umkm-dashboard .workspace-toggle {
-    color: #fff;
-    border-color: #ffffff48;
-    background: #ffffff22;
+  .umkm-mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .umkm-mobile-menu {
+    width: auto;
+    min-height: 34px;
+    padding: 5px 10px;
+    gap: 6px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .umkm-mobile-brand {
+    display: flex;
+    font-size: 1.12rem;
+  }
+  .umkm-mobile-brand .brand-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .umkm-dashboard .workspace-nav {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    border-radius: 0 14px 14px 0;
+  }
+  .umkm-dashboard .workspace-links {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
   .umkm-dashboard .workspace-main {
-    padding: 12px 6px 20px;
+    padding: 8px 6px 20px;
   }
 }
-@media screen and (min-width: 761px) {
-  .umkm-dashboard .workspace-nav {
-    position: sticky;
-    top: 20px;
-    align-self: start;
-    height: calc(100dvh - 40px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #a99be0 transparent;
-  }
-}
-
 @media print {
   .workspace-pages:has(> .umkm-dashboard),
   .workspace-pages .umkm-dashboard {
@@ -2205,7 +2454,10 @@ button:disabled {
     margin: 0;
     padding: 0;
   }
-  .umkm-dashboard .umkm-dashboard-header {
+  .umkm-drawer-backdrop,
+  .umkm-page-top,
+  .umkm-dashboard .umkm-dashboard-header,
+  .umkm-dashboard .workspace-nav {
     display: none;
   }
 }
