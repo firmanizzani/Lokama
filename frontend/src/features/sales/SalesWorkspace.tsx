@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { useLocation } from 'react-router-dom';
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
 import { Banknote, CircleCheck, Wallet } from 'lucide-react';
@@ -239,8 +240,10 @@ function Cashier({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Kasir</h1>
-        <p>Catat produk sendiri dan titipan dalam satu transaksi.</p>
+        <WorkspacePageHeading>
+          <h1>Kasir</h1>
+          <p>Catat produk sendiri dan titipan dalam satu transaksi.</p>
+        </WorkspacePageHeading>
         <Link
           className="text-link"
           to="/app/kasir/riwayat"
@@ -553,8 +556,10 @@ function Sales({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Riwayat transaksi</h1>
-        <p>Cari dan buka kembali struk penjualan tokomu.</p>
+        <WorkspacePageHeading>
+          <h1>Riwayat transaksi</h1>
+          <p>Cari dan buka kembali struk penjualan tokomu.</p>
+        </WorkspacePageHeading>
       </div>
       <div className="filter-bar sales-history-filters">
         <label className="filter-search">
@@ -660,8 +665,10 @@ function Receipt({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Struk penjualan</h1>
-        <p>{showDate(sale.data?.created_at)}</p>
+        <WorkspacePageHeading>
+          <h1>Struk penjualan</h1>
+          <p>{showDate(sale.data?.created_at)}</p>
+        </WorkspacePageHeading>
         <Link
           className="text-link"
           to="/app/kasir/riwayat"
@@ -848,22 +855,13 @@ function Settlement({ token, accountID }: Props) {
   }
   return (
     <>
-      <div className="page-intro compact operations-page-intro">
-        <div>
-          <h1>{showHistory ? 'Riwayat tagihan' : 'Terbitkan tagihan'}</h1>
-          <p>
-            Catat pembayaran di luar Lokama. Saldo berubah setelah produsen mengonfirmasi
-            penerimaan.
-          </p>
-        </div>
-        <a
-          className="button primary"
-          href="#terbitkan-tagihan"
-        >
-          <Banknote size={17} />
-          Terbitkan tagihan
-        </a>
-      </div>
+      <WorkspacePageHeading>
+        <h1>{showHistory ? 'Riwayat tagihan' : 'Terbitkan tagihan'}</h1>
+        <p>
+          Catat pembayaran di luar Lokama. Saldo berubah setelah produsen mengonfirmasi
+          penerimaan.
+        </p>
+      </WorkspacePageHeading>
       <OperationsSummary
         items={[
           { label: 'Total tagihan', value: totals && money.format(totals.billed), icon: Wallet },

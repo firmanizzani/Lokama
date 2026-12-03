@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import type { FormEvent } from 'react';
 import { Bell } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
@@ -47,8 +48,10 @@ export function NotificationsWorkspace({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Notifikasi</h1>
-        <p>Pantau perubahan kemitraan, stok, tagihan, dan diskusi.</p>
+        <WorkspacePageHeading>
+          <h1>Notifikasi</h1>
+          <p>Pantau perubahan kemitraan, stok, tagihan, dan diskusi.</p>
+        </WorkspacePageHeading>
       </div>
       <BrowseStatus
         loading={result.isPending}

@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { CatalogImage } from '../../shared/components/Media';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
@@ -482,12 +483,14 @@ export function ExpansionWorkspace({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>{showDiscussions ? 'Diskusi simulasi' : 'Rencana ekspansi'}</h1>
-        <p>
-          {showDiscussions
-            ? 'Lihat dan buka percakapan dengan calon mitra modal.'
-            : 'Susun tujuan, anggaran, dan proyeksi kapasitas usaha untuk simulasi penjajakan.'}
-        </p>
+        <WorkspacePageHeading>
+          <h1>{showDiscussions ? 'Diskusi simulasi' : 'Rencana ekspansi'}</h1>
+          <p>
+            {showDiscussions
+              ? 'Lihat dan buka percakapan dengan calon mitra modal.'
+              : 'Susun tujuan, anggaran, dan proyeksi kapasitas usaha untuk simulasi penjajakan.'}
+          </p>
+        </WorkspacePageHeading>
       </div>
       <SimulationNotice />
       {action.feedback}

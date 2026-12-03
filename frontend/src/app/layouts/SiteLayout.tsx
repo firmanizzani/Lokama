@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAccount, useSession } from '../../features/auth/session';
-import { WorkspaceHeaderActions, WorkspaceSearch } from '../../features/workspace/WorkspaceFrame';
+import { WorkspaceHeaderActions } from '../../features/workspace/WorkspaceFrame';
 import './public-navbar.css';
 
 function Brand() {
@@ -27,7 +27,6 @@ function WorkspaceTopbar({ umkm }: { umkm: boolean }) {
           <Brand />
           {!umkm && <span>Ruang kerja</span>}
         </div>
-        {umkm && <WorkspaceSearch />}
         <WorkspaceHeaderActions />
       </div>
     </header>

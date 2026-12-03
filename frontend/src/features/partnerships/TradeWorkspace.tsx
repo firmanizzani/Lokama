@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
 import { publicImages } from '../../shared/lib/public-visuals';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
@@ -379,11 +380,13 @@ function OwnOpportunities({ token, accountID }: { token: string; accountID: stri
   return (
     <>
       <div className="page-intro compact">
-        <h1>Peluang usaha</h1>
-        <p>
-          Buat kebutuhan produk atau ajakan untuk toko mitra. Terbitkan profil usaha terlebih dahulu
-          agar peluang tampil publik.
-        </p>
+        <WorkspacePageHeading>
+          <h1>Peluang usaha</h1>
+          <p>
+            Buat kebutuhan produk atau ajakan untuk toko mitra. Terbitkan profil usaha terlebih dahulu
+            agar peluang tampil publik.
+          </p>
+        </WorkspacePageHeading>
       </div>
       {action.feedback}
       <Editor
@@ -717,18 +720,10 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
   const action = useTradeAction(token);
   return (
     <>
-      <div className="page-intro compact operations-page-intro">
-        <div>
-          <h1>Kemitraan</h1>
-          <p>Kelola pengajuan kerja sama dan pantau kesepakatan titip jual.</p>
-        </div>
-        <a
-          className="button primary"
-          href="#ajukan-kemitraan"
-        >
-          Ajukan kemitraan <ArrowRight size={16} />
-        </a>
-      </div>
+      <WorkspacePageHeading>
+        <h1>Kemitraan</h1>
+        <p>Kelola pengajuan kerja sama dan pantau kesepakatan titip jual.</p>
+      </WorkspacePageHeading>
       <OperationsSummary
         items={[
           {
@@ -1054,20 +1049,10 @@ function StockSpace({ token, accountID }: { token: string; accountID: string }) 
   const lines = inventory.data?.[tab] || [];
   return (
     <>
-      <div className="page-intro compact">
+      <WorkspacePageHeading>
         <h1>Persediaan</h1>
         <p>Lihat saldo per batch dan bedakan barang milik sendiri dari titipan.</p>
-        <Link
-          className="text-link"
-          to="/app/ai?mode=record"
-        >
-          Catat dengan AI{' '}
-          <ArrowRight
-            size={16}
-            aria-hidden="true"
-          />
-        </Link>
-      </div>
+      </WorkspacePageHeading>
       <OperationsSummary
         items={[
           { label: 'Batch stok sendiri', value: inventory.data?.own.length, icon: Boxes },
@@ -1280,18 +1265,10 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
   const action = useTradeAction(token);
   return (
     <>
-      <div className="page-intro compact operations-page-intro">
-        <div>
-          <h1>Konsinyasi</h1>
-          <p>Kelola pengiriman batch dan konfirmasi penerimaan barang titipan.</p>
-        </div>
-        <a
-          className="button primary"
-          href="#kirim-titipan"
-        >
-          <Truck size={17} /> Kirim titipan
-        </a>
-      </div>
+      <WorkspacePageHeading>
+        <h1>Konsinyasi</h1>
+        <p>Kelola pengiriman batch dan konfirmasi penerimaan barang titipan.</p>
+      </WorkspacePageHeading>
       <OperationsSummary
         items={[
           {

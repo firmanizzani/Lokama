@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import {
   reportPeriodParams,
   ReportPeriodSelect,
@@ -571,17 +572,25 @@ function Reports({ token, accountID }: Props) {
   );
   return (
     <div className="report-dashboard">
-      <header className="report-hero">
-        <span className="report-hero-icon">
-          <BarChart3
-            size={28}
-            aria-hidden="true"
-          />
-        </span>
-        <div>
-          <h1>Laporan</h1>
-          <p>Analisis penjualan, produk, dan operasional toko Anda.</p>
-        </div>
+      <WorkspacePageHeading>
+        <h1>Laporan</h1>
+        <p>Analisis penjualan, produk, dan operasional toko Anda.</p>
+      </WorkspacePageHeading>
+      <div className="report-toolbar">
+        <nav
+          aria-label="Bagian Laporan"
+          className="report-tabs"
+        >
+          {reportingTabs.map(([hash, label]) => (
+            <Link
+              key={hash}
+              to={'/app/laporan' + hash}
+              aria-current={tab === hash ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
         <div className="report-actions">
           <ReportPeriodSelect
             value={range}
@@ -642,21 +651,7 @@ function Reports({ token, accountID }: Props) {
             Unduh Laporan
           </button>
         </div>
-      </header>
-      <nav
-        aria-label="Bagian Laporan"
-        className="report-tabs"
-      >
-        {reportingTabs.map(([hash, label]) => (
-          <Link
-            key={hash}
-            to={'/app/laporan' + hash}
-            aria-current={tab === hash ? 'page' : undefined}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      </div>
       {isSummary &&
         show(
           report,
@@ -896,8 +891,10 @@ function ExpirySpace({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Peringatan kedaluwarsa</h1>
-        <p>Lihat batch yang akan habis masa simpannya dalam 14 hari atau sudah kedaluwarsa.</p>
+        <WorkspacePageHeading>
+          <h1>Peringatan kedaluwarsa</h1>
+          <p>Lihat batch yang akan habis masa simpannya dalam 14 hari atau sudah kedaluwarsa.</p>
+        </WorkspacePageHeading>
       </div>
       <BrowseStatus
         error={result.error}
@@ -959,8 +956,10 @@ function HealthSpace({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Kondisi kemitraan</h1>
-        <p>Lihat fakta operasional dalam 30 hari terakhir untuk setiap kemitraan.</p>
+        <WorkspacePageHeading>
+          <h1>Kondisi kemitraan</h1>
+          <p>Lihat fakta operasional dalam 30 hari terakhir untuk setiap kemitraan.</p>
+        </WorkspacePageHeading>
       </div>
       {list.isError && <Notice error>{list.error.message}</Notice>}
       <label className="editor">
@@ -1068,10 +1067,12 @@ function Recommendations({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Rekomendasi mitra</h1>
-        <p>
-          Pilih produk untuk melihat toko yang sesuai berdasarkan informasi yang sudah dibagikan.
-        </p>
+        <WorkspacePageHeading>
+          <h1>Rekomendasi mitra</h1>
+          <p>
+            Pilih produk untuk melihat toko yang sesuai berdasarkan informasi yang sudah dibagikan.
+          </p>
+        </WorkspacePageHeading>
       </div>
       {products.isError && <Notice error>{products.error.message}</Notice>}
       <label className="editor">
@@ -1169,8 +1170,10 @@ function SupplySpace({ token, accountID }: Props) {
   return (
     <>
       <div className="page-intro compact">
-        <h1>Permintaan pasokan</h1>
-        <p>Ajukan tambahan barang dan pantau jumlah yang dikirim serta diterima.</p>
+        <WorkspacePageHeading>
+          <h1>Permintaan pasokan</h1>
+          <p>Ajukan tambahan barang dan pantau jumlah yang dikirim serta diterima.</p>
+        </WorkspacePageHeading>
       </div>
       {action.feedback}
       <form
@@ -1534,8 +1537,10 @@ function Assistant({ token }: Props) {
           />
         </span>
         <div>
-          <h1>Asisten Lokama</h1>
-          <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+          <WorkspacePageHeading>
+            <h1>Asisten Lokama</h1>
+            <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+          </WorkspacePageHeading>
         </div>
         {entries.length > 0 && (
           <button
@@ -1803,11 +1808,13 @@ function ProductImport({ token }: Props) {
         <ArrowLeft size={16} aria-hidden="true" /> Kembali ke produk
       </Link>
       <div className="page-intro compact">
-        <h1>Impor produk</h1>
-        <p>
-          Unggah CSV atau XLSX hingga 500 baris dan 1 MB. Periksa pratinjau sebelum membuat produk
-          dan stok awal.
-        </p>
+        <WorkspacePageHeading>
+          <h1>Impor produk</h1>
+          <p>
+            Unggah CSV atau XLSX hingga 500 baris dan 1 MB. Periksa pratinjau sebelum membuat produk
+            dan stok awal.
+          </p>
+        </WorkspacePageHeading>
       </div>
       <a
         className="text-link"

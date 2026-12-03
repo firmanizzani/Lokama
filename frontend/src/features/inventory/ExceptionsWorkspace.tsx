@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Notice } from '../../shared/components/Notice';
@@ -123,14 +124,16 @@ export function ExceptionsWorkspace({
   return (
     <>
       <div className="page-intro compact">
-        <h1>{titles[section]}</h1>
-        <p>
-          {returning
-            ? 'Barang retur ditahan dari stok jual saat diajukan.'
-            : section === 'reconciliation'
-              ? 'Catat kekurangan stok fisik dan minta persetujuan produsen.'
-              : 'Setiap koreksi mereferensikan transaksi asal. Produsen menyetujui koreksi atas produk titipannya.'}
-        </p>
+        <WorkspacePageHeading>
+          <h1>{titles[section]}</h1>
+          <p>
+            {returning
+              ? 'Barang retur ditahan dari stok jual saat diajukan.'
+              : section === 'reconciliation'
+                ? 'Catat kekurangan stok fisik dan minta persetujuan produsen.'
+                : 'Setiap koreksi mereferensikan transaksi asal. Produsen menyetujui koreksi atas produk titipannya.'}
+          </p>
+        </WorkspacePageHeading>
       </div>
       {action.feedback}
       {section === 'corrections' ? (

@@ -1,3 +1,4 @@
+import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
 import {
   CatalogImage,
@@ -6,7 +7,7 @@ import {
   saveImage,
 } from '../../shared/components/Media';
 import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
-import { Package, Plus, Upload } from 'lucide-react';
+import { Package, Plus, ShieldCheck, Store, Upload } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type Account, type OwnedBusiness, type Product } from '../../shared/lib/api';
@@ -110,6 +111,7 @@ function ProfileForm({
       className="form-stack editor"
       onSubmit={save}
     >
+      {business && <h2 id="umkm-profile-title">Profil usaha</h2>}
       <div className="form-grid">
         <label>
           Nama usaha
@@ -443,8 +445,10 @@ function Products({ token, userID }: { token: string; userID: string }) {
     <>
       <div className="page-intro compact overview-title">
         <div>
-          <h1>Produk</h1>
-          <p>Kelola produk sendiri, harga jual, dan visibilitas di katalog mitra.</p>
+          <WorkspacePageHeading>
+            <h1>Produk</h1>
+            <p>Kelola produk sendiri, harga jual, dan visibilitas di katalog mitra.</p>
+          </WorkspacePageHeading>
         </div>
         <div className="workspace-page-actions product-page-actions">
           <Link
@@ -619,6 +623,7 @@ export function AccountArea({
   const account = useAccount();
   const query = useQueryClient();
   const location = useLocation();
+  const showSecurity = new URLSearchParams(location.search).get('bagian') === 'keamanan';
   const [error, setError] = useState('');
   const [publishing, setPublishing] = useState(false);
   useEffect(() => {
@@ -810,28 +815,57 @@ export function AccountArea({
       ) : section === 'settings' ? (
         <>
           <div className="page-intro compact">
-            <h1>Profil usaha</h1>
-            <p>Atur informasi yang kamu bagikan ke calon mitra.</p>
+            <WorkspacePageHeading>
+              <h1>Pengaturan</h1>
+              <p>Kelola profil usaha dan keamanan akun Lokama.</p>
+            </WorkspacePageHeading>
           </div>
-          <div className="operations-layout">
-            <ProfileForm
-              key={business.id}
-              token={token}
-              userID={userID}
-              business={business}
-            />
-            <ProfileImageEditor
-              token={token}
-              imageID={business.image_id}
-              onChange={(imageID) => {
-                query.setQueryData<Account>(['account', userID], (current) =>
-                  current?.business
-                    ? { ...current, business: { ...current.business, image_id: imageID } }
-                    : current,
-                );
-                void query.invalidateQueries({ queryKey: ['discovery'] });
-              }}
-            />
+          <div className="umkm-settings">
+            <nav className="editor umkm-settings-nav" aria-label="Bagian pengaturan">
+              <Link to="/app/pengaturan" aria-current={!showSecurity ? 'page' : undefined}>
+                <Store size={17} aria-hidden="true" />
+                Profil usaha
+              </Link>
+              <Link to="?bagian=keamanan" aria-current={showSecurity ? 'page' : undefined}>
+                <ShieldCheck size={17} aria-hidden="true" />
+                Keamanan akun
+              </Link>
+            </nav>
+            <div className="umkm-settings-content">
+              <section hidden={showSecurity} aria-labelledby="umkm-profile-title">
+                <div className="operations-layout">
+                  <ProfileForm
+                    key={business.id}
+                    token={token}
+                    userID={userID}
+                    business={business}
+                  />
+                  <ProfileImageEditor
+                    token={token}
+                    imageID={business.image_id}
+                    onChange={(imageID) => {
+                      query.setQueryData<Account>(['account', userID], (current) =>
+                        current?.business
+                          ? { ...current, business: { ...current.business, image_id: imageID } }
+                          : current,
+                      );
+                      void query.invalidateQueries({ queryKey: ['discovery'] });
+                    }}
+                  />
+                </div>
+              </section>
+              <section
+                className="editor umkm-settings-security"
+                hidden={!showSecurity}
+                aria-labelledby="umkm-security-title"
+              >
+                <h2 id="umkm-security-title">Keamanan akun</h2>
+                {session.user.email && <p>Email akun: {session.user.email}</p>}
+                <Link className="button outline" to="/lupa-kata-sandi">
+                  Atur ulang kata sandi
+                </Link>
+              </section>
+            </div>
           </div>
         </>
       ) : (
