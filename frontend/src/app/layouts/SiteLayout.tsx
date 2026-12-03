@@ -4,6 +4,7 @@ import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAccount, useSession } from '../../features/auth/session';
 import { WorkspaceHeaderActions, WorkspaceSearch } from '../../features/workspace/WorkspaceFrame';
+import './public-navbar.css';
 
 function Brand() {
   return (
@@ -89,9 +90,16 @@ function MenuGroup({ title, links }: { title: string; links: [string, string][] 
 
 export function Layout() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const mobileButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const { session } = useSession();
+  useEffect(() => {
+    const updateScroll = () => setScrolled(window.scrollY > 32);
+    updateScroll();
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateScroll);
+  }, []);
   useEffect(() => {
     setOpen(false);
     if (!location.hash) window.scrollTo(0, 0);
@@ -143,7 +151,7 @@ export function Layout() {
         Lewati navigasi
       </a>
       <header
-        className="site-header"
+        className={`site-header public-floating-header${scrolled ? ' is-scrolled' : ''}${open ? ' is-menu-open' : ''}`}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && open) {
             setOpen(false);
@@ -169,29 +177,31 @@ export function Layout() {
             aria-label="Utama"
             className={open ? 'navigation open' : 'navigation'}
           >
-            <NavLink
-              end
-              to="/"
-            >
-              Beranda
-            </NavLink>
-            <MenuGroup
-              title="Jelajahi"
-              links={[
-                ['Direktori UMKM', '/umkm'],
-                ['Katalog Produk', '/produk'],
-              ]}
-            />
-            <MenuGroup
-              title="Kemitraan"
-              links={[
-                ['Peluang Kemitraan', '/kemitraan/peluang'],
-                ['Cara Kerja Konsinyasi', '/cara-kerja'],
-              ]}
-            />
-            <NavLink to="/peta">Peta UMKM</NavLink>
-            <NavLink to="/ekspansi">Peluang Ekspansi</NavLink>
-            <NavLink to="/tentang">Tentang Kami</NavLink>
+            <div className="public-navigation-links">
+              <NavLink
+                end
+                to="/"
+              >
+                Beranda
+              </NavLink>
+              <MenuGroup
+                title="Jelajahi"
+                links={[
+                  ['Direktori UMKM', '/umkm'],
+                  ['Katalog Produk', '/produk'],
+                ]}
+              />
+              <MenuGroup
+                title="Kemitraan"
+                links={[
+                  ['Peluang Kemitraan', '/kemitraan/peluang'],
+                  ['Cara Kerja Konsinyasi', '/cara-kerja'],
+                ]}
+              />
+              <NavLink to="/peta">Peta UMKM</NavLink>
+              <NavLink to="/ekspansi">Peluang Ekspansi</NavLink>
+              <NavLink to="/tentang">Tentang Kami</NavLink>
+            </div>
             <div className="nav-account">
               {session ? (
                 <Link

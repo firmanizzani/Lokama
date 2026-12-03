@@ -8,13 +8,6 @@
 body:has(.auth-reference) {
   background: #f2efff;
 }
-body:has(.auth-reference) .site-header {
-  background: #fcfaff;
-}
-body:has(.auth-reference) .site-header .header-inner {
-  width: min(1280px, calc(100% - 72px));
-  min-height: 68px;
-}
 body:has(.auth-reference) .public-pages {
   min-height: 0;
   overflow: clip;
@@ -24,7 +17,7 @@ body:has(.auth-reference) .site-footer {
 }
 .auth-reference.login-surface,
 .auth-reference.auth-choice {
-  min-height: calc(100svh - 69px);
+  min-height: calc(100svh - 96px);
   padding: 38px max(28px, 4vw);
   background:
     radial-gradient(ellipse at 57% 70%, #e8e0ff80, transparent 64%),
@@ -326,12 +319,9 @@ body:has(.auth-reference) .site-footer {
   font-weight: 750;
 }
 @media (max-width: 800px) {
-  body:has(.auth-reference) .site-header .header-inner {
-    width: calc(100% - 32px);
-  }
   .auth-reference.login-surface,
   .auth-reference.auth-choice {
-    min-height: calc(100svh - 69px);
+    min-height: calc(100svh - 96px);
     padding: 28px 18px;
   }
   .auth-reference .login-layout {

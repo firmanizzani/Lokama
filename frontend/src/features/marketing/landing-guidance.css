@@ -317,7 +317,8 @@
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr);
   }
   .landing-faq-list {
-    align-self: center;
+    align-self: start;
+    padding-top: clamp(32px, 5vw, 72px);
   }
   .landing-faq-art {
     display: block;

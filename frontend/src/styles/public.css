@@ -52,7 +52,7 @@
   .lokama-landing-intro {
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh - 68px);
+    min-height: calc(100svh - 96px);
     padding-bottom: 28px;
   }
   .lokama-landing-intro > .lokama-hero {
@@ -125,13 +125,13 @@
   content: '';
   position: absolute;
   z-index: -1;
-  pointer-events: none;
-}
-.lokama-hero-illustration::before {
-  inset: 3% 1% 5% 4%;
-  border-radius: 48% 52% 38% 42%;
-  background: #ded6fa;
-  transform: rotate(-5deg);
+  inset: 0 3% 8%;
+  border-radius: 46% 46% 22% 22% / 40% 40% 19% 19%;
+  background:
+    radial-gradient(ellipse at 25% 100%, #d6cae5 0 28%, transparent 28.5%),
+    radial-gradient(ellipse at 94% 101%, #cfc1ee 0 35%, transparent 35.5%),
+    radial-gradient(ellipse at 51% 43%, #f8ebf6, transparent 68%),
+    linear-gradient(155deg, #d3c6fa 4%, #e5d8f6 57%, #efdaea 100%);
 }
 .lokama-hero-illustration img {
   display: block;
@@ -600,6 +600,37 @@
 }
 .public-visual-card h2 {
   overflow-wrap: anywhere;
+}
+.public-deal-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.22;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #eee9fa;
+}
+.public-visual-card .public-deal-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.public-deal-photo-empty {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  gap: 8px;
+  padding: 12px;
+  color: #5b478f;
+  text-align: center;
+}
+.public-deal-photo-empty strong {
+  font-size: 2rem;
+}
+.public-deal-photo-empty small {
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 .public-visual-card .tags {
   margin: 0 0 6px;
@@ -1662,7 +1693,7 @@
 
 .lokama-hero {
   background:
-    radial-gradient(ellipse at 80% 21%, #d8d9ff, transparent 47%),
+    radial-gradient(ellipse at 73% 46%, #ddd8fd, transparent 56%),
     radial-gradient(ellipse at 4% 47%, #eee9ff, transparent 68%), #f2f2ff;
 }
 .laptop-scene {

@@ -1,12 +1,24 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, LocateFixed, MapPin, Minus, Plus, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  LocateFixed,
+  MapPin,
+  Minus,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Store,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import './map.css';
+import './map-redesign.css';
 import mapLand from './map-land.json';
 import { api, apiURL, type Business } from '../../shared/lib/api';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
@@ -84,24 +96,22 @@ function MapFilters({
   params,
   filters,
   onChange,
+  onLocate,
+  locating,
+  radius,
+  onRadius,
 }: {
   params: URLSearchParams;
   filters?: Filters;
   onChange: (params: URLSearchParams) => void;
+  onLocate: () => void;
+  locating: boolean;
+  radius: number;
+  onRadius: (radius: number) => void;
 }) {
-  const [filtersOpen, setFiltersOpen] = useState(
-    () => window.matchMedia('(min-width: 761px)').matches,
-  );
   const city = params.get('city') || '';
-  const category = params.get('category') || '';
-  const cities = filters?.cities ?? [];
-  const categories = filters?.categories ?? [];
-  const choices =
-    city &&
-    !cities.some((option) => option.toLocaleLowerCase('id-ID') === city.toLocaleLowerCase('id-ID'))
-      ? [city, ...cities]
-      : cities;
-
+  const choices = filters?.cities ?? [];
+  const cities = city && !choices.includes(city) ? [city, ...choices] : choices;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = new URLSearchParams();
@@ -109,8 +119,6 @@ function MapFilters({
       const text = String(value).trim();
       if (text) next.set(name, text);
     }
-    const bbox = params.get('bbox');
-    if (bbox) next.set('bbox', bbox);
     onChange(next);
   }
   return (
@@ -119,113 +127,161 @@ function MapFilters({
       key={params.toString()}
       onSubmit={submit}
       onChange={(event) => {
-        if (event.target instanceof HTMLInputElement && event.target.type === 'radio')
+        if (event.target instanceof HTMLSelectElement && event.target.name)
           event.currentTarget.requestSubmit();
       }}
     >
-      <div
-        className="map-explorer-search"
-        role="search"
-      >
-        <label
-          htmlFor="map-search"
-          className="sr-only"
+      <div className="map-search-row">
+        <div
+          className="map-explorer-search"
+          role="search"
         >
-          Cari UMKM di peta
-        </label>
-        <input
-          id="map-search"
-          name="q"
-          maxLength={100}
-          placeholder="Cari nama UMKM"
-          defaultValue={params.get('q') || ''}
-        />
+          <label
+            htmlFor="map-search"
+            className="sr-only"
+          >
+            Cari UMKM atau lokasi
+          </label>
+          <input
+            id="map-search"
+            name="q"
+            maxLength={100}
+            placeholder="Cari UMKM atau lokasi..."
+            defaultValue={params.get('q') || ''}
+          />
+          <button
+            type="submit"
+            aria-label="Cari UMKM"
+          >
+            <Search
+              size={24}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
         <button
-          type="submit"
-          aria-label="Cari UMKM"
+          type="button"
+          className="button primary map-my-location"
+          onClick={onLocate}
+          disabled={locating}
         >
-          <Search
-            size={18}
+          <LocateFixed
+            size={23}
             aria-hidden="true"
           />
+          {locating ? 'Mencari lokasi…' : 'Lokasi Saya'}
         </button>
       </div>
-      <details
-        className="map-filter-options"
-        open={filtersOpen}
-        onToggle={(e) => setFiltersOpen(e.currentTarget.open)}
-      >
-        <summary>Filter peta</summary>
-        <fieldset>
-          <legend>Kategori Usaha</legend>
-          <label>
-            <input
-              type="radio"
-              name="category"
-              value=""
-              defaultChecked={!category}
-            />{' '}
-            Semua kategori
-          </label>
-          {categories.map((item) => (
-            <label key={item.code}>
-              <input
-                type="radio"
-                name="category"
-                value={item.code}
-                defaultChecked={category === item.code}
-              />
-              {item.label}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>Kota</legend>
-          <label>
-            <input
-              type="radio"
-              name="city"
-              value=""
-              defaultChecked={!city}
-            />{' '}
-            Semua kota
-          </label>
-          {choices.map((option) => (
-            <label key={option}>
-              <input
-                type="radio"
-                name="city"
-                value={option}
-                defaultChecked={
-                  city.toLocaleLowerCase('id-ID') === option.toLocaleLowerCase('id-ID')
-                }
-              />
-              {option}
-            </label>
-          ))}
-        </fieldset>
-        <label className="map-position">
-          Jenis mitra
+      <div className="map-filter-row">
+        <label className="map-filter-pill">
+          <Store
+            size={19}
+            aria-hidden="true"
+          />
+          <span className="sr-only">Kategori usaha</span>
           <select
-            name="position"
-            defaultValue={params.get('position') || ''}
-            onChange={(e) => e.target.form?.requestSubmit()}
+            name="category"
+            defaultValue={params.get('category') || ''}
           >
-            <option value="">Semua mitra</option>
-            <option value="producer">Produsen</option>
-            <option value="retailer">Toko penerima</option>
+            <option value="">Semua kategori</option>
+            {filters?.categories.map((item) => (
+              <option
+                key={item.code}
+                value={item.code}
+              >
+                {item.label}
+              </option>
+            ))}
           </select>
         </label>
-        {params.size > 0 && (
+        <label className="map-filter-pill">
+          <MapPin
+            size={20}
+            aria-hidden="true"
+          />
+          <span className="sr-only">Kota</span>
+          <select
+            name="city"
+            defaultValue={city}
+          >
+            <option value="">Semua kota</option>
+            {cities.map((item) => (
+              <option
+                key={item}
+                value={item}
+              >
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="map-filter-pill">
+          <LocateFixed
+            size={20}
+            aria-hidden="true"
+          />
+          <span className="sr-only">Radius dari lokasi saya</span>
+          <select
+            value={radius}
+            onChange={(event) => onRadius(Number(event.target.value))}
+          >
+            {[5, 10, 25, 50, 100].map((value) => (
+              <option
+                key={value}
+                value={value}
+              >
+                Radius: {value} km
+              </option>
+            ))}
+          </select>
+        </label>
+        <details className="map-extra-filters">
+          <summary>
+            <SlidersHorizontal
+              size={20}
+              aria-hidden="true"
+            />
+            Filter lainnya
+            <ChevronDown
+              size={17}
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="map-extra-panel">
+            <label>
+              Jenis mitra
+              <select
+                name="position"
+                defaultValue={params.get('position') || ''}
+              >
+                <option value="">Semua mitra</option>
+                <option value="producer">Produsen</option>
+                <option value="retailer">Toko penerima</option>
+              </select>
+            </label>
+            <button
+              className="text-link map-reset"
+              type="button"
+              onClick={() => onChange(new URLSearchParams())}
+            >
+              Reset filter
+            </button>
+          </div>
+        </details>
+        {params.has('bbox') && (
           <button
             type="button"
-            className="text-link map-reset"
-            onClick={() => onChange(new URLSearchParams())}
+            className="text-link map-area-reset"
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              next.delete('bbox');
+              onChange(next);
+            }}
           >
-            Reset filter
+            Hapus batas area
           </button>
         )}
-      </details>
+      </div>
     </form>
   );
 }
@@ -234,6 +290,10 @@ export default function MapPage() {
   const [params, setParams] = useSearchParams();
   const [tiles, setTiles] = useState<TileState>('loading');
   const [selected, setSelected] = useState('');
+  const [origin, setOrigin] = useState<L.LatLngTuple | null>(null);
+  const [radius, setRadius] = useState(10);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
   const mapNode = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.MarkerClusterGroup | null>(null);
@@ -249,6 +309,47 @@ export default function MapPage() {
     queryKey: ['discovery', 'map-filters'],
     queryFn: ({ signal }) => api<Filters>('/map/filters', { signal }).then((result) => result.data),
   });
+  const rows = useMemo(() => {
+    const results = (points.data ?? []).map((point) => ({
+      ...point,
+      distance: origin ? L.latLng(origin).distanceTo(locationOf(point)) : undefined,
+    }));
+    return origin
+      ? results
+          .filter((point) => (point.distance ?? 0) <= radius * 1000)
+          .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
+      : results;
+  }, [points.data, origin, radius]);
+  const areaSearch = params.has('bbox');
+
+  function locateMe() {
+    if (!navigator.geolocation) {
+      setLocationError(
+        'Browser ini belum mendukung lokasi. Anda tetap dapat mencari UMKM berdasarkan kota.',
+      );
+      return;
+    }
+    setLocating(true);
+    setLocationError('');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setOrigin([position.coords.latitude, position.coords.longitude]);
+        const next = new URLSearchParams(params);
+        next.delete('bbox');
+        setParams(next);
+        setLocating(false);
+      },
+      (error) => {
+        setLocating(false);
+        setLocationError(
+          error.code === 1
+            ? 'Izin lokasi belum diberikan. Izinkan akses lokasi atau pilih kota secara manual.'
+            : 'Lokasi belum dapat ditemukan. Coba lagi atau pilih kota secara manual.',
+        );
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
+    );
+  }
 
   function fitResults(instance: L.Map, results: Point[]) {
     instance.closePopup();
@@ -340,16 +441,52 @@ export default function MapPage() {
 
   useEffect(() => {
     const instance = map.current;
+    if (!instance || !origin) return;
+    const locationLayer = L.layerGroup().addTo(instance);
+    L.circle(origin, {
+      radius: radius * 1000,
+      color: '#9066ee',
+      weight: 1.5,
+      dashArray: '7 6',
+      fillColor: '#aa84f4',
+      fillOpacity: 0.16,
+      interactive: false,
+    }).addTo(locationLayer);
+    L.marker(origin, {
+      icon: L.divIcon({
+        className: 'map-user-location',
+        html: '<span></span>',
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+      }),
+      zIndexOffset: 1000,
+      title: 'Lokasi Anda',
+      alt: 'Lokasi Anda',
+    })
+      .bindTooltip('Lokasi Anda', {
+        permanent: true,
+        direction: 'bottom',
+        offset: [0, 16],
+        className: 'map-user-tooltip',
+      })
+      .addTo(locationLayer);
+    return () => {
+      locationLayer.remove();
+    };
+  }, [origin, radius]);
+
+  useEffect(() => {
+    const instance = map.current;
     const pins = layer.current;
     if (!instance || !pins) return;
     requestedMarker.current = null;
     instance.closePopup();
     pins.clearLayers();
     markers.current.clear();
-    const results = points.data ?? [];
+    const results = rows;
     const icon = L.divIcon({
       className: 'map-store-marker',
-      html: '<span></span>',
+      html: '<span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10c0 3 4 3 4 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 4 3 4 0M9 20v-6h6v6"/></svg></span>',
       iconSize: [34, 40],
       iconAnchor: [17, 36],
       popupAnchor: [0, -32],
@@ -361,6 +498,7 @@ export default function MapPage() {
           maxWidth: 265,
           minWidth: 205,
           autoPanPadding: L.point(16, 16),
+          autoPanPaddingTopLeft: L.point(16, 76),
         })
         .on('popupopen', () => {
           setSelected(point.slug);
@@ -372,12 +510,17 @@ export default function MapPage() {
         });
       markers.current.set(point.slug, marker);
     }
-    fitResults(instance, results);
+    if (origin)
+      instance.fitBounds(L.latLng(origin).toBounds(radius * 2000), {
+        padding: [25, 25],
+        animate: false,
+      });
+    else if (!areaSearch) fitResults(instance, results);
     pins.addLayers([...markers.current.values()]);
     if (results.length === 1 && window.matchMedia('(min-width: 1000px)').matches) {
       markers.current.get(results[0].slug)?.openPopup();
     }
-  }, [points.data]);
+  }, [rows, origin, radius, areaSearch]);
 
   function selectPoint(point: Point) {
     const instance = map.current;
@@ -400,27 +543,67 @@ export default function MapPage() {
     mapNode.current?.scrollIntoView({ block: 'nearest' });
   }
 
-  const rows = points.data ?? [];
   return (
     <section className="container section public-map">
       <div className="page-intro">
         <h1>Peta UMKM</h1>
-        <p>
-          Jelajahi lokasi UMKM yang membagikan titik perkiraan dan temukan calon mitra di sekitarmu.
-        </p>
+        <p>Temukan UMKM dan peluang kemitraan di sekitar Anda.</p>
+      </div>
+      <MapFilters
+        params={params}
+        filters={filters.data}
+        onChange={setParams}
+        onLocate={locateMe}
+        locating={locating}
+        radius={radius}
+        onRadius={setRadius}
+      />
+      <div
+        className="map-location-status"
+        role="status"
+      >
+        {locationError ||
+          (origin
+            ? 'Jarak dihitung dari lokasi Anda ke titik perkiraan UMKM.'
+            : 'Gunakan Lokasi Saya untuk melihat UMKM dalam radius pilihan Anda.')}
+        {origin && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => setOrigin(null)}
+          >
+            Tampilkan semua lokasi
+          </button>
+        )}
       </div>
       <div className="map-explorer">
-        <MapFilters
-          params={params}
-          filters={filters.data}
-          onChange={setParams}
-        />
         <div className="map-explorer-canvas">
           <div
             className="map-canvas"
             ref={mapNode}
             aria-label="Peta lokasi perkiraan UMKM"
           />
+          {origin && (
+            <div
+              className="map-legend"
+              aria-label="Keterangan penanda peta"
+            >
+              <span>
+                <i
+                  className="map-legend-user"
+                  aria-hidden="true"
+                />
+                Lokasi Anda
+              </span>
+              <span>
+                <i
+                  className="map-legend-shop"
+                  aria-hidden="true"
+                />
+                Lokasi UMKM
+              </span>
+            </div>
+          )}
           <div
             className="map-explorer-controls"
             role="group"
@@ -478,11 +661,14 @@ export default function MapPage() {
           aria-labelledby="map-results-title"
         >
           <div className="map-results-heading">
-            <h2 id="map-results-title">UMKM di peta</h2>
+            <h2 id="map-results-title">{origin ? 'UMKM Terdekat' : 'UMKM di Peta'}</h2>
             {!points.isPending && !points.isError && (
-              <span aria-live="polite">{compactNumber.format(rows.length)}</span>
+              <span aria-live="polite">{compactNumber.format(rows.length)} hasil</span>
             )}
           </div>
+          <p className="map-results-subtitle">
+            {origin ? 'Diurutkan berdasarkan jarak' : 'Pilih UMKM untuk melihat lokasinya'}
+          </p>
           <BrowseStatus
             loading={points.isPending}
             error={points.error}
@@ -521,9 +707,17 @@ export default function MapPage() {
                             size={13}
                             aria-hidden="true"
                           />
-                          {point.city}
+                          {point.distance === undefined
+                            ? point.city
+                            : point.distance < 1000
+                              ? `${Math.round(point.distance)} m`
+                              : `${(point.distance / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km`}
                         </small>
                       </span>
+                      <ChevronRight
+                        size={21}
+                        aria-hidden="true"
+                      />
                     </button>
                   </li>
                 ))}

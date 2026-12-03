@@ -1,4 +1,5 @@
 import { CatalogImage } from '../../shared/components/Media';
+import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
 import { FileText, Rocket } from 'lucide-react';
 import { publicImages } from '../../shared/lib/public-visuals';
@@ -21,6 +22,7 @@ type PublicPlan = {
   public_summary: string;
   funding_need: number;
   business_name: string;
+  image_id?: string | null;
   city: string;
   mode: 'simulation';
 };
@@ -230,12 +232,9 @@ export function ExpansionPublic() {
                   key={plan.id}
                   className="editor opportunity public-visual-card"
                 >
-                  <img
-                    alt=""
-                    loading="lazy"
-                    width={760}
-                    height={504}
-                    src={publicImages.consignment}
+                  <BusinessPhoto
+                    name={plan.business_name}
+                    imageID={plan.image_id}
                   />
                   <div>
                     <div className="tags">

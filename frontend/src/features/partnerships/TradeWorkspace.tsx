@@ -1,5 +1,6 @@
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
 import { publicImages } from '../../shared/lib/public-visuals';
+import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -34,6 +35,7 @@ type Opportunity = {
   requirements: string;
   business_name?: string;
   business_slug?: string;
+  business_image_id?: string | null;
 };
 type Application = {
   id: string;
@@ -276,12 +278,9 @@ export function PublicOpportunities() {
                   className="editor opportunity public-visual-card"
                   key={item.id}
                 >
-                  <img
-                    alt=""
-                    loading="lazy"
-                    width={760}
-                    height={504}
-                    src={item.seeking === 'producer' ? publicImages.producer : publicImages.market}
+                  <BusinessPhoto
+                    name={item.business_name || 'UMKM'}
+                    imageID={item.business_image_id}
                   />
                   <div>
                     <div className="tags">

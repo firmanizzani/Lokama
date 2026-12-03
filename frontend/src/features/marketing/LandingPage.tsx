@@ -276,7 +276,7 @@ export function Landing() {
             </div>
             <div className="lokama-hero-illustration">
               <img
-                src="/images/umkm-partnership-illustration.png"
+                src="/images/umkm-partnership-illustration-perspective.webp"
                 width={1536}
                 height={1024}
                 fetchPriority="high"

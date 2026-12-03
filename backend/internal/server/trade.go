@@ -162,7 +162,7 @@ func (a api) publicOpportunities(c fiber.Ctx) error {
 		(cursor != "" && !uuidPattern.MatchString(cursor)) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter peluang tidak valid.")
 	}
-	rows, err := a.store.pool.Query(c.Context(), `SELECT o.id::text,to_jsonb(o)-'business_id'-'version'||jsonb_build_object('business_name',b.name,'business_slug',b.slug)
+	rows, err := a.store.pool.Query(c.Context(), `SELECT o.id::text,to_jsonb(o)-'business_id'-'version'||jsonb_build_object('business_name',b.name,'business_slug',b.slug,'business_image_id',b.image_id)
  FROM lokama.partnership_opportunities o JOIN lokama.businesses b ON b.id=o.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE o.status='published' AND b.visibility='public' AND u.status='active'
  AND ($1='' OR strpos(lower(o.title),lower($1))>0) AND ($2='' OR o.category=$2)
