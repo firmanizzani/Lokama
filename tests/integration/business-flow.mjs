@@ -10,10 +10,11 @@ const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
 await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY)')
 for(const id of Object.values(identities))await db.query('INSERT INTO auth.users VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
 const uploadedImages = new Map()
+const investorIntent = new Set()
 const auth=createServer(async (req,res)=>{
  if(req.url.startsWith('/storage/v1/object/sign/lokama-images/')){
   const object=req.url.split('/lokama-images/')[1]
@@ -44,7 +45,11 @@ const auth=createServer(async (req,res)=>{
  const actor=req.headers.authorization?.split(' ')[1]
  const id=identities[actor]
  if(!id||req.url!=='/auth/v1/user')return res.writeHead(401).end()
- res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({id,email:actor+'@example.invalid'}))
+ res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({
+  id,email:actor+'@example.invalid',
+  email_confirmed_at:actor==='unverifiedInvestor'?null:'2026-01-01T00:00:00Z',
+  user_metadata:investorIntent.has(actor)?{lokama_investor_signup:true,role:'admin'}:{role:'admin'},
+ }))
 })
 await new Promise(resolve=>auth.listen(0,'127.0.0.1',resolve))
 const server=spawn(process.argv[2],[],{stdio:'inherit',env:{...process.env,PORT:'44072',APP_ENV:'local',EXPANSION_SANDBOX:'true',DATABASE_URL:'postgresql://postgres@127.0.0.1:44071/postgres?sslmode=disable&pool_max_conns=1',SUPABASE_URL:'http://127.0.0.1:'+auth.address().port,SUPABASE_PUBLISHABLE_KEY:'local-fixture',SUPABASE_STORAGE_SERVER_CREDENTIAL:'local-service-fixture',AI_PROVIDER:'',AI_RECORD_ENABLED:'false',AI_ANALYZE_ENABLED:'false'}})
@@ -73,9 +78,47 @@ try {
  assert.ok(ready)
  const businesses={}
  for(const user of Object.keys(identities)){
-  businesses[user]=await api(user,'/businesses',201,{name:user+' Lokama',city:'Semarang',description:'',supplies_products:user==='producer',accepts_consignment:user!=='producer'})
+  const input={name:user+' Lokama',city:'Semarang',description:'',supplies_products:user==='producer',accepts_consignment:user!=='producer'}
+  if(user==='producer'){
+   const location={street_address:'Jalan Pandanaran',public_latitude:-6.98,public_longitude:110.41}
+   await api(user,'/businesses',422,{...input,...location,public_longitude:null})
+   const key=randomUUID()
+   businesses[user]=await api(user,'/businesses',201,{...input,...location},key)
+   assert.equal((await api(user,'/businesses',201,{...input,...location},key)).id,businesses[user].id)
+   assert.equal((await api(user,'/businesses/me')).street_address,location.street_address)
+   assert.deepEqual(await api('outsider','/map/businesses'),[])
+  } else {
+   businesses[user]=await api(user,'/businesses',201,input)
+  }
   await api(user,'/businesses/me/publish',200,{expected_version:businesses[user].version})
+  if(user==='producer'){
+   const [point]=await api('outsider','/map/businesses')
+   assert.equal(point.public_latitude,-6.98)
+   assert.equal(point.public_longitude,110.41)
+   assert.equal(Object.hasOwn(point,'street_address'),false)
+   assert.equal(Object.hasOwn(await api('outsider','/businesses/'+businesses[user].slug),'street_address'),false)
+  }
  }
+ assert.equal((await api('retailer','/registration/investor')).enabled,true)
+ for (const actor of ['newInvestor','unverifiedInvestor']) {
+  identities[actor]=randomUUID()
+  investorIntent.add(actor)
+  await db.query('INSERT INTO auth.users VALUES ($1)',[identities[actor]])
+ }
+ await api('unverifiedInvestor','/me',403)
+ assert.equal((await db.query('SELECT user_id FROM lokama.profiles WHERE user_id=$1',[identities.unverifiedInvestor])).rows.length,0)
+ const investor=await api('newInvestor','/me')
+ assert.equal(investor.role,'capital_partner')
+ assert.equal(investor.business,null)
+ assert.equal((await api('newInvestor','/me')).role,'capital_partner')
+ assert.deepEqual(await api('newInvestor','/expansion/discussions'),[])
+ await api('newInvestor','/businesses/me',403)
+ investorIntent.add('retailer')
+ assert.equal((await api('retailer','/me')).role,'business_manager')
+ investorIntent.delete('retailer')
+ const grants=(await db.query("SELECT has_function_privilege('anon','lokama.register_sandbox_investor(uuid)','EXECUTE') AS anon, has_function_privilege('authenticated','lokama.register_sandbox_investor(uuid)','EXECUTE') AS authenticated, has_function_privilege('lokama_app','lokama.register_sandbox_investor(uuid)','EXECUTE') AS app")).rows[0]
+ assert.deepEqual(grants,{anon:false,authenticated:false,app:true})
+ console.log('LULUS: pendaftaran investor setelah verifikasi, peran tetap, dan hak eksekusi sandbox.')
  const product=await api('producer','/products',201,{name:'Brownies',sku:'BR-01',category:'makanan',unit:'kotak',price_amount:12000,visibility:'public'})
  assert.equal((await api('producer','/products/public?sort=name&min_price=12000&max_price=12000'))[0].public_price,12000)
  assert.deepEqual(await api('producer','/products/public?max_price=11999'),[])
@@ -90,7 +133,8 @@ try {
  const mapOwner=await api('producer','/businesses/me')
  await api('producer','/businesses/me',200,{name:mapOwner.name,city:mapOwner.city,description:mapOwner.description,
   supplies_products:true,accepts_consignment:false,category:'makanan',expected_version:mapOwner.version,
-  public_latitude:-6.98,public_longitude:110.41},randomUUID(),'PATCH')
+  public_latitude:-6.98,public_longitude:110.41,street_address:'Jalan Pemuda'},randomUUID(),'PATCH')
+ assert.equal((await api('producer','/businesses/me')).street_address,'Jalan Pemuda')
  const mapPoints=await api('outsider','/map/businesses?city=semarang&category=makanan')
  assert.equal(mapPoints.length,1)
  assert.equal(mapPoints[0].image_id,profileImage.image_id)

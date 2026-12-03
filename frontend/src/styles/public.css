@@ -1107,14 +1107,12 @@
 .public-discovery-aside > div {
   padding: 14px;
 }
-.public-discovery-aside h2,
-.about-points h2 {
+.public-discovery-aside h2 {
   font-size: 1.04rem;
   font-weight: 820;
   color: #1b1c50;
 }
-.public-discovery-aside p,
-.about-points p {
+.public-discovery-aside p {
   color: var(--muted);
   font-size: 0.88rem;
   line-height: 1.6;
@@ -1188,22 +1186,217 @@
   color: var(--deep);
   font-weight: 840;
 }
-.about-points {
+.public-pages:has(.lokama-about) {
+  background: radial-gradient(ellipse at 85% 0%, #eae6ff, transparent 58%), #f7f7ff;
+}
+.public-pages > .lokama-about {
+  --about-accent: #5c3ddd;
+  --about-ink: #20184e;
+  --about-muted: #514770;
+  --about-line: #e2def4;
+  --about-gap: clamp(12px, 1.35vw, 20px);
+  padding-block: clamp(24px, 4vw, 58px) clamp(32px, 5vw, 68px);
+}
+.public-pages > .lokama-about > .lokama-about-intro {
+  margin-bottom: clamp(18px, 2.2vw, 32px);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.public-pages > .lokama-about > .lokama-about-intro h1 {
+  margin: 0 0 8px;
+  color: var(--about-ink);
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  letter-spacing: -0.05em;
+  line-height: 1.13;
+}
+.lokama-about .lokama-about-intro p {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--about-muted);
+  font-size: clamp(0.96rem, 1.3vw, 1.08rem);
+  line-height: 1.55;
+}
+.lokama-about-principles,
+.lokama-about-details {
   display: grid;
+  gap: var(--about-gap);
+}
+.lokama-about-details {
+  margin-top: var(--about-gap);
+}
+.lokama-about-photo,
+.lokama-about-panel {
+  min-width: 0;
+  border: 1px solid var(--about-line);
+  border-radius: 15px;
+}
+.lokama-about-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.65;
+  object-fit: cover;
+}
+.lokama-about-panel {
+  padding: clamp(15px, 1.55vw, 24px);
+  background: linear-gradient(145deg, #fffffff2, #f2effd);
+  box-shadow: 0 3px 8px #3320710d;
+}
+.lokama-about-panel h2 {
+  margin: 0 0 12px;
+  color: var(--about-ink);
+  font-size: clamp(1.06rem, 1.6vw, 1.3rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.lokama-about-principle h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.lokama-about-principle h2 svg,
+.lokama-about-stats svg,
+.lokama-about-principle li::marker {
+  color: var(--about-accent);
+}
+.lokama-about-principle p,
+.lokama-about-principle ul {
+  margin: 0;
+  color: var(--about-muted);
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+.lokama-about-principle ul {
+  display: grid;
+  gap: 5px;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+.lokama-about-stats,
+.lokama-about-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lokama-about-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lokama-about-stats a {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 4px;
+  border: 1px solid var(--about-line);
+  border-radius: 11px;
+  background: #ffffffa8;
+  color: var(--about-muted);
+  font-size: 0.79rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.lokama-about-stats a:hover {
+  border-color: var(--about-accent);
+  background: #fff;
+}
+.lokama-about-stats strong {
+  color: var(--about-ink);
+  font-size: clamp(1.16rem, 2vw, 1.55rem);
+  font-variant-numeric: tabular-nums;
+}
+.lokama-about-stat-arrow {
+  position: absolute;
+  inset: 7px 7px auto auto;
+}
+.lokama-about-people {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 14px;
 }
-.about-points article {
-  padding: 16px;
-  border: 1px solid #e5e0f3;
-  background: white;
-  border-radius: 12px;
+.lokama-about-people li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  color: var(--about-ink);
+  font-size: clamp(0.72rem, 0.9vw, 0.77rem);
+  line-height: 1.3;
+  text-align: center;
 }
-.about-points svg {
-  color: var(--deep);
-  margin-bottom: 5px;
+.lokama-about-person-name {
+  display: grid;
+  gap: 4px;
 }
+.lokama-about-person-name strong {
+  white-space: nowrap;
+}
+.lokama-about-avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 5vw, 62px);
+  aspect-ratio: 1;
+  margin-bottom: 3px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ede5ff, #d6ccff);
+  color: #42318f;
+  font-size: 1rem;
+  font-weight: 830;
+}
+.lokama-about-people li:nth-child(2) .lokama-about-avatar {
+  background: linear-gradient(135deg, #e8edff, #d5dbfa);
+  color: #2d468e;
+}
+.lokama-about-people li:nth-child(3) .lokama-about-avatar {
+  background: linear-gradient(135deg, #f2e5ff, #e5cff9);
+  color: #693887;
+}
+.lokama-about-role {
+  color: var(--about-muted);
+  font-size: 0.69rem;
+}
+@media (max-width: 639px) {
+  .lokama-about-people {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .lokama-about-people li {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 10px;
+    text-align: left;
+  }
+  .lokama-about-avatar {
+    margin-bottom: 0;
+  }
+}
+@media (min-width: 640px) {
+  .lokama-about-principles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lokama-about-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .lokama-about-principles {
+    grid-template-columns: minmax(0, 1.65fr) repeat(3, minmax(0, 1fr));
+  }
+  .lokama-about-photo {
+    height: 100%;
+  }
+}
+@media (min-width: 1160px) {
+  .lokama-about-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .consignment-checks {
   margin: 0 0 13px;
   padding: 0;
@@ -1285,9 +1478,6 @@
     height: 100%;
     aspect-ratio: auto;
   }
-  .about-points {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 680px) {
   .browse-price-filter {
@@ -1316,129 +1506,6 @@
 }
 
 /* Registration */
-.public-pages:has(.registration-page) {
-  background:
-    radial-gradient(ellipse at 8% 14%, #d9defb, transparent 48%),
-    radial-gradient(ellipse at 96% 88%, #d5def9, transparent 43%), #f2f1ff;
-}
-.registration-page {
-  display: grid;
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
-  max-width: 1080px;
-  padding-block: 0;
-  margin-block: clamp(24px, 4vw, 50px);
-  background: #fdfcff;
-  border: 1px solid #fff;
-  border-radius: 23px;
-  overflow: hidden;
-  box-shadow: 0 20px 45px #362a7e17;
-}
-.registration-art {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(22px, 4vw, 44px);
-  min-height: 520px;
-  color: white;
-  background:
-    radial-gradient(ellipse at 90% 18%, #a5a3fa70, transparent 46%),
-    linear-gradient(150deg, #746fe4, #4440b7 44%, #5649cc 72%, #8271e3);
-}
-.registration-art::before,
-.registration-art::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  width: 125%;
-  height: 55%;
-  left: -21%;
-  bottom: -18%;
-  transform: rotate(-19deg);
-  border-radius: 54%;
-  border: 2px solid #e8e9ff68;
-  background: linear-gradient(163deg, #e1d7ffbb, #8b81f51c 56%);
-}
-.registration-art::after {
-  width: 118%;
-  height: 53%;
-  bottom: 13%;
-  left: -68%;
-  transform: rotate(31deg);
-  background: linear-gradient(75deg, #e3ddff77, transparent 70%);
-}
-.registration-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.57rem;
-  letter-spacing: -0.046em;
-  font-weight: 820;
-}
-.registration-mark .brand-icon {
-  border-radius: 10px;
-  object-fit: contain;
-  background: #f6f4ff;
-  color: #5341ce;
-  box-shadow: 0 6px 18px #2c1d7b40;
-}
-.registration-art h2 {
-  max-width: 16ch;
-  margin-block: 23px 14px;
-  color: white;
-  font-size: clamp(1.49rem, 2.8vw, 2.34rem);
-  line-height: 1.16;
-  letter-spacing: -0.041em;
-  font-weight: 820;
-}
-.registration-art ul {
-  display: grid;
-  gap: 8px;
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: clamp(0.83rem, 1.14vw, 0.95rem);
-  line-height: 1.4;
-}
-.registration-art li {
-  display: flex;
-  gap: 8px;
-  align-items: start;
-}
-.registration-art li svg {
-  margin-top: 1px;
-  color: #eeebff;
-}
-.registration-art > img {
-  position: absolute;
-  bottom: 0;
-  left: 6%;
-  width: 88%;
-  height: auto;
-  max-height: 39%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 10px 16px #29205c34);
-}
-.registration-content {
-  padding: clamp(22px, 4vw, 43px);
-  min-width: 0;
-}
-.registration-content > h1 {
-  font-size: clamp(1.85rem, 3.5vw, 2.75rem);
-  line-height: 1.1;
-  letter-spacing: -0.05em;
-  font-weight: 850;
-  color: #15194f;
-}
-.registration-content > p {
-  margin-top: 6px;
-  color: #4b5078;
-  font-size: 0.91rem;
-  line-height: 1.5;
-}
 .registration-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1542,14 +1609,6 @@
   color: #514e75;
   line-height: 1.5;
 }
-.registration-content .registration-login {
-  margin-top: 12px;
-  text-align: center;
-}
-.registration-login a {
-  color: var(--deep);
-  font-weight: 780;
-}
 .registration-verification {
   display: grid;
   align-content: start;
@@ -1591,52 +1650,10 @@
   overflow-wrap: anywhere;
   text-align: right;
 }
-@media (max-width: 760px) {
-  .registration-page {
-    grid-template-columns: minmax(0, 1fr);
-    border-radius: 16px;
-  }
-  .registration-art {
-    min-height: 155px;
-    padding-block: 16px;
-  }
-  .registration-art h2 {
-    position: relative;
-    z-index: 1;
-    margin: 12px 0 0;
-    max-width: 60%;
-    font-size: clamp(1.24rem, 4.9vw, 1.65rem);
-  }
-  .registration-art > img {
-    left: auto;
-    right: 3%;
-    bottom: 5px;
-    width: 37%;
-    max-height: 92%;
-  }
-  .registration-art ul {
-    display: none;
-  }
-  .registration-mark {
-    font-size: 1.2rem;
-  }
-  .registration-mark .brand-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .registration-content {
-    padding: 19px 14px;
-  }
-}
 @media (max-width: 415px) {
   .registration-form .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-  .registration-form input,
-  .registration-form select {
-    padding-inline: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
   }
   .registration-steps li {
     font-size: 0.7rem;

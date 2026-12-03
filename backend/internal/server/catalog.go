@@ -348,6 +348,13 @@ func (a api) mapFilters(c fiber.Ctx) error {
 	return respond(c, 200, data, "")
 }
 
+func validPublicPoint(latitude, longitude *float64) bool {
+	if latitude == nil || longitude == nil {
+		return latitude == nil && longitude == nil
+	}
+	return *latitude >= -11.5 && *latitude <= 6.1 && *longitude >= 94.8 && *longitude <= 141.2
+}
+
 func (a api) updateBusiness(c fiber.Ctx) error {
 	user, ok := a.manager(c)
 	if !ok {
@@ -355,10 +362,11 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	}
 	var input struct {
 		businessInput
-		Category  string   `json:"category"`
-		Latitude  *float64 `json:"public_latitude"`
-		Longitude *float64 `json:"public_longitude"`
-		Version   int64    `json:"expected_version"`
+		StreetAddress *string  `json:"street_address"`
+		Category      string   `json:"category"`
+		Latitude      *float64 `json:"public_latitude"`
+		Longitude     *float64 `json:"public_longitude"`
+		Version       int64    `json:"expected_version"`
 	}
 	if !decodeJSON(c, &input) {
 		return fail(c, 400, "INVALID_REQUEST", "Profil tidak valid.")
@@ -368,15 +376,20 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	input.Description = strings.TrimSpace(input.Description)
 	if input.Version < 1 || !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) ||
 		(!input.Producer && !input.Retailer) || len(input.Category) > 40 || !slugPattern.MatchString(input.Category) ||
-		((input.Latitude == nil) != (input.Longitude == nil)) ||
-		(input.Latitude != nil && (*input.Latitude < -11.5 || *input.Latitude > 6.1 || *input.Longitude < 94.8 || *input.Longitude > 141.2)) {
+		!validPublicPoint(input.Latitude, input.Longitude) {
 		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama, kota, kategori, dan koordinat publik yang diisi.")
+	}
+	if input.StreetAddress != nil {
+		*input.StreetAddress = strings.TrimSpace(*input.StreetAddress)
+		if *input.StreetAddress != "" && !validLength(*input.StreetAddress, 3, 180) {
+			return fail(c, 422, "VALIDATION_FAILED", "Periksa nama jalan yang diisi.")
+		}
 	}
 	var result business
 	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b SET name=$2,city=$3,description=$4,supplies_products=$5,
- accepts_consignment=$6,category=$7,public_latitude=$8,public_longitude=$9,version=b.version+1
+ accepts_consignment=$6,category=$7,public_latitude=$8,public_longitude=$9,street_address=COALESCE($11, b.street_address),version=b.version+1
  WHERE owner_id=$1::uuid AND version=$10 RETURNING `+businessColumns,
-		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version).Scan(result.fields()...)
+		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version, input.StreetAddress).Scan(result.fields()...)
 	if err != nil {
 		return catalogError(c, err)
 	}

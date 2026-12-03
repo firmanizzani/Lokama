@@ -12,6 +12,7 @@ export type Business = {
 };
 
 export type OwnedBusiness = Business & {
+  street_address?: string;
   id: string;
   version: number;
   visibility: 'private' | 'public';

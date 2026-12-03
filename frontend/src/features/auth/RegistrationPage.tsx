@@ -1,6 +1,8 @@
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Eye, EyeOff, MailCheck } from 'lucide-react';
-import { BrandIcon } from '../../shared/components/BrandIcon';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, MailCheck } from 'lucide-react';
+import { AuthSplitSurface } from './AuthSplitSurface';
+import { BusinessLocationField } from './BusinessLocationField';
+import { validBusinessPoint, type BusinessPoint } from './business-location';
 import { signupErrorMessage } from './auth-errors';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -21,9 +23,10 @@ type RegistrationDraft = {
   city: string;
   whatsapp: string;
   description: string;
+  location?: BusinessPoint & { street: string };
 };
 
-const steps = ['Data Usaha', 'Detail Bisnis', 'Verifikasi', 'Selesai'];
+const steps = ['Data Akun', 'Profil Usaha', 'Verifikasi', 'Selesai'];
 const emptyDraft = { name: '', type: '', city: '', email: '', phone: '', description: '' };
 
 export function readRegistrationDraft(value: unknown): RegistrationDraft | null {
@@ -44,69 +47,63 @@ export function readRegistrationDraft(value: unknown): RegistrationDraft | null 
     draft.description.length > 500
   )
     return null;
+  const valueLocation = draft.location;
+  let location: RegistrationDraft['location'];
+  if (valueLocation !== undefined) {
+    if (
+      !validBusinessPoint(valueLocation) ||
+      !('street' in valueLocation) ||
+      typeof valueLocation.street !== 'string'
+    )
+      return null;
+    const street = valueLocation.street.trim();
+    if (street.length < 3 || street.length > 180) return null;
+    location = { street, latitude: valueLocation.latitude, longitude: valueLocation.longitude };
+  }
   return {
     name: draft.name,
     type: type.id,
     city: draft.city,
     whatsapp: draft.whatsapp,
     description: draft.description,
+    ...(location ? { location } : {}),
   };
 }
 
 function RegistrationFrame({ step, children }: { step: number; children: ReactNode }) {
   return (
-    <section className="container section registration-page">
-      <aside className="registration-art">
-        <div className="registration-mark">
-          <BrandIcon />
-          Lokama
-        </div>
-        <h2>Bergabung di Ekosistem Lokama</h2>
-        <ul>
-          {[
-            'Tampilkan produk dan profil usaha',
-            'Jalin kemitraan dengan toko',
-            'Kelola kasir, stok, dan setoran',
-            'Tinjau kinerja dan rencana ekspansi',
-          ].map((benefit) => (
-            <li key={benefit}>
-              <CheckCircle2
-                size={17}
-                aria-hidden="true"
-              />
-              {benefit}
-            </li>
-          ))}
-        </ul>
-        <img
-          src="/images/lokama-registration.webp"
-          width={680}
-          height={430}
-          fetchPriority="high"
-          alt=""
-        />
-      </aside>
-      <div className="registration-content">
-        <h1>Daftar UMKM</h1>
-        <p>Buat akun dan mulai kembangkan usahamu di Lokama.</p>
-        <ol
-          className="registration-steps"
-          aria-label="Tahap daftar UMKM"
-        >
-          {steps.map((title, index) => (
-            <li
-              key={title}
-              aria-current={step === index ? 'step' : undefined}
-              data-complete={index < step || undefined}
-            >
-              <span aria-hidden="true">{index < step ? <Check size={14} /> : index + 1}</span>
-              {title}
-            </li>
-          ))}
-        </ol>
-        {children}
-      </div>
-    </section>
+    <AuthSplitSurface
+      account="umkm"
+      title="Daftar UMKM"
+      subtitle="Buat akun dan mulai kembangkan usahamu di Lokama."
+    >
+      <Link
+        className="text-link registration-back"
+        to="/daftar"
+      >
+        <ArrowLeft
+          size={16}
+          aria-hidden="true"
+        />{' '}
+        Pilih jenis akun
+      </Link>
+      <ol
+        className="registration-steps"
+        aria-label="Tahap daftar UMKM"
+      >
+        {steps.map((title, index) => (
+          <li
+            key={title}
+            aria-current={step === index ? 'step' : undefined}
+            data-complete={index < step || undefined}
+          >
+            <span aria-hidden="true">{index < step ? <Check size={14} /> : index + 1}</span>
+            {title}
+          </li>
+        ))}
+      </ol>
+      {children}
+    </AuthSplitSurface>
   );
 }
 
@@ -114,6 +111,8 @@ export function RegistrationPage() {
   const { session, loading, recovery } = useSession();
   const [step, setStep] = useState(0);
   const [data, setData] = useState(emptyDraft);
+  const [street, setStreet] = useState('');
+  const [point, setPoint] = useState<BusinessPoint | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -164,6 +163,11 @@ export function RegistrationPage() {
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || pending) return;
+    if (street.trim().length < 3 || !point) {
+      setError('Isi nama jalan dan pilih titik lokasi usaha sebelum melanjutkan.');
+      document.getElementById('registration-street')?.focus();
+      return;
+    }
     const password = String(new FormData(event.currentTarget).get('password') || '');
     if (password.length < 8) {
       setError('Kata sandi harus berisi minimal 8 karakter.');
@@ -173,8 +177,9 @@ export function RegistrationPage() {
       ...data,
       whatsapp: '+62' + data.phone,
       description: data.description.trim(),
+      location: { ...point, street: street.trim() },
     });
-    if (!registration) {
+    if (!registration?.location) {
       move(0);
       setError('Periksa kembali data usaha sebelum membuat akun.');
       return;
@@ -276,7 +281,10 @@ export function RegistrationPage() {
               <input
                 name="city"
                 value={data.city}
-                onChange={(event) => update('city', event.target.value)}
+                onChange={(event) => {
+                  update('city', event.target.value);
+                  setPoint(null);
+                }}
                 required
                 minLength={2}
                 maxLength={70}
@@ -352,7 +360,7 @@ export function RegistrationPage() {
           </label>
           <button
             type="submit"
-            className="button primary registration-submit"
+            className="button primary registration-submit auth-surface-button"
           >
             Lanjutkan{' '}
             <ArrowRight
@@ -367,6 +375,20 @@ export function RegistrationPage() {
           className="form-stack registration-form"
           onSubmit={register}
         >
+          <BusinessLocationField
+            city={data.city}
+            street={street}
+            point={point}
+            onStreet={(value) => {
+              setStreet(value);
+              setPoint(null);
+            }}
+            onPoint={setPoint}
+            onChoose={(value, coordinates) => {
+              setStreet(value);
+              setPoint(coordinates);
+            }}
+          />
           <label>
             Deskripsi usaha
             <textarea
@@ -432,7 +454,7 @@ export function RegistrationPage() {
             </button>
             <button
               type="submit"
-              className="button primary registration-submit"
+              className="button primary registration-submit auth-surface-button"
               disabled={pending || loading || !supabase}
             >
               {pending ? 'Membuat akun…' : 'Buat akun'}{' '}
@@ -456,7 +478,7 @@ export function RegistrationPage() {
             pendaftaran.
           </p>
           <Link
-            className="button primary"
+            className="button primary auth-surface-button"
             to="/masuk"
           >
             Buka halaman masuk{' '}
@@ -468,7 +490,7 @@ export function RegistrationPage() {
         </div>
       )}
       {step < 2 && (
-        <p className="registration-note registration-login">
+        <p className="auth-surface-footer">
           Sudah punya akun? <Link to="/masuk">Masuk</Link>
         </p>
       )}
@@ -504,6 +526,13 @@ export function RegistrationFinish({
           name: draft.name,
           city: draft.city,
           description: draft.description,
+          ...(draft.location
+            ? {
+                street_address: draft.location.street,
+                public_latitude: draft.location.latitude,
+                public_longitude: draft.location.longitude,
+              }
+            : {}),
           supplies_products: type.supplies_products,
           accepts_consignment: type.accepts_consignment,
         },
@@ -539,6 +568,12 @@ export function RegistrationFinish({
             <dt>Kota</dt>
             <dd>{draft.city}</dd>
           </div>
+          {draft.location && (
+            <div>
+              <dt>Nama jalan</dt>
+              <dd>{draft.location.street}</dd>
+            </div>
+          )}
         </dl>
         <p className="registration-note">
           Profil disimpan privat. Kamu bisa menerbitkannya dari dashboard.
@@ -546,7 +581,7 @@ export function RegistrationFinish({
         {error && <Notice error>{error}</Notice>}
         <button
           type="submit"
-          className="button primary registration-submit"
+          className="button primary registration-submit auth-surface-button"
           disabled={pending}
         >
           {pending ? 'Menyimpan…' : 'Simpan profil dan buka dashboard'}{' '}

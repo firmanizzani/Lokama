@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
+import { useDiscoveryStats } from './useDiscoveryStats';
+import { LandingGuidance } from './LandingGuidance';
 
 function ReceiptDemo() {
   const [quantity, setQuantity] = useState(1);
@@ -208,20 +210,9 @@ const landingFeatures = [
   },
 ];
 
-type DiscoveryStats = {
-  businesses: number;
-  products: number;
-  partnerships: number;
-  cities: number;
-};
-
 export function Landing() {
   const navigate = useNavigate();
-  const stats = useQuery({
-    queryKey: ['discovery', 'stats'],
-    queryFn: ({ signal }) =>
-      api<DiscoveryStats>('/discovery/stats', { signal }).then((result) => result.data),
-  });
+  const stats = useDiscoveryStats();
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = String(new FormData(event.currentTarget).get('q') || '').trim();
@@ -263,7 +254,7 @@ export function Landing() {
               <div className="lokama-hero-actions">
                 <Link
                   className="button primary"
-                  to="/daftar"
+                  to="/daftar/umkm"
                 >
                   <Plus
                     size={18}
@@ -333,31 +324,34 @@ export function Landing() {
           ))}
         </div>
       </div>
-      <section className="container lokama-section">
+      <section
+        className="container lokama-section"
+        aria-labelledby="join-title"
+      >
         <div className="lokama-section-heading landing-centered">
-          <h2>Dua jalur kemitraan di Lokama</h2>
-          <p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p>
+          <h2 id="join-title">Bergabung dan tumbuh bersama Lokama</h2>
+          <p>Pilih akun yang sesuai dengan kebutuhan Anda.</p>
         </div>
         <div className="lokama-paths">
           <article className="lokama-path">
             <img
-              src={publicImages.producer}
+              src={publicImages.market}
               width={760}
               height={504}
               loading="lazy"
-              alt="Produsen menyiapkan kemasan pesanan dari usaha kecil."
+              alt="Toko UMKM lokal dengan etalase produk dan kanopi biru."
             />
             <div>
-              <h3>Punya produk?</h3>
+              <h3>Punya usaha?</h3>
               <p>
-                Temukan toko yang menerima titipan di wilayah tujuan dan pantau penjualan produkmu
-                di setiap mitra.
+                Kelola operasional, perluas jaringan kemitraan, dan temukan peluang pertumbuhan
+                usaha Anda.
               </p>
               <Link
                 className="button primary"
-                to="/umkm?position=retailer"
+                to="/daftar/umkm"
               >
-                Cari toko mitra{' '}
+                Daftar UMKM{' '}
                 <ArrowRight
                   size={16}
                   aria-hidden="true"
@@ -367,23 +361,23 @@ export function Landing() {
           </article>
           <article className="lokama-path">
             <img
-              src={publicImages.market}
-              width={760}
-              height={504}
+              src="/images/lokama-investor-discussion.png"
+              width={1536}
+              height={1024}
               loading="lazy"
-              alt="Ilustrasi fasad toko kelontong dengan kanopi biru."
+              alt="Pemilik UMKM dan calon investor berdiskusi sambil meninjau laporan usaha di laptop dalam toko."
             />
             <div>
-              <h3>Punya toko?</h3>
+              <h3>Ingin dukung UMKM?</h3>
               <p>
-                Pilih produk lokal yang cocok untuk tokomu dan kelola penjualan sendiri serta
-                titipan dalam satu kasir.
+                Temukan UMKM potensial, tinjau kinerja usaha, dan jajaki peluang kemitraan sebagai
+                investor.
               </p>
               <Link
                 className="button primary"
-                to="/umkm?position=producer"
+                to="/daftar/investor"
               >
-                Cari produsen{' '}
+                Daftar investor{' '}
                 <ArrowRight
                   size={16}
                   aria-hidden="true"
@@ -565,11 +559,12 @@ export function Landing() {
         </div>
         <LandingOpportunities />
       </section>
+      <LandingGuidance />
       <section className="container section final-cta">
         <h2>Daftarkan usahamu di Lokama</h2>
         <Link
           className="button light"
-          to="/daftar"
+          to="/daftar/umkm"
         >
           Mulai buat profil <ArrowRight size={17} />
         </Link>

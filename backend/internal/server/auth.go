@@ -17,8 +17,10 @@ var (
 )
 
 type identity struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
+	ID             string `json:"id"`
+	Email          string `json:"email"`
+	investorSignup bool
+	emailConfirmed bool
 }
 
 type authenticator interface {
@@ -56,9 +58,15 @@ func (a supabaseAuth) Verify(ctx context.Context, authorization string) (identit
 	if res.StatusCode != http.StatusOK {
 		return identity{}, errUnavailable
 	}
-	var user identity
-	if err := json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&user); err != nil || !uuidPattern.MatchString(user.ID) {
+	var reply struct {
+		identity
+		EmailConfirmedAt string                     `json:"email_confirmed_at"`
+		UserMetadata     map[string]json.RawMessage `json:"user_metadata"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&reply); err != nil || !uuidPattern.MatchString(reply.ID) {
 		return identity{}, errUnavailable
 	}
-	return user, nil
+	reply.investorSignup = string(reply.UserMetadata["lokama_investor_signup"]) == "true"
+	reply.emailConfirmed = reply.EmailConfirmedAt != ""
+	return reply.identity, nil
 }

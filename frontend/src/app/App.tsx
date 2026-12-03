@@ -4,6 +4,8 @@ import { lazy, Suspense } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthPage } from '../features/auth/AuthPage';
+import { RegistrationChoice } from '../features/auth/AuthSurface';
+import { InvestorRegistrationPage } from '../features/auth/InvestorRegistrationPage';
 import { AccountArea } from '../features/business/AccountArea';
 import { Directory, Catalog, BusinessDetail } from '../features/discovery/DiscoveryPages';
 import { PublicOpportunities } from '../features/partnerships/TradeWorkspace';
@@ -100,7 +102,15 @@ export function App() {
           />
           <Route
             path="daftar"
+            element={<RegistrationChoice />}
+          />
+          <Route
+            path="daftar/umkm"
             element={<RegistrationPage />}
+          />
+          <Route
+            path="daftar/investor"
+            element={<InvestorRegistrationPage />}
           />
           <Route
             path="lupa-kata-sandi"

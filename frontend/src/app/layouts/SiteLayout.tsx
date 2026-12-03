@@ -202,18 +202,18 @@ export function Layout() {
                 </Link>
               ) : (
                 <>
-                  <Link
-                    className="button ghost"
+                  <NavLink
+                    className="button outline nav-login"
                     to="/masuk"
                   >
                     Masuk
-                  </Link>
-                  <Link
-                    className="button primary"
+                  </NavLink>
+                  <NavLink
+                    className="button primary nav-signup"
                     to="/daftar"
                   >
-                    Daftar UMKM
-                  </Link>
+                    Daftar
+                  </NavLink>
                 </>
               )}
             </div>

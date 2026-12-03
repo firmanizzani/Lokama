@@ -1,13 +1,18 @@
 import { publicImages } from '../../shared/lib/public-visuals';
 import {
   ArrowRight,
-  ChartNoAxesColumnIncreasing,
+  ArrowUpRight,
   Check,
   CircleHelp,
   Handshake,
+  HeartHandshake,
+  MapPin,
+  Package,
+  Store,
   Target,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useDiscoveryStats } from './useDiscoveryStats';
 
 const consignmentSteps = [
   ['Temukan mitra', 'Cari produsen atau toko yang cocok dengan produk dan wilayahmu.'],
@@ -89,63 +94,126 @@ export function ConsignmentGuide() {
   );
 }
 
+const aboutStats = [
+  { key: 'businesses', label: 'UMKM publik', href: '/umkm', icon: Store },
+  { key: 'products', label: 'Produk lokal', href: '/produk', icon: Package },
+  { key: 'partnerships', label: 'Kemitraan aktif', href: '/kemitraan/peluang', icon: Handshake },
+  { key: 'cities', label: 'Kota terjangkau', href: '/peta', icon: MapPin },
+] as const;
+
+const lokamaTeam = [
+  { name: 'Muhammad Firman Izzani', initials: 'FI', role: 'Fullstack Engineer' },
+  { name: 'Ibnu Ahmad Fauzan', initials: 'IF', role: 'Product Analyst' },
+  { name: 'Muhammad Syarif Hidayah', initials: 'SH' },
+];
+
 export function AboutLokama() {
+  const stats = useDiscoveryStats();
   return (
-    <section className="container section lokama-editorial">
-      <div className="page-intro">
-        <h1>Tentang Lokama</h1>
-        <p>Lokama membantu UMKM memperluas jalur penjualan melalui kemitraan titip jual.</p>
-      </div>
-      <div className="lokama-editorial-feature">
+    <section
+      className="container section lokama-about"
+      aria-labelledby="lokama-about-title"
+    >
+      <header className="page-intro lokama-about-intro">
+        <h1 id="lokama-about-title">Tentang Kami</h1>
+        <p>
+          Lokama mempertemukan produsen lokal dengan toko yang ingin menambah pilihan produk.
+          Keduanya bisa menjalin kemitraan titip jual dan mengelola stok, penjualan, serta setoran
+          dalam satu tempat.
+        </p>
+      </header>
+      <div className="lokama-about-principles">
         <img
-          src={publicImages.producer}
+          className="lokama-about-photo"
+          src={publicImages.consignment}
           width={760}
           height={504}
-          alt="Ilustrasi kegiatan pengemasan produk pada usaha kecil."
+          alt="Produsen menyerahkan paket produk titipan kepada mitra toko."
+          fetchPriority="high"
         />
-        <div>
-          <h2>Produsen dan toko bisa tumbuh lewat kemitraan</h2>
-          <p>
-            Produsen menemukan tempat baru untuk menjual produknya. Toko bisa memilih produk yang
-            sesuai dengan pelanggannya dan mengelola stok, transaksi, serta setoran bersama mitra.
-          </p>
-          <Link
-            className="button primary"
-            to="/umkm"
-          >
-            Jelajahi UMKM{' '}
-            <ArrowRight
-              size={16}
+        <article className="lokama-about-panel lokama-about-principle">
+          <h2>
+            <Handshake
+              size={24}
               aria-hidden="true"
-            />
-          </Link>
-        </div>
+            />{' '}
+            Visi
+          </h2>
+          <p>Membuka akses kemitraan dan pasar yang lebih luas bagi UMKM Indonesia.</p>
+        </article>
+        <article className="lokama-about-panel lokama-about-principle">
+          <h2>
+            <Target
+              size={24}
+              aria-hidden="true"
+            />{' '}
+            Misi
+          </h2>
+          <ul>
+            <li>Menghubungkan produsen dan toko.</li>
+            <li>Memudahkan pengelolaan stok, penjualan, dan setoran.</li>
+            <li>Membantu UMKM menjangkau pelanggan baru.</li>
+          </ul>
+        </article>
+        <article className="lokama-about-panel lokama-about-principle">
+          <h2>
+            <HeartHandshake
+              size={24}
+              aria-hidden="true"
+            />{' '}
+            Nilai Kami
+          </h2>
+          <p>Kolaborasi, kepercayaan, dan transparansi dalam setiap kemitraan.</p>
+        </article>
       </div>
-      <div className="about-points">
-        <article>
-          <Target
-            size={22}
-            aria-hidden="true"
-          />
-          <h2>Visi</h2>
-          <p>Memperluas akses UMKM ke mitra titip jual di berbagai wilayah.</p>
-        </article>
-        <article>
-          <Handshake
-            size={22}
-            aria-hidden="true"
-          />
-          <h2>Misi</h2>
-          <p>Memudahkan pencarian mitra dan pencatatan stok, penjualan, serta setoran bersama.</p>
-        </article>
-        <article>
-          <ChartNoAxesColumnIncreasing
-            size={22}
-            aria-hidden="true"
-          />
-          <h2>Operasional terbuka</h2>
-          <p>Membantu produsen dan toko menilai kerja sama melalui catatan yang dapat ditinjau.</p>
-        </article>
+      <div className="lokama-about-details">
+        <section
+          className="lokama-about-panel"
+          aria-labelledby="lokama-about-impact"
+        >
+          <h2 id="lokama-about-impact">Dampak untuk UMKM</h2>
+          <ul className="lokama-about-stats">
+            {aboutStats.map(({ key, label, href, icon: Icon }) => (
+              <li key={key}>
+                <Link to={href}>
+                  <Icon
+                    size={23}
+                    aria-hidden="true"
+                  />
+                  <strong>{stats.data?.[key].toLocaleString('id-ID') ?? '—'}</strong>
+                  <span>{label}</span>
+                  <ArrowUpRight
+                    className="lokama-about-stat-arrow"
+                    size={14}
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section
+          className="lokama-about-panel"
+          aria-labelledby="lokama-about-team"
+        >
+          <h2 id="lokama-about-team">Tim Kami</h2>
+          <ul className="lokama-about-people">
+            {lokamaTeam.map(({ name, initials, role }) => (
+              <li key={name}>
+                <span
+                  className="lokama-about-avatar"
+                  aria-hidden="true"
+                >
+                  {initials}
+                </span>
+                <div className="lokama-about-person-name">
+                  <strong>{name}</strong>
+                  {role && <span className="lokama-about-role">{role}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </section>
   );

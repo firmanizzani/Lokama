@@ -75,6 +75,7 @@ function ProfileForm({
         const body = {
           ...core,
           category: form.get('category'),
+          street_address: String(form.get('street_address') || '').trim(),
           expected_version: business.version,
           public_latitude: latitude ? Number(latitude) : null,
           public_longitude: longitude ? Number(longitude) : null,
@@ -167,7 +168,16 @@ function ProfileForm({
             optional={false}
           />
           <fieldset>
-            <legend>Titik perkiraan lokasi publik</legend>
+            <legend>Lokasi usaha</legend>
+            <label>
+              Nama jalan (privat)
+              <input
+                name="street_address"
+                defaultValue={business.street_address ?? ''}
+                minLength={3}
+                maxLength={180}
+              />
+            </label>
             <p>
               Kosongkan keduanya untuk menyembunyikan titik dari peta. Gunakan titik umum di sekitar
               wilayah usaha.

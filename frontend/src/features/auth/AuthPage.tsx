@@ -1,14 +1,15 @@
-import { publicImages } from '../../shared/lib/public-visuals';
 import { type FormEvent, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
-import { BrandIcon } from '../../shared/components/BrandIcon';
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react';
+import { AuthSurface } from './AuthSurface';
+import { GoogleLogin } from './GoogleLogin';
+import { AuthSplitSurface } from './AuthSplitSurface';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase, useSession } from './session';
 import { Notice } from '../../shared/components/Notice';
 
 type Mode = 'login' | 'recovery' | 'password';
 const authCopy = {
-  login: ['Masuk ke Lokama', 'Akses profil usaha dan katalogmu.', 'Masuk'],
+  login: ['Masuk ke Lokama', 'Lanjutkan dan kelola aktivitas Anda.', 'Masuk'],
   recovery: [
     'Lupa kata sandi?',
     'Minta tautan pemulihan untuk alamat email akunmu.',
@@ -22,6 +23,25 @@ const authCopy = {
 };
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
+
+const savedEmailKey = 'lokama.remembered-email';
+
+function readSavedEmail() {
+  try {
+    return localStorage.getItem(savedEmailKey) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberEmail(email: string, remember: boolean) {
+  try {
+    if (remember) localStorage.setItem(savedEmailKey, email);
+    else localStorage.removeItem(savedEmailKey);
+  } catch {
+    // The sign-in succeeds even if local storage is unavailable.
+  }
+}
 
 function safeTarget(value: string | null) {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\'))
@@ -44,6 +64,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [message, setMessage] = useState('');
   const [title, subtitle, button] = authCopy[mode];
   const [showPassword, setShowPassword] = useState(false);
+  const [savedEmail] = useState(readSavedEmail);
   const target = safeTarget(search.get('next'));
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -70,6 +91,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error)
           throw new Error('Gagal masuk. Periksa email, kata sandi, dan status verifikasi email.');
+        rememberEmail(email, form.has('remember_email'));
         navigate(target, { replace: true });
       }
     } catch (error) {
@@ -93,139 +115,127 @@ export function AuthPage({ mode }: { mode: Mode }) {
         replace
       />
     );
+  const Surface = mode === 'login' ? AuthSplitSurface : AuthSurface;
   return (
-    <section className="container section auth-page">
-      <div className="auth-aside has-auth-art">
-        <span className="auth-logo">
-          <BrandIcon /> Lokama
-        </span>
-        <p>Kelola usaha dan kemitraan dalam satu akun</p>
-        <ul className="auth-benefits">
-          <li>
-            <Check
-              size={17}
-              aria-hidden="true"
-            />{' '}
-            Temukan mitra titip jual
-          </li>
-          <li>
-            <Check
-              size={17}
-              aria-hidden="true"
-            />{' '}
-            Kelola kasir, stok, dan setoran
-          </li>
-          <li>
-            <Check
-              size={17}
-              aria-hidden="true"
-            />{' '}
-            Pantau kinerja usaha
-          </li>
-        </ul>
-        <Link to="/umkm">
-          Lihat direktori{' '}
-          <ArrowRight
-            size={17}
-            aria-hidden="true"
-          />
-        </Link>
-        <img
-          src={publicImages.market}
-          width={760}
-          height={504}
-          alt=""
-        />
-      </div>
-      <div className="auth-form">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-        {!supabase && <Notice error>Konfigurasi layanan akun belum tersedia.</Notice>}
-        {mode === 'password' && !loading && !recovery && (
-          <Notice error>Tautan pemulihan tidak aktif. Minta tautan baru untuk melanjutkan.</Notice>
-        )}
-        {message && <Notice>{message}</Notice>}
-        {error && <Notice error>{error}</Notice>}
-        <form
-          className="form-stack"
-          onSubmit={submit}
-        >
-          {mode !== 'password' && (
-            <label>
-              Email
-              <input
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-              />
-            </label>
-          )}
-          {mode !== 'recovery' && (
-            <div className="auth-password">
-              <label htmlFor="lokama-password">Kata sandi</label>
-              <div>
-                <input
-                  id="lokama-password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  required
-                  minLength={mode === 'login' ? 1 : 8}
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff
-                      size={18}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Eye
-                      size={18}
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-          {mode === 'login' && (
-            <Link
-              className="text-link"
-              to="/lupa-kata-sandi"
+    <Surface
+      title={title}
+      subtitle={subtitle}
+    >
+      {!supabase && !loading && <Notice error>Konfigurasi layanan akun belum tersedia.</Notice>}
+      {mode === 'password' && !loading && !recovery && (
+        <Notice error>Tautan pemulihan tidak aktif. Minta tautan baru untuk melanjutkan.</Notice>
+      )}
+      {message && <Notice>{message}</Notice>}
+      {error && <Notice error>{error}</Notice>}
+      <form
+        className="form-stack auth-centered-form"
+        onSubmit={submit}
+      >
+        {mode !== 'password' && (
+          <div className="auth-icon-field">
+            <label
+              className={mode === 'login' ? 'auth-field-label' : 'sr-only'}
+              htmlFor="lokama-email"
             >
-              Lupa kata sandi?
-            </Link>
-          )}
-          <button
-            className="button primary"
-            type="submit"
-            disabled={!supabase || loading || pending || (mode === 'password' && !recovery)}
-          >
-            {pending ? 'Memproses…' : button}
-            <ArrowRight size={17} />
-          </button>
-        </form>
+              Email
+            </label>
+            <Mail
+              size={19}
+              aria-hidden="true"
+            />
+            <input
+              id="lokama-email"
+              name="email"
+              type="email"
+              placeholder={mode === 'login' ? 'Masukkan email Anda' : 'Email'}
+              autoComplete={mode === 'login' ? 'username' : 'email'}
+              defaultValue={mode === 'login' ? savedEmail : ''}
+              required
+              maxLength={254}
+            />
+          </div>
+        )}
+        {mode !== 'recovery' && (
+          <div className="auth-icon-field">
+            <label
+              className={mode === 'login' ? 'auth-field-label' : 'sr-only'}
+              htmlFor="lokama-password"
+            >
+              Kata sandi
+            </label>
+            <LockKeyhole
+              size={19}
+              aria-hidden="true"
+            />
+            <input
+              id="lokama-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Masukkan kata sandi"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              required
+              minLength={mode === 'login' ? 1 : 8}
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? (
+                <EyeOff
+                  size={18}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Eye
+                  size={18}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
+        )}
+        {mode === 'login' && (
+          <div className="auth-login-options">
+            <label>
+              <input
+                name="remember_email"
+                type="checkbox"
+                defaultChecked={Boolean(savedEmail)}
+              />
+              Ingat email saya
+            </label>
+            <Link to="/lupa-kata-sandi">Lupa kata sandi?</Link>
+          </div>
+        )}
+        <button
+          className="button primary auth-surface-button"
+          type="submit"
+          disabled={!supabase || loading || pending || (mode === 'password' && !recovery)}
+        >
+          {pending ? 'Memproses…' : button}
+        </button>
+      </form>
+      {mode === 'login' && <GoogleLogin disabled={loading || pending || !supabase} />}
+      <p className="auth-surface-footer">
         {mode === 'login' ? (
-          <p>
-            Baru di Lokama? <Link to="/daftar">Daftar UMKM</Link> ·{' '}
-            <Link to="/mitra-modal">Akun simulasi</Link>
-          </p>
+          <>
+            Belum punya akun? <Link to="/daftar">Daftar sekarang</Link>
+          </>
         ) : (
           <Link
             className="text-link"
             to="/masuk"
           >
-            <ArrowLeft size={16} /> Kembali ke masuk
+            <ArrowLeft
+              size={16}
+              aria-hidden="true"
+            />{' '}
+            Kembali ke masuk
           </Link>
         )}
-      </div>
-    </section>
+      </p>
+    </Surface>
   );
 }

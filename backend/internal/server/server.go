@@ -99,6 +99,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 		}
 		return respond(c, 200, fiber.Map{"status": "ready"}, "")
 	})
+	v1.Get("/registration/investor", a.investorRegistrationStatus)
 	v1.Get("/me", a.authorize, a.me)
 	v1.Get("/businesses/me", a.authorize, a.ownBusiness)
 	v1.Post("/businesses/me/publish", a.authorize, a.publish)
@@ -150,7 +151,13 @@ func (a api) authorize(c fiber.Ctx) error {
 	if err != nil || a.store.pool == nil {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Layanan akun belum tersedia.")
 	}
-	session, err := a.store.account(c.Context(), user)
+	session, err := a.store.account(c.Context(), user, a.sandboxEnabled)
+	if errors.Is(err, errInvestorSignupUnavailable) {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Pendaftaran investor simulasi belum tersedia.")
+	}
+	if errors.Is(err, errInvestorEmailUnconfirmed) {
+		return fail(c, 403, "EMAIL_VERIFICATION_REQUIRED", "Verifikasi email sebelum membuka akun investor.")
+	}
 	if err != nil {
 		return err
 	}
@@ -159,6 +166,18 @@ func (a api) authorize(c fiber.Ctx) error {
 	}
 	c.Locals("account", session)
 	return c.Next()
+}
+
+func (a api) investorRegistrationStatus(c fiber.Ctx) error {
+	enabled := false
+	if a.sandboxEnabled && a.store.pool != nil {
+		err := a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(has_function_privilege(to_regprocedure($1), 'EXECUTE'), false)`,
+			"lokama.register_sandbox_investor(uuid)").Scan(&enabled)
+		if err != nil {
+			return err
+		}
+	}
+	return respond(c, 200, fiber.Map{"enabled": enabled}, "")
 }
 
 func (a api) me(c fiber.Ctx) error {
@@ -202,7 +221,7 @@ func (a api) create(c fiber.Ctx) error {
 		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
 	}
 	key := c.Get("Idempotency-Key")
-	var input businessInput
+	var input businessCreationInput
 	if !uuidPattern.MatchString(key) || !decodeJSON(c, &input) {
 		return fail(c, 400, "INVALID_REQUEST", "Isi profil dan kunci pengiriman tidak valid.")
 	}
@@ -211,6 +230,11 @@ func (a api) create(c fiber.Ctx) error {
 	input.Description = strings.TrimSpace(input.Description)
 	if !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) || (!input.Producer && !input.Retailer) {
 		return fail(c, 422, "VALIDATION_FAILED", "Isi nama, kota, dan minimal satu jenis kemitraan.")
+	}
+	input.StreetAddress = strings.TrimSpace(input.StreetAddress)
+	if !validPublicPoint(input.Latitude, input.Longitude) ||
+		(input.StreetAddress != "" && (!validLength(input.StreetAddress, 3, 180) || input.Latitude == nil)) {
+		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama jalan dan titik lokasi usaha di Indonesia.")
 	}
 	result, err := a.store.createBusiness(c.Context(), session.ID, key, input)
 	if errors.Is(err, errConflict) {
