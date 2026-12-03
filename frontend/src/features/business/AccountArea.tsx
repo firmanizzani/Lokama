@@ -760,7 +760,16 @@ export function AccountArea({
   }
 
   return (
-    <WorkspaceFrame>
+    <WorkspaceFrame
+      heading={
+        section === 'home' ? (
+          <>
+            <h1>Ringkasan UMKM</h1>
+            <p>Pantau penjualan, stok, dan aktivitas {business.name}.</p>
+          </>
+        ) : undefined
+      }
+    >
       {section === 'expansion' ? (
         <ExpansionWorkspace
           token={token}

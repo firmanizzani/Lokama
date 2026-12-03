@@ -35,13 +35,7 @@ function WorkspaceTopbar({ umkm }: { umkm: boolean }) {
 
 function UmkmFallbackTopbar() {
   const account = useAccount();
-  const location = useLocation();
-  if (
-    account.data?.role === 'business_manager' &&
-    account.data.business &&
-    !location.pathname.startsWith('/app/diskusi/')
-  )
-    return null;
+  if (account.data?.role === 'business_manager' && account.data.business) return null;
   return <WorkspaceTopbar umkm />;
 }
 

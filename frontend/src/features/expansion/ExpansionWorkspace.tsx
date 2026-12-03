@@ -1,3 +1,4 @@
+import { WorkspaceFrame } from '../workspace/WorkspaceFrame';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { CatalogImage } from '../../shared/components/Media';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
@@ -843,13 +844,16 @@ export function DiscussionPage() {
         to={'/mitra-modal/diskusi/' + encodeURIComponent(id)}
       />
     );
-  return (
+  const room = (
     <DiscussionRoom
       id={id}
       token={session.access_token}
       accountID={session.user.id}
     />
   );
+  return account.data?.role === 'business_manager' && account.data.business ? (
+    <WorkspaceFrame>{room}</WorkspaceFrame>
+  ) : room;
 }
 
 function DiscussionRoom({
@@ -913,8 +917,10 @@ function DiscussionRoom({
           <>
             {!investor && (
               <div className="page-intro">
-                <h1>{data.title}</h1>
-                <p>Diskusi {statuses[data.status]?.toLowerCase()}</p>
+                <WorkspacePageHeading>
+                  <h1>{data.title}</h1>
+                  <p>Diskusi {statuses[data.status]?.toLowerCase()}</p>
+                </WorkspacePageHeading>
               </div>
             )}
             <div className="discussion-grid">

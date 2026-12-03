@@ -1,4 +1,4 @@
-import { WorkspaceHeadingTarget } from './WorkspacePageHeading';
+import { WorkspaceHeadingTarget } from './workspace-heading-context';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { BrandIcon } from '../../shared/components/BrandIcon';
@@ -139,6 +139,10 @@ const navigation = groups.flatMap((group) => group.items);
 
 function resolveEntry(location: ReturnType<typeof useLocation>) {
   const { pathname, search, hash } = location;
+  if (pathname.startsWith('/app/diskusi/')) {
+    const parent = navigation.find((item) => item.path === '/app/ekspansi');
+    return { parent, entry: { title: 'Diskusi simulasi', path: '/app/ekspansi#diskusi-ekspansi' } };
+  }
   if (pathname === '/app/notifikasi')
     return { parent: null, entry: { title: 'Notifikasi', path: pathname } };
   if (pathname === '/app/pengaturan')
@@ -347,7 +351,7 @@ function readSidebarPreference() {
   }
 }
 
-export function WorkspaceFrame({ children }: { children: ReactNode }) {
+export function WorkspaceFrame({ children, heading }: { children: ReactNode; heading?: ReactNode }) {
   const { session } = useSession();
   const queryClient = useQueryClient();
   function preload(path: string) {
@@ -426,7 +430,9 @@ export function WorkspaceFrame({ children }: { children: ReactNode }) {
             />
           )}
         </button>
-        <div className="umkm-header-heading" ref={setHeadingTarget} />
+        <div className="umkm-header-heading" ref={setHeadingTarget}>
+          {heading}
+        </div>
         <Link
           className="icon-button workspace-bell"
           to="/app/notifikasi"

@@ -1,4 +1,3 @@
-import { WorkspacePageHeading } from './WorkspacePageHeading';
 import { reportPeriodParams, ReportPeriodSelect, type ReportPeriod } from './ReportPeriodSelect';
 import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import {
@@ -394,12 +393,6 @@ export function WorkspaceOverview({
   return (
     <>
       <div className="page-intro compact overview-title">
-        <div>
-          <WorkspacePageHeading>
-            <h1>Ringkasan UMKM</h1>
-            <p>Pantau penjualan, stok, dan aktivitas {business.name}.</p>
-          </WorkspacePageHeading>
-        </div>
         <div className="overview-title-actions">
           <ReportPeriodSelect
             value={range}
