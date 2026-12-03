@@ -48,6 +48,19 @@
   gap: 16px;
   padding-block: 30px 42px;
 }
+@media (min-width: 821px) {
+  .lokama-landing-intro {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 68px);
+    padding-bottom: 28px;
+  }
+  .lokama-landing-intro > .lokama-hero {
+    display: grid;
+    flex: 1;
+    align-items: center;
+  }
+}
 .lokama-hero-copy {
   position: relative;
   z-index: 2;
@@ -102,6 +115,37 @@
 .hero-feature-links {
   position: absolute;
   inset: 0;
+}
+.lokama-hero-illustration {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.lokama-hero-illustration::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.lokama-hero-illustration::before {
+  inset: 3% 1% 5% 4%;
+  border-radius: 48% 52% 38% 42%;
+  background: #ded6fa;
+  transform: rotate(-5deg);
+}
+.lokama-hero-illustration img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lokama-platform-section {
+  overflow: clip;
+  padding-block: 56px 32px;
+  background: #f0edff;
+}
+.lokama-platform-visual {
+  width: min(100%, 900px);
+  margin: 20px auto 0;
 }
 .hero-feature {
   position: absolute;

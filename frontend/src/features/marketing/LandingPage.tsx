@@ -230,59 +230,179 @@ export function Landing() {
 
   return (
     <>
-      <section className="lokama-hero">
-        <div className="container lokama-hero-grid">
-          <div className="lokama-hero-copy">
-            <h1>Ekosistem kemitraan dan operasional UMKM</h1>
-            <p>
-              Temukan mitra titip jual, kelola stok dan setoran, serta catat penjualan produk
-              sendiri dan titipan dalam satu kasir.
-            </p>
-            <form
-              className="hero-search lokama-hero-search"
-              onSubmit={search}
-              role="search"
-              aria-label="Cari mitra usaha"
-            >
-              <label htmlFor="hero-search">
-                <Search
-                  size={20}
-                  aria-hidden="true"
+      <div className="lokama-landing-intro">
+        <section className="lokama-hero">
+          <div className="container lokama-hero-grid">
+            <div className="lokama-hero-copy">
+              <h1>Ekosistem kemitraan dan operasional UMKM</h1>
+              <p>
+                Temukan mitra titip jual, kelola stok dan setoran, serta catat penjualan produk
+                sendiri dan titipan dalam satu kasir.
+              </p>
+              <form
+                className="hero-search lokama-hero-search"
+                onSubmit={search}
+                role="search"
+                aria-label="Cari mitra usaha"
+              >
+                <label htmlFor="hero-search">
+                  <Search
+                    size={20}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Cari UMKM, produk, atau kota</span>
+                </label>
+                <input
+                  id="hero-search"
+                  name="q"
+                  maxLength={100}
+                  placeholder="Cari UMKM, produk, atau kota"
                 />
-                <span className="sr-only">Cari UMKM, produk, atau kota</span>
-              </label>
-              <input
-                id="hero-search"
-                name="q"
-                maxLength={100}
-                placeholder="Cari UMKM, produk, atau kota"
+                <button type="submit">Jelajahi</button>
+              </form>
+              <div className="lokama-hero-actions">
+                <Link
+                  className="button primary"
+                  to="/daftar"
+                >
+                  <Plus
+                    size={18}
+                    aria-hidden="true"
+                  />{' '}
+                  Daftar UMKM
+                </Link>
+                <a
+                  className="button outline"
+                  href="#demo-kasir"
+                >
+                  <Play
+                    size={16}
+                    aria-hidden="true"
+                  />{' '}
+                  Lihat demo
+                </a>
+              </div>
+            </div>
+            <div className="lokama-hero-illustration">
+              <img
+                src="/images/umkm-partnership-illustration.png"
+                width={1536}
+                height={1024}
+                fetchPriority="high"
+                alt="Dua pemilik toko UMKM bekerja sama dengan menyerahkan produk titipan di depan toko mereka."
               />
-              <button type="submit">Jelajahi</button>
-            </form>
-            <div className="lokama-hero-actions">
-              <Link
-                className="button primary"
-                to="/daftar"
-              >
-                <Plus
-                  size={18}
-                  aria-hidden="true"
-                />{' '}
-                Daftar UMKM
-              </Link>
-              <a
-                className="button outline"
-                href="#demo-kasir"
-              >
-                <Play
-                  size={16}
-                  aria-hidden="true"
-                />{' '}
-                Lihat demo
-              </a>
             </div>
           </div>
-          <div className="lokama-hero-visual">
+        </section>
+        <div
+          className="container lokama-discover-band"
+          aria-label="Statistik dan direktori Lokama"
+        >
+          {(
+            [
+              ['businesses', '/umkm', 'UMKM publik', 'Jelajahi UMKM', Store],
+              ['products', '/produk', 'Produk lokal', 'Katalog produk', PackageOpen],
+              [
+                'partnerships',
+                '/kemitraan/peluang',
+                'Kemitraan aktif',
+                'Peluang kemitraan',
+                Handshake,
+              ],
+              ['cities', '/peta', 'Kota terjangkau', 'Peta UMKM', MapPin],
+            ] as const
+          ).map(([key, path, caption, navigationLabel, Icon]) => (
+            <Link
+              key={key}
+              to={path}
+            >
+              <Icon aria-hidden="true" />
+              <span>
+                <strong>
+                  {typeof stats.data?.[key] === 'number'
+                    ? stats.data[key].toLocaleString('id-ID')
+                    : navigationLabel}
+                </strong>
+                {typeof stats.data?.[key] === 'number' && <small>{caption}</small>}
+              </span>
+              <ArrowUpRight
+                size={16}
+                aria-hidden="true"
+              />
+            </Link>
+          ))}
+        </div>
+      </div>
+      <section className="container lokama-section">
+        <div className="lokama-section-heading landing-centered">
+          <h2>Dua jalur kemitraan di Lokama</h2>
+          <p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p>
+        </div>
+        <div className="lokama-paths">
+          <article className="lokama-path">
+            <img
+              src={publicImages.producer}
+              width={760}
+              height={504}
+              loading="lazy"
+              alt="Produsen menyiapkan kemasan pesanan dari usaha kecil."
+            />
+            <div>
+              <h3>Punya produk?</h3>
+              <p>
+                Temukan toko yang menerima titipan di wilayah tujuan dan pantau penjualan produkmu
+                di setiap mitra.
+              </p>
+              <Link
+                className="button primary"
+                to="/umkm?position=retailer"
+              >
+                Cari toko mitra{' '}
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          </article>
+          <article className="lokama-path">
+            <img
+              src={publicImages.market}
+              width={760}
+              height={504}
+              loading="lazy"
+              alt="Ilustrasi fasad toko kelontong dengan kanopi biru."
+            />
+            <div>
+              <h3>Punya toko?</h3>
+              <p>
+                Pilih produk lokal yang cocok untuk tokomu dan kelola penjualan sendiri serta
+                titipan dalam satu kasir.
+              </p>
+              <Link
+                className="button primary"
+                to="/umkm?position=producer"
+              >
+                Cari produsen{' '}
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section
+        className="lokama-platform-section"
+        aria-labelledby="platform-title"
+      >
+        <div className="container">
+          <div className="lokama-section-heading landing-centered">
+            <h2 id="platform-title">Kelola kerja sama dalam satu tempat</h2>
+            <p>Dari titipan produk sampai penjualan dan pertumbuhan usaha.</p>
+          </div>
+          <div className="lokama-hero-visual lokama-platform-visual">
             <div className="laptop-scene">
               <picture>
                 <source
@@ -293,7 +413,7 @@ export function Landing() {
                   src={publicImages.platform}
                   width={1280}
                   height={853}
-                  fetchPriority="high"
+                  loading="lazy"
                   alt="Laptop memperlihatkan tangkapan layar Ringkasan UMKM Lokama dengan data demo."
                 />
               </picture>
@@ -356,104 +476,6 @@ export function Landing() {
               })}
             </div>
           </div>
-        </div>
-      </section>
-      <div
-        className="container lokama-discover-band"
-        aria-label="Statistik dan direktori Lokama"
-      >
-        {(
-          [
-            ['businesses', '/umkm', 'UMKM publik', 'Jelajahi UMKM', Store],
-            ['products', '/produk', 'Produk lokal', 'Katalog produk', PackageOpen],
-            [
-              'partnerships',
-              '/kemitraan/peluang',
-              'Kemitraan aktif',
-              'Peluang kemitraan',
-              Handshake,
-            ],
-            ['cities', '/peta', 'Kota terjangkau', 'Peta UMKM', MapPin],
-          ] as const
-        ).map(([key, path, caption, navigationLabel, Icon]) => (
-          <Link
-            key={key}
-            to={path}
-          >
-            <Icon aria-hidden="true" />
-            <span>
-              <strong>
-                {typeof stats.data?.[key] === 'number'
-                  ? stats.data[key].toLocaleString('id-ID')
-                  : navigationLabel}
-              </strong>
-              {typeof stats.data?.[key] === 'number' && <small>{caption}</small>}
-            </span>
-            <ArrowUpRight
-              size={16}
-              aria-hidden="true"
-            />
-          </Link>
-        ))}
-      </div>
-      <section className="container lokama-section">
-        <div className="lokama-section-heading landing-centered">
-          <h2>Dua jalur kemitraan di Lokama</h2>
-          <p>Satu usaha bisa menitipkan produk sekaligus menerima titipan.</p>
-        </div>
-        <div className="lokama-paths">
-          <article className="lokama-path">
-            <img
-              src={publicImages.producer}
-              width={760}
-              height={504}
-              loading="lazy"
-              alt="Produsen menyiapkan kemasan pesanan dari usaha kecil."
-            />
-            <div>
-              <h3>Punya produk?</h3>
-              <p>
-                Temukan toko yang menerima titipan di wilayah tujuan dan pantau penjualan produkmu
-                di setiap mitra.
-              </p>
-              <Link
-                className="button primary"
-                to="/umkm?position=retailer"
-              >
-                Cari toko mitra{' '}
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
-          </article>
-          <article className="lokama-path">
-            <img
-              src={publicImages.market}
-              width={760}
-              height={504}
-              loading="lazy"
-              alt="Ilustrasi fasad toko kelontong dengan kanopi biru."
-            />
-            <div>
-              <h3>Punya toko?</h3>
-              <p>
-                Pilih produk lokal yang cocok untuk tokomu dan kelola penjualan sendiri serta
-                titipan dalam satu kasir.
-              </p>
-              <Link
-                className="button primary"
-                to="/umkm?position=producer"
-              >
-                Cari produsen{' '}
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
-          </article>
         </div>
       </section>
       <section className="lokama-tools-section">
