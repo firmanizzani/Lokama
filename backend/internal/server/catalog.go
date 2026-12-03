@@ -56,6 +56,7 @@ func scanProduct(row interface{ Scan(...any) error }) (product, error) {
 func (a api) registerCatalog(v1 fiber.Router) {
 	v1.Get("/categories", a.categories)
 	v1.Get("/discovery/stats", a.discoveryStats)
+	v1.Get("/discovery/cities", a.directoryCities)
 	v1.Get("/map/businesses", a.mapBusinesses)
 	v1.Get("/map/filters", a.mapFilters)
 	v1.Patch("/businesses/me", a.authorize, a.updateBusiness)
@@ -100,6 +101,18 @@ func (a api) discoveryStats(c fiber.Ctx) error {
   'partnerships',(SELECT count(*) FROM lokama.partnerships k JOIN public_businesses a ON a.id=k.producer_id JOIN public_businesses b ON b.id=k.retailer_id WHERE k.status='active'),
   'cities',(SELECT count(DISTINCT lower(trim(city))) FROM public_businesses)
  )`))
+	if err != nil {
+		return err
+	}
+	return respond(c, 200, data, "")
+}
+
+func (a api) directoryCities(c fiber.Ctx) error {
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Pilihan kota belum tersedia.")
+	}
+	data, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(city ORDER BY lower(city)),'[]'::jsonb) FROM (
+ SELECT min(trim(b.city)) AS city`+directoryTable+` GROUP BY lower(trim(b.city))) cities`))
 	if err != nil {
 		return err
 	}

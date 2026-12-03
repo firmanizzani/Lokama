@@ -494,59 +494,6 @@ function BrowseToolbar({
   );
 }
 
-export function Directory() {
-  const [params] = useSearchParams();
-  const result = useDirectory(params);
-  const [view, setView] = useState<BrowseView>('grid');
-  return (
-    <section className="container section browse-page">
-      <div className="page-intro browse-intro">
-        <div>
-          <h1>Jelajahi UMKM</h1>
-          <p>
-            Temukan produsen dan toko di seluruh Indonesia yang terbuka untuk kemitraan titip jual.
-          </p>
-        </div>
-        <Link
-          className="button outline"
-          to={'/peta?' + params}
-        >
-          <MapPin
-            size={17}
-            aria-hidden="true"
-          />{' '}
-          Buka peta
-        </Link>
-      </div>
-      <BrowseLayout mode="business">
-        <BrowseStatus
-          error={result.error}
-          loading={result.isPending}
-          empty={result.data?.data.length === 0}
-          retry={() => void result.refetch()}
-        >
-          <BrowseToolbar
-            count={result.data?.data.length || 0}
-            noun="usaha"
-            view={view}
-            setView={setView}
-          />
-          <div className={'results browse-cards' + (view === 'list' ? ' browse-cards-list' : '')}>
-            {result.data?.data.map((business) => (
-              <BusinessCard
-                key={business.slug}
-                business={business}
-                illustrated
-              />
-            ))}
-          </div>
-          <Pager next={result.data?.meta.next_cursor} />
-        </BrowseStatus>
-      </BrowseLayout>
-    </section>
-  );
-}
-
 function useCatalog(params: URLSearchParams) {
   const query = params.toString();
   return useQuery({

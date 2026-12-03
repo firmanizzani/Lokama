@@ -292,7 +292,9 @@ func (a api) detail(c fiber.Ctx) error {
 
 func (a api) directory(c fiber.Ctx) error {
 	q, city, position, category, cursor := c.Query("q"), c.Query("city"), c.Query("position"), c.Query("category"), c.Query("cursor")
+	sort := c.Query("sort")
 	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || len(category) > 40 || (position != "" && position != "producer" && position != "retailer") ||
+		(sort != "" && sort != "name" && sort != "newest") ||
 		(cursor != "" && (len(cursor) > 100 || !slugPattern.MatchString(cursor))) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter pencarian tidak valid.")
 	}
@@ -300,7 +302,7 @@ func (a api) directory(c fiber.Ctx) error {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Direktori belum tersedia.")
 	}
 	const pageSize = 20
-	items, err := a.store.directory(c.Context(), q, city, position, category, cursor, pageSize+1)
+	items, err := a.store.directory(c.Context(), q, city, position, category, cursor, sort, pageSize+1)
 	if err != nil {
 		return err
 	}
@@ -310,7 +312,7 @@ func (a api) directory(c fiber.Ctx) error {
 		next = items[pageSize-1].Slug
 	}
 	if items == nil {
-		items = []publicBusiness{}
+		items = []directoryBusiness{}
 	}
 	return respond(c, 200, items, next)
 }

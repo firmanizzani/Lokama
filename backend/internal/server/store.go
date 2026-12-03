@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -35,6 +36,14 @@ type publicBusiness struct {
 	Category string  `json:"category"`
 	ImageID  *string `json:"image_id,omitempty"`
 	businessInput
+}
+
+type directoryBusiness struct {
+	publicBusiness
+	ProductCount       int       `json:"product_count"`
+	PartnerCount       int       `json:"partner_count"`
+	OpenForPartnership bool      `json:"open_for_partnership"`
+	CreatedAt          time.Time `json:"created_at"`
 }
 
 type business struct {
@@ -151,15 +160,25 @@ const directoryFilter = ` AND ($1 = '' OR strpos(lower(b.name),lower($1)) > 0 OR
  AND ($3 = '' OR ($3 = 'producer' AND b.supplies_products) OR ($3 = 'retailer' AND b.accepts_consignment))
  AND ($4 = '' OR b.category=$4)`
 
-func (s store) directory(ctx context.Context, q, city, position, category, after string, limit int) ([]publicBusiness, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+publicColumns+directoryTable+directoryFilter+
-		` AND b.slug > $5 ORDER BY b.slug LIMIT $6`, strings.TrimSpace(q), strings.TrimSpace(city), position, category, after, limit)
+func (s store) directory(ctx context.Context, q, city, position, category, after, sort string, limit int) ([]directoryBusiness, error) {
+	page := ` AND ($5='' OR (lower(b.name),b.slug) > (SELECT lower(name),slug FROM lokama.businesses WHERE slug=$5)) ORDER BY lower(b.name),b.slug LIMIT $6`
+	if sort == "newest" {
+		page = ` AND ($5='' OR (b.created_at,b.slug) < (SELECT created_at,slug FROM lokama.businesses WHERE slug=$5)) ORDER BY b.created_at DESC,b.slug DESC LIMIT $6`
+	}
+	rows, err := s.pool.Query(ctx, `SELECT `+publicColumns+`,
+ (SELECT count(*) FROM lokama.products item WHERE item.business_id=b.id AND item.visibility='public' AND NOT item.archived),
+ (SELECT count(DISTINCT other.id) FROM lokama.partnerships k
+  JOIN lokama.businesses other ON other.id=CASE WHEN k.producer_id=b.id THEN k.retailer_id ELSE k.producer_id END
+  JOIN lokama.profiles owner ON owner.user_id=other.owner_id
+  WHERE (k.producer_id=b.id OR k.retailer_id=b.id) AND k.status='active' AND other.visibility='public' AND owner.status='active'),
+ EXISTS(SELECT 1 FROM lokama.partnership_opportunities o WHERE o.business_id=b.id AND o.status='published'),b.created_at`+directoryTable+directoryFilter+page,
+		strings.TrimSpace(q), strings.TrimSpace(city), position, category, after, limit)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (publicBusiness, error) {
-		var b publicBusiness
-		err := row.Scan(b.fields()...)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (directoryBusiness, error) {
+		var b directoryBusiness
+		err := row.Scan(append(b.fields(), &b.ProductCount, &b.PartnerCount, &b.OpenForPartnership, &b.CreatedAt)...)
 		return b, err
 	})
 }
