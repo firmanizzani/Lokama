@@ -1,7 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -107,16 +106,6 @@ export function InvestorRegistrationPage() {
       title="Daftar Investor"
       subtitle="Buat akun untuk menjajaki peluang ekspansi UMKM dalam simulasi Lokama."
     >
-      <Link
-        className="text-link registration-back"
-        to="/daftar"
-      >
-        <ArrowLeft
-          size={16}
-          aria-hidden="true"
-        />{' '}
-        Pilih jenis akun
-      </Link>
       {!supabase && !loading && <Notice error>Layanan akun belum tersedia.</Notice>}
       {status.isError && (
         <Notice error>
@@ -143,7 +132,13 @@ export function InvestorRegistrationPage() {
             className="auth-field-label"
             htmlFor="investor-name"
           >
-            Nama lengkap
+            Nama lengkap{' '}
+            <span
+              className="registration-required"
+              aria-hidden="true"
+            >
+              *
+            </span>
           </label>
           <UserRound
             size={19}
@@ -153,7 +148,7 @@ export function InvestorRegistrationPage() {
             id="investor-name"
             name="name"
             autoComplete="name"
-            placeholder="Nama lengkap"
+            placeholder="Masukkan nama lengkap"
             required
             minLength={2}
             maxLength={90}
@@ -164,7 +159,13 @@ export function InvestorRegistrationPage() {
             className="auth-field-label"
             htmlFor="investor-email"
           >
-            Email
+            Email{' '}
+            <span
+              className="registration-required"
+              aria-hidden="true"
+            >
+              *
+            </span>
           </label>
           <Mail
             size={19}
@@ -174,7 +175,7 @@ export function InvestorRegistrationPage() {
             id="investor-email"
             name="email"
             autoComplete="email"
-            placeholder="Email"
+            placeholder="Masukkan email Anda"
             type="email"
             required
             maxLength={254}
@@ -185,7 +186,13 @@ export function InvestorRegistrationPage() {
             className="auth-field-label"
             htmlFor="investor-password"
           >
-            Kata sandi
+            Kata sandi{' '}
+            <span
+              className="registration-required"
+              aria-hidden="true"
+            >
+              *
+            </span>
           </label>
           <LockKeyhole
             size={19}
@@ -195,7 +202,7 @@ export function InvestorRegistrationPage() {
             id="investor-password"
             name="password"
             autoComplete="new-password"
-            placeholder="Kata sandi"
+            placeholder="Masukkan kata sandi"
             type={showPassword ? 'text' : 'password'}
             required
             minLength={8}
@@ -221,7 +228,7 @@ export function InvestorRegistrationPage() {
           </button>
         </div>
         <p
-          className="registration-note"
+          className="sr-only"
           id="investor-password-hint"
         >
           Gunakan minimal 8 karakter.

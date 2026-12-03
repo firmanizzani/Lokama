@@ -77,16 +77,6 @@ function RegistrationFrame({ step, children }: { step: number; children: ReactNo
       title="Daftar UMKM"
       subtitle="Buat akun dan mulai kembangkan usahamu di Lokama."
     >
-      <Link
-        className="text-link registration-back"
-        to="/daftar"
-      >
-        <ArrowLeft
-          size={16}
-          aria-hidden="true"
-        />{' '}
-        Pilih jenis akun
-      </Link>
       <ol
         className="registration-steps"
         aria-label="Tahap daftar UMKM"

@@ -69,7 +69,7 @@ export function RegistrationChoice() {
         <article className="auth-role-card">
           <div className="auth-role-intro">
             <img
-              src="/images/lokama-auth-umkm.png"
+              src="/images/lokama-auth-shop.png"
               width={1536}
               height={1024}
               alt=""

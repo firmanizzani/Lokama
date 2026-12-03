@@ -1,5 +1,4 @@
 import { type ReactNode } from 'react';
-import { Store, UserRound } from 'lucide-react';
 import './auth-reference.css';
 
 const intro = {
@@ -43,22 +42,6 @@ export function AuthSplitSurface({
       <div className="login-layout">
         <div className="login-hero">
           <div className="login-hero-copy">
-            {account !== 'login' && (
-              <span className="auth-intro-badge">
-                {account === 'umkm' ? (
-                  <Store
-                    size={16}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <UserRound
-                    size={16}
-                    aria-hidden="true"
-                  />
-                )}
-                Pendaftaran {account === 'umkm' ? 'UMKM' : 'Investor'}
-              </span>
-            )}
             <h2>
               {copy.title}
               <br />
