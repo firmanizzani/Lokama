@@ -3279,55 +3279,51 @@ button:disabled {
   align-items: flex-start;
   min-width: 0;
   min-height: 96px;
-  padding: 11px 12px;
-  border: 1px solid var(--metric-line, #ded0fb);
-  border-radius: 13px;
-  background: linear-gradient(125deg, #faf5ff, var(--metric-bg, #ece1fc));
-  box-shadow: 0 2px 5px #533c8c10;
+  padding: 12px 14px;
+  border: 1px solid #fff;
+  border-radius: var(--radius-panel, 13px);
+  background: linear-gradient(145deg, #fdfcffed, #eeecfcf2);
+  box-shadow:
+    0 1px 2px #41367d28,
+    0 3px 8px #5844a710,
+    inset 0 0 0 1px #e2def7a8;
 }
 .report-metric-wave {
-  position: absolute;
-  z-index: -1;
-  inset: auto 0 0;
-  width: 100%;
-  height: 42%;
-  fill: var(--metric-mark, #d3bafb);
-  opacity: 0.68;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, transparent 3%, #000 92%);
+  display: none;
 }
-.report-metrics > div[data-tone='blue'] {
-  --metric-line: #d4dffb;
-  --metric-bg: #e3ebfd;
-  --metric-mark: #cbdbfc;
-  --metric-icon: #dbe7ff;
-  --metric-ink: #365cc9;
+.report-metrics > div:nth-child(1) .report-metric-icon {
+  background: #e8defe;
+  color: #5c32d5;
 }
-.report-metrics > div[data-tone='peach'] {
-  --metric-line: #f6dcbd;
-  --metric-bg: #fce9dc;
-  --metric-mark: #f9deb9;
-  --metric-icon: #fde8ca;
-  --metric-ink: #ac5c12;
+.report-metrics > div:nth-child(2) .report-metric-icon {
+  background: #eae4ff;
+  color: #6242c3;
 }
-.report-metrics > div[data-tone='lilac'] {
-  --metric-bg: #efe6fd;
+.report-metrics > div:nth-child(3) .report-metric-icon {
+  background: #eee0fa;
+  color: #7734b5;
+}
+.report-metrics > div:nth-child(4) .report-metric-icon {
+  background: #f7e8ff;
+  color: #842abc;
 }
 .report-metric-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: var(--metric-icon, #e9dcfc);
-  color: var(--metric-ink, #6439da);
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #e8defe;
+  color: #5c32d5;
 }
 .report-metrics dt {
+  color: #4f496e;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 650;
 }
 .report-metrics dd {
-  margin: 2px 0 3px;
+  color: #19153d;
+  margin: 4px 0 4px;
   font-size: clamp(1.06rem, 2vw, 1.48rem);
   line-height: 1.12;
   font-weight: 900;
