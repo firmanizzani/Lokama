@@ -3288,14 +3288,14 @@ button:disabled {
 .report-tabs {
   flex: 1 1 490px;
 }
-:is(.report-tabs, .workspace-section-nav) {
+:is(.report-tabs, .workspace-section-nav, .partnership-navigation) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   min-width: 0;
 }
-:is(.report-tabs, .workspace-section-nav) a {
+:is(.report-tabs, .workspace-section-nav, .partnership-navigation) a {
   padding: 8px 12px;
   border-radius: 20px;
   font-size: 0.82rem;
@@ -3303,10 +3303,10 @@ button:disabled {
   color: #382858;
   white-space: nowrap;
 }
-:is(.report-tabs, .workspace-section-nav) a:hover {
+:is(.report-tabs, .workspace-section-nav, .partnership-navigation) a:hover {
   background: #eee5fa;
 }
-:is(.report-tabs, .workspace-section-nav) a[aria-current] {
+:is(.report-tabs, .workspace-section-nav, .partnership-navigation) a[aria-current] {
   background: linear-gradient(130deg, #8058ef, #613cda);
   color: #fff;
   box-shadow: 0 2px 5px #693ec640;
@@ -3317,7 +3317,8 @@ button:disabled {
   gap: 10px;
   margin: 0 0 13px;
 }
-.report-metrics > div {
+.report-metrics > div,
+.partnership-metric {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -3338,23 +3339,28 @@ button:disabled {
 .report-metric-wave {
   display: none;
 }
-.report-metrics > div:nth-child(1) .report-metric-icon {
+.report-metrics > div:nth-child(1) .report-metric-icon,
+.partnership-metric:nth-child(1) .partnership-metric-icon {
   background: #e8defe;
   color: #5c32d5;
 }
-.report-metrics > div:nth-child(2) .report-metric-icon {
+.report-metrics > div:nth-child(2) .report-metric-icon,
+.partnership-metric:nth-child(2) .partnership-metric-icon {
   background: #eae4ff;
   color: #6242c3;
 }
-.report-metrics > div:nth-child(3) .report-metric-icon {
+.report-metrics > div:nth-child(3) .report-metric-icon,
+.partnership-metric:nth-child(3) .partnership-metric-icon {
   background: #eee0fa;
   color: #7734b5;
 }
-.report-metrics > div:nth-child(4) .report-metric-icon {
+.report-metrics > div:nth-child(4) .report-metric-icon,
+.partnership-metric:nth-child(4) .partnership-metric-icon {
   background: #f7e8ff;
   color: #842abc;
 }
-.report-metric-icon {
+.report-metric-icon,
+.partnership-metric-icon {
   display: grid;
   place-items: center;
   flex: 0 0 36px;
@@ -3608,15 +3614,17 @@ button:disabled {
   .report-period-filter {
     position: static;
   }
-  :is(.report-tabs, .workspace-section-nav) a {
+  :is(.report-tabs, .workspace-section-nav, .partnership-navigation) a {
     font-size: 0.73rem;
     padding: 7px 8px;
   }
-  .report-metrics > div {
+  .report-metrics > div,
+.partnership-metric {
     padding: 8px 6px;
     gap: 5px;
   }
-  .report-metric-icon {
+  .report-metric-icon,
+.partnership-metric-icon {
     flex-basis: 27px;
     height: 27px;
   }

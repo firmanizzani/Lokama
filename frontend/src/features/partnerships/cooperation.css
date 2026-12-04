@@ -10,106 +10,41 @@
 .partnership-overview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 13px;
 }
 .partnership-metric {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  padding: 18px 14px;
   text-align: left;
-  color: #191044;
-  border: 1px solid #e2d8ff;
-  border-radius: 20px;
-  background: linear-gradient(125deg, #fffefa, #f6f3ff);
-  box-shadow: 0 4px 8px #4930850c;
   cursor: pointer;
 }
 .partnership-metric:hover {
   border-color: #b69bf5;
 }
-.partnership-metric-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  color: #6927f5;
-  background: #e9ddff;
-}
-.partnership-metric[data-tone='blue'] .partnership-metric-icon {
-  color: #4b42ef;
-  background: #dfe2ff;
-}
-.partnership-metric[data-tone='orange'] .partnership-metric-icon {
-  color: #f06a13;
-  background: #ffead6;
-}
 .partnership-metric-copy {
   display: grid;
   min-width: 0;
-  gap: 3px;
 }
 .partnership-metric-copy > span {
-  font-size: 0.73rem;
-  line-height: 1.4;
-  font-weight: 750;
+  color: #4f496e;
+  font-size: 0.8rem;
+  font-weight: 650;
 }
 .partnership-metric-copy > strong {
-  font-size: 1.85rem;
-  line-height: 1.15;
-  font-weight: 850;
+  color: #19153d;
+  margin: 4px 0;
+  font-size: clamp(1.06rem, 2vw, 1.48rem);
+  line-height: 1.12;
+  font-weight: 900;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 .partnership-metric-copy > small {
-  font-size: 0.67rem;
-  line-height: 1.4;
-  color: #595075;
+  color: #5e5278;
+  font-size: 0.7rem;
 }
 .partnership-navigation {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-  padding: 1px 1px 4px;
-  overflow-x: auto;
-}
-.partnership-navigation > a {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 16px;
-  color: #25144e;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 24px;
-  box-shadow: none;
-  font-size: 0.9rem;
-  font-weight: 750;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.partnership-navigation svg {
-  color: #6e30ef;
-  flex: none;
-}
-.partnership-navigation a[aria-current] {
-  color: #fff;
-  border-color: transparent;
-  background: linear-gradient(120deg, #8042e8, #5829b8);
-  box-shadow: 0 3px 6px #49308520;
-}
-.partnership-navigation > a:hover:not([aria-current]) {
-  background: #ffffff60;
-}
-.partnership-navigation a[aria-current] svg {
-  color: inherit;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
 }
 .partnership-panel {
   container-type: inline-size;
@@ -534,28 +469,6 @@
   .partnership-overview {
     gap: 8px;
   }
-  .partnership-metric {
-    padding: 12px 10px;
-    gap: 7px;
-  }
-  .partnership-metric-icon {
-    width: 32px;
-    height: 32px;
-  }
-  .partnership-metric-copy > span {
-    font-size: 0.7rem;
-  }
-  .partnership-metric-copy > small {
-    font-size: 0.64rem;
-  }
-  .partnership-navigation {
-    gap: 8px;
-  }
-  .partnership-navigation > a {
-    padding-inline: 12px;
-    gap: 7px;
-    font-size: 0.85rem;
-  }
 }
 .umkm-dashboard .partnership-toolbar .partnership-search input[type='search'] {
   padding-inline: 42px 12px;
@@ -571,40 +484,12 @@
   min-height: 40px;
   font-size: 0.75rem;
 }
-@media (min-width: 761px) {
-  .workspace-pages .umkm-dashboard.drawer-open:has(.partnership-overview) {
-    grid-template-columns: 184px minmax(0, 1fr);
-  }
-  .umkm-dashboard.drawer-open:has(.partnership-overview) .workspace-nav {
-    width: 184px;
-  }
-  .umkm-dashboard:has(.partnership-overview) .umkm-dashboard-header {
-    min-height: 74px;
-    padding-block: 8px;
-  }
-  .umkm-dashboard:has(.partnership-overview) .umkm-header-heading h1 {
-    font-size: 1.7rem;
-    line-height: 1.15;
-  }
-  .umkm-dashboard:has(.partnership-overview) .workspace-main {
-    padding-top: 8px;
-  }
-}
 @media (max-width: 760px) {
   .partnership-overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .partnership-metric-copy > span {
-    font-size: 0.7rem;
-  }
-  .partnership-metric-copy > strong {
-    font-size: 1.65rem;
-  }
   .partnership-panel {
     padding: 16px 12px;
-  }
-  .partnership-navigation {
-    margin-bottom: 16px;
   }
 }
 @media (max-width: 460px) {

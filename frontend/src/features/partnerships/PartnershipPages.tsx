@@ -211,36 +211,36 @@ export function PartnershipApplications({ token, accountID }: PartnerSession) {
         </Notice>
       )}
       {action.feedback}
-      <div className="partner-page-toolbar">
-        <SearchField
-          value={search}
-          change={setSearch}
-        />
-        <label>
-          <span className="partner-sr-only">Jenis pengajuan</span>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">Semua Jenis</option>
-            <option value="pending">Menunggu</option>
-            <option value="accepted">Disetujui</option>
-            <option value="rejected">Ditolak</option>
-            <option value="withdrawn">Ditarik</option>
-            <option value="incoming">Pengajuan masuk</option>
-            <option value="outgoing">Pengajuan dikirim</option>
-          </select>
-        </label>
-        <Link
-          className="button primary"
-          to="/app/kemitraan?view=start"
-        >
-          <Plus size={17} />
-          Ajukan
-        </Link>
-      </div>
-      <section className="partner-page-section">
+      <section className="partner-page-section partnership-panel">
         <h2>Daftar Pengajuan</h2>
+        <div className="partner-page-toolbar">
+          <SearchField
+            value={search}
+            change={setSearch}
+          />
+          <label>
+            <span className="partner-sr-only">Jenis pengajuan</span>
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="all">Semua Jenis</option>
+              <option value="pending">Menunggu</option>
+              <option value="accepted">Disetujui</option>
+              <option value="rejected">Ditolak</option>
+              <option value="withdrawn">Ditarik</option>
+              <option value="incoming">Pengajuan masuk</option>
+              <option value="outgoing">Pengajuan dikirim</option>
+            </select>
+          </label>
+          <Link
+            className="button primary"
+            to="/app/kemitraan?view=start"
+          >
+            <Plus size={17} />
+            Ajukan
+          </Link>
+        </div>
         <PartnerPageState
           loading={query.isPending}
           error={query.error}
