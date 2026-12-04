@@ -195,6 +195,7 @@ export function App() {
             path="app/ekspansi"
             element={<AccountArea section="expansion" />}
           />
+          <Route path="app/chat" element={<AccountArea section="chat" />} />
           <Route
             path="app/notifikasi"
             element={<AccountArea section="notifications" />}

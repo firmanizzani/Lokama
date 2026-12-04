@@ -1,5 +1,7 @@
+import { createPortal } from 'react-dom';
+import { WorkspaceHeaderActionsTarget } from './workspace-heading-context';
 import { reportPeriodParams, ReportPeriodSelect, type ReportPeriod } from './ReportPeriodSelect';
-import { type CSSProperties, type ReactNode, useId, useState } from 'react';
+import { type CSSProperties, type ReactNode, useContext, useId, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
@@ -348,6 +350,7 @@ export function WorkspaceOverview({
   onPublish: () => void;
 }) {
   const [range, setRange] = useState<ReportPeriod>('30');
+  const headerActionsTarget = useContext(WorkspaceHeaderActionsTarget);
   const periodQuery = reportPeriodParams(range).toString();
   const summary = usePrivate<Summary>(
     '/reports/summary' + (periodQuery ? '?' + periodQuery : ''),
@@ -389,27 +392,18 @@ export function WorkspaceOverview({
     .filter((batch) => batch.available_quantity <= lowStockLimit)
     .sort((a, b) => a.available_quantity - b.available_quantity);
   const isPublic = business.visibility === 'public';
+  const actions = (
+    <div className="overview-title-actions">
+      <ReportPeriodSelect
+        value={range}
+        onChange={setRange}
+      />
+    </div>
+  );
 
   return (
     <>
-      <div className="page-intro compact overview-title">
-        <div className="overview-title-actions">
-          <ReportPeriodSelect
-            value={range}
-            onChange={setRange}
-          />
-          <Link
-            className="button primary"
-            to="/app/kasir"
-          >
-            <ShoppingCart
-              size={16}
-              aria-hidden="true"
-            />{' '}
-            Buka kasir
-          </Link>
-        </div>
-      </div>
+      {headerActionsTarget && createPortal(actions, headerActionsTarget)}
       <section
         className="overview-metrics"
         aria-label="Metrik penjualan"

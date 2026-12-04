@@ -37,6 +37,25 @@ Vite meneruskan /api/v1 ke Fiber di port 8080. Tabel aplikasi berada di schema l
 - Akun Nusantara juga memakai format `nama@lokama.com` dengan kata sandi yang sama dan marker `nusantara-v1`; daftar tersedia di `output/demo/akun-nusantara.csv`. Kedua wilayah menggunakan seed SQL bersama dengan namespace ID yang terpisah, sehingga seed ulang tidak menggandakan stok atau transaksi. Uji perluasan dengan `node tests/integration/jabodetabek-seed.mjs nusantara`.
 - Untuk memperpendek email akun demo lama, jalankan `go run ./backend/cmd/seed-jabodetabek -shorten-emails -verify-login` lalu ulangi dengan `-region nusantara`. Runner memeriksa marker dan benturan alamat sebelum memperbarui satu batch melalui Admin API. ID pengguna, password, kepemilikan usaha, katalog dan transaksi dipertahankan; tidak ada email konfirmasi yang dikirim. Jangan gabungkan `-shorten-emails` dengan `-apply`. Pengulangan migrasi akan melewati alamat yang sudah diperbarui.
 
+## Demo kerja sama dua akun
+
+Pada proyek demo yang sudah disiapkan, gunakan halaman **Masuk** dengan password `demo1234`:
+
+| Akun | Email | Peran dalam kerja sama |
+| --- | --- | --- |
+| Toko Roti | `umkm@lokama.com` | Toko penerima titipan dan pencatat penjualan |
+| Brownies Bu Rina | `burina@lokama.com` | Produsen pengirim brownies dan penerima setoran |
+
+Buka akun toko di browser biasa dan akun Bu Rina di browser lain atau jendela incognito agar sesi terpisah. Keduanya sudah memiliki kerja sama aktif untuk Brownies Cokelat. Harga jual Rp24.000 per kotak, bagian produsen Rp18.000, dan margin toko Rp6.000. Data contoh mencakup pengiriman, penjualan, tagihan, dan permintaan pasokan; jumlah serta status berubah saat tim bertransaksi.
+
+1. Di kedua akun, buka **Kemitraan** untuk melihat mitra dan kesepakatan yang sama.
+2. Di akun Bu Rina, buka **Konsinyasi → Pengiriman** dan kirim stok brownies. Di akun toko, buka halaman yang sama untuk mengonfirmasi penerimaan.
+3. Di akun toko, buka **Kasir**, jual brownies titipan, lalu periksa **Riwayat transaksi**. Lihat perubahan stok serta laporan dari kedua akun.
+4. Di akun Bu Rina, buka **Setoran** untuk menerbitkan tagihan atas penjualan yang belum ditagihkan. Di akun toko, laporkan setoran, lalu kembali ke akun Bu Rina untuk mengonfirmasinya.
+5. Di akun toko, buka **Konsinyasi → Pasokan** untuk meminta tambahan stok. Akun Bu Rina dapat menindaklanjuti permintaan tersebut.
+
+Akun `investor@lokama.com` tetap terpisah untuk demo mitra modal. Seed memakai email baru Bu Rina dan tetap mengenali email demo lama tanpa menggandakan usaha atau transaksi. Seed SQL tidak membuat password maupun identitas login Supabase.
+
 ## Uji dan deploy
 
 Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Untuk regresi lintas modul, pasang dependensi tests/integration, bangun backend ke direktori temporer, lalu jalankan node tests/integration/business-flow.mjs dengan path executable. Suite memakai PostgreSQL dan layanan Auth/Storage tiruan di localhost.

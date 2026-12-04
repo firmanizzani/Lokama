@@ -238,6 +238,8 @@ func (a api) discussions(c fiber.Ctx) error {
    b.image_id,b.city,p.funding_need,(p.id=md5('lokama-investor-demo-plan:'||b.slug)::uuid) AS demo_sample,
    (SELECT jsonb_build_object('body',m.body,'created_at',m.created_at) FROM lokama.discussion_messages m
     WHERE m.discussion_id=d.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+   (SELECT count(*) FROM lokama.discussion_messages m WHERE m.discussion_id=d.id AND m.author_user_id<>$1::uuid
+    AND NOT EXISTS(SELECT 1 FROM lokama.notification_reads r WHERE r.user_id=$1::uuid AND r.event_key='discussion:'||m.id)) AS unread,
    (SELECT COALESCE(jsonb_agg(to_jsonb(m) ORDER BY m.meeting_at),'[]'::jsonb) FROM (
     SELECT id,meeting_at,body FROM lokama.discussion_messages
     WHERE discussion_id=d.id AND meeting_at IS NOT NULL ORDER BY meeting_at DESC,id LIMIT 30) m) AS meetings,

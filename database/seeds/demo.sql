@@ -11,8 +11,12 @@ DO $$ BEGIN
 END $$;
 
 -- Fictional owner records have no password or login identity.
+-- Reuse Bu Rina's existing user even if an older demo still uses the legacy email.
+INSERT INTO auth.users(id,email)
+SELECT pg_temp.demo_id('owner-brownies'),'burina@lokama.com'
+WHERE NOT EXISTS (SELECT 1 FROM auth.users WHERE email IN ('burina@lokama.com','produsen@example.invalid'))
+ON CONFLICT DO NOTHING;
 INSERT INTO auth.users(id,email) VALUES
-    (pg_temp.demo_id('owner-brownies'),'produsen@example.invalid'),
     (pg_temp.demo_id('owner-kopi'),'kopi@example.invalid'),
     (pg_temp.demo_id('owner-keripik'),'keripik@example.invalid'),
     (pg_temp.demo_id('owner-kriya'),'kriya@example.invalid'),
@@ -23,9 +27,9 @@ INSERT INTO demo_businesses VALUES ('retailer',
     (SELECT id FROM auth.users WHERE email IN ('umkm@lokama.com','toko@example.invalid') ORDER BY (email='umkm@lokama.com') DESC LIMIT 1),
     pg_temp.demo_id('business-retailer'));
 INSERT INTO demo_businesses SELECT v.key,u.id,pg_temp.demo_id('business-'||v.key)
-FROM (VALUES ('brownies','produsen@example.invalid'),('kopi','kopi@example.invalid'),
+FROM (VALUES ('brownies','burina@lokama.com'),('kopi','kopi@example.invalid'),
     ('keripik','keripik@example.invalid'),('kriya','kriya@example.invalid'),('kedai','kedai@example.invalid')) v(key,email)
-JOIN auth.users u ON u.email=v.email;
+JOIN auth.users u ON u.email=v.email OR (v.key='brownies' AND u.email='produsen@example.invalid');
 INSERT INTO lokama.profiles(user_id,role,sandbox_participant)
 SELECT owner_id,'business_manager',true FROM demo_businesses ON CONFLICT (user_id) DO NOTHING;
 UPDATE lokama.profiles SET sandbox_participant=true

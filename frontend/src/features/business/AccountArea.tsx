@@ -21,6 +21,9 @@ import { SalesWorkspace, type SalesSection } from '../sales/SalesWorkspace';
 import { ExceptionsWorkspace, type ExceptionSection } from '../inventory/ExceptionsWorkspace';
 import type { InsightSection } from '../insights/InsightWorkspace';
 
+const ChatWorkspace = lazy(() =>
+  import('../workspace/ChatWorkspace').then((module) => ({ default: module.ChatWorkspace })),
+);
 const InsightWorkspace = lazy(() =>
   import('../insights/InsightWorkspace').then((m) => ({ default: m.InsightWorkspace })),
 );
@@ -617,6 +620,7 @@ export function AccountArea({
     | ExceptionSection
     | InsightSection
     | 'expansion'
+    | 'chat'
     | 'notifications';
 }) {
   const { session, loading, recovery } = useSession();
@@ -775,6 +779,8 @@ export function AccountArea({
           token={token}
           accountID={userID}
         />
+      ) : section === 'chat' ? (
+        <ChatWorkspace token={token} accountID={userID} />
       ) : section === 'notifications' ? (
         <NotificationsWorkspace
           token={token}

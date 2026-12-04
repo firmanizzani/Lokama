@@ -109,6 +109,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	a.registerCatalog(v1)
 	a.registerImages(v1)
 	a.registerTrade(v1)
+	a.registerChat(v1)
 	a.registerPointOfSale(v1)
 	a.registerExceptions(v1)
 	a.registerInsights(v1)

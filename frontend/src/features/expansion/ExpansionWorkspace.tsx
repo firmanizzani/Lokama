@@ -5,8 +5,8 @@ import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
 import { FileText, Rocket } from 'lucide-react';
 import { publicImages } from '../../shared/lib/public-visuals';
-import { type FormEvent, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, MessageSquare, Send } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
@@ -14,7 +14,7 @@ import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { InvestorDashboard, ShopPhoto, WatchPlanButton } from './InvestorDashboard';
 import { useAccount, useSession } from '../auth/session';
-import { usePrivate } from '../../shared/hooks/usePrivate';
+import { privateQueryOptions, usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 
 type Props = { token: string; accountID: string };
@@ -423,7 +423,7 @@ function DiscussionList({ token, accountID }: Props) {
             </div>
             <Link
               className="button outline"
-              to={'/diskusi/' + d.id}
+              to={'/app/diskusi/' + d.id}
             >
               <MessageSquare size={17} /> Buka diskusi
             </Link>
@@ -856,14 +856,30 @@ export function DiscussionPage() {
   ) : room;
 }
 
-function DiscussionRoom({
+export function DiscussionRoom({
   id,
   token,
   accountID,
   investor = false,
-}: Props & { id: string; investor?: boolean }) {
+  inbox = false,
+}: Props & { id: string; investor?: boolean; inbox?: boolean }) {
   const path = '/expansion/discussions/' + encodeURIComponent(id);
-  const room = usePrivate<Discussion>(path, token, accountID);
+  const query = useQueryClient();
+  const room = useQuery({ ...privateQueryOptions<Discussion>(path, token, accountID), refetchInterval: inbox ? 8_000 : false });
+  const lastRead = useRef('');
+  const newest = room.data?.messages.at(-1)?.id;
+  const isOwner = room.data?.is_owner;
+  useEffect(() => {
+    if (investor || !isOwner || !newest || lastRead.current === newest || !document.hasFocus()) return;
+    lastRead.current = newest;
+    void api('/chat/investor/' + encodeURIComponent(id) + '/read', { method: 'POST', body: { through: newest }, token })
+      .then(() => {
+        for (const resource of ['/chat/unread', '/expansion/discussions', '/notifications']) {
+          void query.invalidateQueries({ queryKey: ['trade', accountID, resource] });
+        }
+      })
+      .catch(() => { lastRead.current = ''; });
+  }, [accountID, id, investor, isOwner, newest, query, room.dataUpdatedAt, token]);
   const [openReport, setOpenReport] = useState(false);
   const report = usePrivate<Report>(path + '/report', token, accountID, openReport);
   const action = useTradeAction(token);
@@ -892,14 +908,14 @@ function DiscussionRoom({
   return (
     <section
       className={
-        investor ? 'discussion-page investor-chat-room' : 'container section discussion-page'
+        inbox ? 'discussion-page chat-investor-thread' : investor ? 'discussion-page investor-chat-room' : 'container section discussion-page'
       }
     >
-      {!investor && (
+      {!investor && !inbox && (
         <>
           <Link
             className="text-link"
-            to={data?.is_owner ? '/app/ekspansi' : '/mitra-modal/diskusi'}
+            to={data?.is_owner ? '/app/chat?jenis=investor' : '/mitra-modal/diskusi'}
           >
             <ArrowLeft size={17} /> Daftar diskusi
           </Link>
@@ -915,7 +931,7 @@ function DiscussionRoom({
       >
         {data && (
           <>
-            {!investor && (
+            {!investor && !inbox && (
               <div className="page-intro">
                 <WorkspacePageHeading>
                   <h1>{data.title}</h1>
@@ -945,19 +961,23 @@ function DiscussionRoom({
                   <h2>Pesan peserta</h2>
                 )}
                 <div
-                  className={investor ? 'investor-chat-messages' : 'trade-stack'}
+                  className={inbox ? 'chat-transcript' : investor ? 'investor-chat-messages' : 'trade-stack'}
                   tabIndex={investor ? 0 : undefined}
                   aria-label={investor ? 'Riwayat pesan' : undefined}
                 >
                   {data.messages.map((m) => (
                     <article
-                      className="trade-comment"
+                      className={inbox ? (m.is_mine ? 'chat-message mine' : 'chat-message') : 'trade-comment'}
                       data-mine={m.is_mine}
                       key={m.id}
                     >
                       <b>{m.is_mine ? 'Kamu' : 'Peserta diskusi'}</b>
                       <p>{m.body}</p>
-                      <small>{new Date(m.created_at).toLocaleString('id-ID')}</small>
+                      {inbox ? (
+                        <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString('id-ID')}</time>
+                      ) : (
+                        <small>{new Date(m.created_at).toLocaleString('id-ID')}</small>
+                      )}
                       {m.meeting_at && (
                         <p>Usulan pertemuan {new Date(m.meeting_at).toLocaleString('id-ID')}</p>
                       )}
@@ -966,7 +986,7 @@ function DiscussionRoom({
                 </div>
                 {data.status === 'open' && (
                   <form
-                    className={investor ? 'form-stack investor-composer' : 'form-stack'}
+                    className={investor || inbox ? 'form-stack investor-composer' : 'form-stack'}
                     onSubmit={(e) =>
                       void submit(e, '/messages', 'Pesan dikirim.', (f) => ({
                         body: str(f, 'body'),
@@ -980,14 +1000,14 @@ function DiscussionRoom({
                       Pesan simulasi
                       <textarea
                         name="body"
-                        rows={investor ? 2 : 3}
-                        placeholder={investor ? 'Ketik pesan…' : undefined}
+                        rows={investor || inbox ? 2 : 3}
+                        placeholder={investor || inbox ? 'Ketik pesan…' : undefined}
                         minLength={2}
                         maxLength={1200}
                         required
                       />
                     </label>
-                    {investor ? (
+                    {investor || inbox ? (
                       <details className="investor-meeting-option">
                         <summary>Usulkan waktu pertemuan</summary>
                         <label>
@@ -1011,7 +1031,7 @@ function DiscussionRoom({
                       className="button primary"
                       disabled={Boolean(action.pending)}
                     >
-                      {investor ? (
+                      {investor || inbox ? (
                         <>
                           <Send
                             size={19}
@@ -1026,10 +1046,10 @@ function DiscussionRoom({
                   </form>
                 )}
               </div>
-              <div className={investor ? 'investor-conversation-tools' : undefined}>
+              <div className={investor || inbox ? 'investor-conversation-tools' : undefined}>
                 <details
                   className="editor"
-                  open={!investor}
+                  open={!investor && !inbox}
                 >
                   <summary>Akses laporan simulasi</summary>
                   {!data.has_report && <p>Rencana ini belum menyiapkan laporan untuk dibagikan.</p>}
@@ -1174,7 +1194,7 @@ function DiscussionRoom({
                 </details>
                 <details
                   className="editor"
-                  open={!investor}
+                  open={!investor && !inbox}
                 >
                   <summary>Hasil penjajakan</summary>
                   {data.outcomes.map((o) => (

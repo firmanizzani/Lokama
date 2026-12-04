@@ -34,7 +34,6 @@ import {
   BarChart3,
   Download,
   NotebookPen,
-  Sparkles,
   TriangleAlert,
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -1439,7 +1438,7 @@ const assistantPrompts = [
   { title: 'Siapkan draf stok', text: 'Catat stok awal ', icon: NotebookPen },
 ];
 
-function Assistant({ token }: Props) {
+export function Assistant({ token, inPanel = false }: Pick<Props, 'token'> & { inPanel?: boolean }) {
   const [params] = useSearchParams();
   const [input, setInput] = useState(() =>
     params.get('mode') === 'record' ? 'Catat stok awal ' : '',
@@ -1530,17 +1529,18 @@ function Assistant({ token }: Props) {
   return (
     <section className="lokama-assistant">
       <header className="lokama-assistant-header">
-        <span className="lokama-assistant-brand">
-          <Sparkles
-            size={24}
-            aria-hidden="true"
-          />
-        </span>
         <div>
-          <WorkspacePageHeading>
-            <h1>Asisten Lokama</h1>
-            <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
-          </WorkspacePageHeading>
+          {inPanel ? (
+            <>
+              <h2>Asisten Lokama</h2>
+              <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+            </>
+          ) : (
+            <WorkspacePageHeading>
+              <h1>Asisten Lokama</h1>
+              <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+            </WorkspacePageHeading>
+          )}
         </div>
         {entries.length > 0 && (
           <button

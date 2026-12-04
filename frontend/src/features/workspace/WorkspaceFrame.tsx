@@ -1,9 +1,10 @@
-import { WorkspaceHeadingTarget } from './workspace-heading-context';
+import { ChatHeaderLink } from './ChatHeaderLink';
+import { WorkspaceHeaderActionsTarget, WorkspaceHeadingTarget } from './workspace-heading-context';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { BrandIcon } from '../../shared/components/BrandIcon';
 import { CatalogImage } from '../../shared/components/Media';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
@@ -18,17 +19,21 @@ import {
   ReceiptText,
   Settings,
   ShoppingCart,
-  Sparkles,
   Store,
   TrendingUp,
   Truck,
   Wallet,
   Warehouse,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Notice } from '../../shared/components/Notice';
 import { supabase, useAccount, useSession } from '../auth/session';
+
+const WorkspaceAssistant = lazy(() =>
+  import('../insights/InsightWorkspace').then((module) => ({ default: module.Assistant })),
+);
 
 type Destination = { title: string; path: string };
 type NavigationItem = Destination & { icon: LucideIcon; sections?: Destination[] };
@@ -121,7 +126,6 @@ const groups: { title: string; items: NavigationItem[] }[] = [
           { title: 'Mitra & Konsinyasi', path: '/app/laporan#mitra-laporan' },
         ],
       },
-      { title: 'Asisten AI', path: '/app/ai', icon: Sparkles },
       {
         title: 'Ekspansi',
         path: '/app/ekspansi',
@@ -143,6 +147,8 @@ function resolveEntry(location: ReturnType<typeof useLocation>) {
     const parent = navigation.find((item) => item.path === '/app/ekspansi');
     return { parent, entry: { title: 'Diskusi simulasi', path: '/app/ekspansi#diskusi-ekspansi' } };
   }
+  if (pathname === '/app/chat')
+    return { parent: null, entry: { title: 'Chat', path: pathname } };
   if (pathname === '/app/notifikasi')
     return { parent: null, entry: { title: 'Notifikasi', path: pathname } };
   if (pathname === '/app/pengaturan')
@@ -161,10 +167,13 @@ function resolveEntry(location: ReturnType<typeof useLocation>) {
       }
     }
   }
-  if (pathname === '/app/ai' && new URLSearchParams(search).get('mode') === 'record') {
+  if (pathname === '/app/ai') {
+    const recording = new URLSearchParams(search).get('mode') === 'record';
     return {
-      parent: current.parent,
-      entry: { title: 'AI Pencatatan', path: '/app/ai?mode=record' },
+      parent: null,
+      entry: recording
+        ? { title: 'AI Pencatatan', path: '/app/ai?mode=record' }
+        : { title: 'Asisten AI', path: '/app/ai' },
     };
   }
   return current;
@@ -360,7 +369,10 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
   const location = useLocation();
   const { parent, entry } = resolveEntry(location);
   const menu = useRef<HTMLButtonElement>(null);
+  const assistantDialog = useRef<HTMLDialogElement>(null);
+  const [assistantMounted, setAssistantMounted] = useState(false);
   const [headingTarget, setHeadingTarget] = useState<HTMLDivElement | null>(null);
+  const [headerActionsTarget, setHeaderActionsTarget] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(readSidebarPreference);
   function toggleSidebar() {
     setOpen((prev) => {
@@ -380,6 +392,7 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
   }
   useEffect(() => {
     if (isMobileViewport()) setOpen(false);
+    assistantDialog.current?.close();
   }, [location.pathname, location.search, location.hash]);
   useEffect(() => {
     if (!location.hash) return;
@@ -401,7 +414,7 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
           : 'workspace simple-workspace umkm-dashboard'
       }
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) {
+        if (event.key === 'Escape' && open && !assistantDialog.current?.open) {
           setOpen(false);
           menu.current?.focus();
         }
@@ -433,15 +446,19 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
         <div className="umkm-header-heading" ref={setHeadingTarget}>
           {heading}
         </div>
-        <Link
-          className="icon-button workspace-bell"
-          to="/app/notifikasi"
-          title="Notifikasi"
-          aria-label="Notifikasi"
-          aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
-        >
-          <Bell size={19} aria-hidden="true" />
-        </Link>
+        <div className="umkm-header-actions" ref={setHeaderActionsTarget} />
+        <div className="umkm-header-utilities">
+          {session && <ChatHeaderLink token={session.access_token} accountID={session.user.id} />}
+          <Link
+            className="icon-button workspace-bell"
+            to="/app/notifikasi"
+            title="Notifikasi"
+            aria-label="Notifikasi"
+            aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
+          >
+            <Bell size={19} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
       <div
         className="umkm-drawer-backdrop"
@@ -562,9 +579,50 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
           </nav>
         )}
         <WorkspaceHeadingTarget.Provider value={headingTarget}>
-          {children}
+          <WorkspaceHeaderActionsTarget.Provider value={headerActionsTarget}>
+            {children}
+          </WorkspaceHeaderActionsTarget.Provider>
         </WorkspaceHeadingTarget.Provider>
       </div>
+      {session && location.pathname !== '/app/ai' && (
+        <>
+          <button
+            className="umkm-assistant-launcher"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="umkm-assistant-dialog"
+            onClick={() => {
+              setAssistantMounted(true);
+              assistantDialog.current?.showModal();
+            }}
+          >
+            <span>Asisten AI</span>
+          </button>
+          <dialog
+            className="umkm-assistant-dialog"
+            id="umkm-assistant-dialog"
+            ref={assistantDialog}
+            aria-label="Asisten Lokama"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) event.currentTarget.close();
+            }}
+          >
+            <button
+              className="icon-button umkm-assistant-close"
+              type="button"
+              aria-label="Tutup Asisten AI"
+              onClick={() => assistantDialog.current?.close()}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+            {assistantMounted && (
+              <Suspense fallback={<Notice>Memuat Asisten AI…</Notice>}>
+                <WorkspaceAssistant token={session.access_token} inPanel />
+              </Suspense>
+            )}
+          </dialog>
+        </>
+      )}
     </section>
   );
 }
