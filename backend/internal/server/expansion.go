@@ -50,7 +50,7 @@ func (a api) sandboxActor(c fiber.Ctx) (tradeActor, error) {
 
 const publicPlanFields = `p.id,p.title,p.public_summary,p.funding_need,p.mode,p.published_at,b.name AS business_name,b.city,CASE WHEN b.visibility='public' THEN b.image_id END AS image_id`
 const publicPlanSource = ` FROM lokama.expansion_plans p JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
- WHERE p.status='published' AND u.status='active' AND u.sandbox_participant`
+ WHERE p.status='published' AND p.review_status='approved' AND u.status='active' AND u.sandbox_participant`
 
 func (a api) publicPlans(c fiber.Ctx) error {
 	if !a.sandboxEnabled {
@@ -212,7 +212,7 @@ func (a api) requestInterest(c fiber.Ctx) error {
 		var result json.RawMessage
 		err := tx.QueryRow(ctx, `INSERT INTO lokama.expansion_discussions AS d(plan_id,partner_user_id)
    SELECT p.id,$2::uuid FROM lokama.expansion_plans p JOIN lokama.businesses b ON b.id=p.business_id
-   JOIN lokama.profiles u ON u.user_id=b.owner_id WHERE p.id=$1::uuid AND p.status='published' AND u.status='active' AND u.sandbox_participant
+   JOIN lokama.profiles u ON u.user_id=b.owner_id WHERE p.id=$1::uuid AND p.status='published' AND p.review_status='approved' AND u.status='active' AND u.sandbox_participant
    RETURNING d.id::text,jsonb_build_object('id',d.id,'status',d.status)`, id, actor.UserID).Scan(&discussionID, &result)
 		if err != nil {
 			return nil, err

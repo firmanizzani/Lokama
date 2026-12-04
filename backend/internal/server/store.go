@@ -79,10 +79,18 @@ func (b *business) fields() []any {
 
 func (s store) account(ctx context.Context, user identity, sandboxEnabled bool) (account, error) {
 	a := account{identity: user}
+	syncEmail := func() {
+		if email := strings.TrimSpace(user.Email); email != "" {
+			_, _ = s.pool.Exec(ctx, `UPDATE lokama.profiles SET email=$2 WHERE user_id=$1::uuid AND email<>$2`, user.ID, email)
+		}
+	}
 	read := func() error {
 		return s.pool.QueryRow(ctx, accountLookup, user.ID).Scan(&a.Role, &a.Status, &a.BusinessID)
 	}
 	if err := read(); !errors.Is(err, pgx.ErrNoRows) {
+		if err == nil {
+			syncEmail()
+		}
 		return a, err
 	}
 	query := `INSERT INTO lokama.profiles (user_id) VALUES ($1::uuid) ON CONFLICT DO NOTHING`
@@ -100,6 +108,9 @@ func (s store) account(ctx context.Context, user identity, sandboxEnabled bool) 
 		return a, err
 	}
 	err = read()
+	if err == nil {
+		syncEmail()
+	}
 	return a, err
 }
 

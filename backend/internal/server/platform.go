@@ -116,9 +116,14 @@ func (a api) adminReports(c fiber.Ctx) error {
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
  SELECT r.id,r.reason,r.status,r.created_at,b.name AS business_name,u.status AS account_status,
+  r.category,r.has_evidence,r.target_type,r.rejection_reason,
+  COALESCE(NULLIF(rep.display_name,''), NULLIF(split_part(rep.email,'@',1),''), 'Pengguna Lokama') AS reporter_name,
   (SELECT COALESCE(jsonb_agg(to_jsonb(v)-'actor_user_id' ORDER BY v.created_at),'[]'::jsonb)
   FROM lokama.moderation_actions v WHERE v.report_id=r.id) AS actions
- FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
+ FROM lokama.moderation_reports r
+ JOIN lokama.businesses b ON b.id=r.business_id
+ JOIN lokama.profiles u ON u.user_id=b.owner_id
+ LEFT JOIN lokama.profiles rep ON rep.user_id=r.reporter_id
  ORDER BY r.created_at DESC LIMIT 100) x`))
 	if err != nil {
 		return tradeError(c, err)
@@ -136,14 +141,16 @@ func (a api) moderate(c fiber.Ctx) error {
 		Action string `json:"action"`
 		Note   string `json:"note"`
 	}
-	if !uuidPattern.MatchString(id) || !decodeJSON(c, &in) || (in.Action != "suspend" && in.Action != "restore" && in.Action != "dismiss") ||
+	if !uuidPattern.MatchString(id) || !decodeJSON(c, &in) ||
+		(in.Action != "suspend" && in.Action != "restore" && in.Action != "dismiss" && in.Action != "process") ||
 		!validLength(strings.TrimSpace(in.Note), 3, 700) {
 		return fail(c, 422, "VALIDATION_FAILED", "Pilih tindakan dan isi alasan moderasi.")
 	}
+	note := strings.TrimSpace(in.Note)
 	return a.mutateAs(c, tradeActor{UserID: user.ID}, "moderation.action."+id, in, 201, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
-		var owner, reportState string
-		err := tx.QueryRow(ctx, `SELECT b.owner_id::text,r.status FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id
-   WHERE r.id=$1::uuid AND b.owner_id<>$2::uuid FOR UPDATE OF r`, id, actor.UserID).Scan(&owner, &reportState)
+		var owner, reportState, businessName string
+		err := tx.QueryRow(ctx, `SELECT b.owner_id::text,r.status,b.name FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id
+   WHERE r.id=$1::uuid AND b.owner_id<>$2::uuid FOR UPDATE OF r`, id, actor.UserID).Scan(&owner, &reportState, &businessName)
 		if err != nil {
 			return nil, err
 		}
@@ -155,7 +162,7 @@ func (a api) moderate(c fiber.Ctx) error {
 			if result.RowsAffected() != 1 {
 				return nil, fiber.NewError(409, "Akun tidak sedang dibatasi.")
 			}
-		} else if reportState != "open" {
+		} else if reportState != "open" && reportState != "in_progress" {
 			return nil, fiber.NewError(409, "Laporan ini sudah ditinjau.")
 		}
 		if in.Action == "suspend" {
@@ -168,14 +175,26 @@ func (a api) moderate(c fiber.Ctx) error {
 			}
 		}
 		state := "resolved"
-		if in.Action == "dismiss" {
+		rejection := ""
+		switch in.Action {
+		case "dismiss":
 			state = "dismissed"
+			rejection = note
+		case "process":
+			state = "in_progress"
 		}
-		_, err = tx.Exec(ctx, `UPDATE lokama.moderation_reports SET status=$2 WHERE id=$1::uuid`, id, state)
+		_, err = tx.Exec(ctx, `UPDATE lokama.moderation_reports SET status=$2, rejection_reason=CASE WHEN $3<>'' THEN $3 ELSE rejection_reason END WHERE id=$1::uuid`, id, state, rejection)
 		if err != nil {
 			return nil, err
 		}
+		reportCode := "#LP-" + strings.ToUpper(strings.ReplaceAll(id, "-", "")[:4])
+		if err := recordAdminLog(ctx, tx, actor.UserID, "Menindaklanjuti laporan pengguna", "Laporan Pengguna", reportCode, note, "menindaklanjuti laporan "+reportCode+" untuk", businessName); err != nil {
+			return nil, err
+		}
+		if in.Action == "process" {
+			return json.Marshal(fiber.Map{"id": id, "action": "process", "status": state, "note": note})
+		}
 		return readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.moderation_actions AS v(report_id,actor_user_id,action,note)
-   VALUES($1::uuid,$2::uuid,$3,$4) RETURNING to_jsonb(v)-'actor_user_id'`, id, actor.UserID, in.Action, strings.TrimSpace(in.Note)))
+   VALUES($1::uuid,$2::uuid,$3,$4) RETURNING to_jsonb(v)-'actor_user_id'`, id, actor.UserID, in.Action, note))
 	})
 }

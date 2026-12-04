@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Filter, Plus, Search } from 'lucide-react';
+import { CatalogImage } from '../../shared/components/Media';
 import type { ExpansionRow, InvestorRow, PartnershipRow, ProductRow, UmkmRow } from './admin-data';
 import {
   AdminPagination,
@@ -23,12 +24,18 @@ function useSelection(ids: string[]) {
 export function AdminUmkmSection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onOpenDetail,
   onOpenModerate,
   onAddNote,
 }: {
   rows: UmkmRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenDetail: (row: UmkmRow) => void;
   onOpenModerate: (row: UmkmRow) => void;
   onAddNote: () => void;
@@ -39,6 +46,15 @@ export function AdminUmkmSection({
   const [region, setRegion] = useState('all');
   const [page, setPage] = useState(1);
   const pageSize = useResponsivePageSize(60);
+
+  const categories = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.category).filter(Boolean))).sort(),
+    [rows],
+  );
+  const regions = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.region).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -107,10 +123,14 @@ export function AdminUmkmSection({
           }}
         >
           <option value="all">Semua Kategori</option>
-          <option value="Fashion & Kriya">Fashion & Kriya</option>
-          <option value="Makanan & Minuman">Makanan & Minuman</option>
-          <option value="Minuman">Minuman</option>
-          <option value="Olahan Pangan">Olahan Pangan</option>
+          {categories.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <select
           className="admin-select"
@@ -122,11 +142,14 @@ export function AdminUmkmSection({
           }}
         >
           <option value="all">Semua Wilayah</option>
-          <option value="Yogyakarta">Yogyakarta</option>
-          <option value="Bandung">Bandung</option>
-          <option value="Jakarta">Jakarta</option>
-          <option value="Surabaya">Surabaya</option>
-          <option value="Semarang">Semarang</option>
+          {regions.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -175,7 +198,35 @@ export function AdminUmkmSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  Memuat data UMKM dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={9}
@@ -263,12 +314,18 @@ export function AdminUmkmSection({
 export function AdminInvestorSection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onOpenDetail,
   onOpenModerate,
   onAddNote,
 }: {
   rows: InvestorRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenDetail: (row: InvestorRow) => void;
   onOpenModerate: (row: InvestorRow) => void;
   onAddNote: () => void;
@@ -279,6 +336,11 @@ export function AdminInvestorSection({
   const [region, setRegion] = useState('all');
   const [page, setPage] = useState(1);
   const pageSize = useResponsivePageSize(60);
+
+  const regions = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.region).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -360,10 +422,14 @@ export function AdminInvestorSection({
           }}
         >
           <option value="all">Semua Wilayah</option>
-          <option value="Jakarta">Jakarta</option>
-          <option value="Bandung">Bandung</option>
-          <option value="Surabaya">Surabaya</option>
-          <option value="Yogyakarta">Yogyakarta</option>
+          {regions.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -412,7 +478,35 @@ export function AdminInvestorSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  Memuat data investor dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={9}
@@ -495,12 +589,20 @@ export function AdminInvestorSection({
 export function AdminProductsSection({
   rows,
   globalSearch,
+  token,
+  loading,
+  error,
+  onRetry,
   onOpenDetail,
   onOpenModerate,
   onAddNote,
 }: {
   rows: ProductRow[];
   globalSearch: string;
+  token?: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenDetail: (row: ProductRow) => void;
   onOpenModerate: (row: ProductRow) => void;
   onAddNote: () => void;
@@ -510,6 +612,11 @@ export function AdminProductsSection({
   const [category, setCategory] = useState('all');
   const [page, setPage] = useState(1);
   const pageSize = useResponsivePageSize(63);
+
+  const categories = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.category).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -578,10 +685,14 @@ export function AdminProductsSection({
           }}
         >
           <option value="all">Semua Kategori</option>
-          <option value="Fashion">Fashion</option>
-          <option value="Makanan & Minuman">Makanan & Minuman</option>
-          <option value="Minuman">Minuman</option>
-          <option value="Olahan Pangan">Olahan Pangan</option>
+          {categories.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -628,7 +739,35 @@ export function AdminProductsSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="admin-empty-cell"
+                >
+                  Memuat katalog produk dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={7}
@@ -650,11 +789,19 @@ export function AdminProductsSection({
                   </td>
                   <td>
                     <div className="admin-cell-entity">
-                      <img
+                      <CatalogImage
+                        kind="product"
+                        imageID={row.imageId}
+                        token={token}
                         className="admin-thumb"
-                        src={row.image}
-                        alt=""
-                        loading="lazy"
+                        fallback={
+                          <img
+                            className="admin-thumb"
+                            src={row.image}
+                            alt=""
+                            loading="lazy"
+                          />
+                        }
                       />
                       <div className="admin-cell-stack">
                         <strong>{row.name}</strong>
@@ -724,12 +871,18 @@ export function AdminProductsSection({
 export function AdminPartnershipsSection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onOpenDetail,
   onOpenReview,
   onAddNote,
 }: {
   rows: PartnershipRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenDetail: (row: PartnershipRow) => void;
   onOpenReview: (row: PartnershipRow) => void;
   onAddNote: () => void;
@@ -739,6 +892,11 @@ export function AdminPartnershipsSection({
   const [type, setType] = useState('all');
   const [page, setPage] = useState(1);
   const pageSize = useResponsivePageSize(52);
+
+  const partnershipTypes = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.partnershipType).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -808,10 +966,14 @@ export function AdminPartnershipsSection({
           }}
         >
           <option value="all">Semua Tipe</option>
-          <option value="Pendanaan">Pendanaan</option>
-          <option value="Distribusi">Distribusi</option>
-          <option value="Pengembangan Produk">Pengembangan Produk</option>
-          <option value="Ekspansi Pasar">Ekspansi Pasar</option>
+          {partnershipTypes.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -860,7 +1022,35 @@ export function AdminPartnershipsSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  Memuat data kemitraan dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={9}
@@ -947,12 +1137,18 @@ export function AdminPartnershipsSection({
 export function AdminExpansionsSection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onOpenDetail,
   onOpenAction,
   onAddExpansion,
 }: {
   rows: ExpansionRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenDetail: (row: ExpansionRow) => void;
   onOpenAction: (row: ExpansionRow) => void;
   onAddExpansion: () => void;
@@ -962,6 +1158,11 @@ export function AdminExpansionsSection({
   const [sector, setSector] = useState('all');
   const [page, setPage] = useState(1);
   const pageSize = useResponsivePageSize(60);
+
+  const sectors = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.sector).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -1031,10 +1232,14 @@ export function AdminExpansionsSection({
           }}
         >
           <option value="all">Semua Sektor</option>
-          <option value="Minuman">Minuman</option>
-          <option value="Makanan & Minuman">Makanan & Minuman</option>
-          <option value="Fashion & Kriya">Fashion & Kriya</option>
-          <option value="Olahan Pangan">Olahan Pangan</option>
+          {sectors.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -1082,7 +1287,35 @@ export function AdminExpansionsSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="admin-empty-cell"
+                >
+                  Memuat peluang ekspansi dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={8}

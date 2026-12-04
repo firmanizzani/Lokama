@@ -21,9 +21,14 @@ export type BackendReport = {
   id: string;
   business_name: string;
   reason: string;
-  status: 'open' | 'resolved' | 'dismissed' | string;
+  status: 'open' | 'in_progress' | 'resolved' | 'dismissed' | string;
   account_status: 'active' | 'suspended' | string;
   created_at: string;
+  reporter_name?: string;
+  category?: string;
+  has_evidence?: boolean;
+  target_type?: 'UMKM' | 'Akun' | string;
+  rejection_reason?: string;
   actions: BackendModerationAction[];
 };
 
@@ -66,6 +71,7 @@ export type ProductRow = {
   status: 'Dipublikasikan' | 'Perlu Peninjauan' | 'Ditolak';
   reviewedAt: string;
   image: string;
+  imageId?: string | null;
   rejectionReason?: string;
   note?: string;
 };
@@ -92,6 +98,7 @@ export type ExpansionRow = {
   sector: string;
   targetRegion: string;
   reviewStatus: 'Disetujui' | 'Dalam Review' | 'Perlu Revisi' | 'Ditolak';
+  planStatus?: string;
   submittedAt: string;
   reason?: string;
   note?: string;
@@ -1167,33 +1174,370 @@ export const INITIAL_ACTIVITY_LOGS: ActivityLogRow[] = [
   }),
 ];
 
-export function mapBackendReportToRow(report: BackendReport, index: number): UserReportRow {
+export type BackendAdminOverview = {
+  total_umkm: number;
+  total_investors: number;
+  total_reports: number;
+  suspended_accounts: number;
+};
+
+export type BackendAdminUmkm = {
+  id: string;
+  owner_id: string;
+  slug: string;
+  code: string;
+  name: string;
+  owner: string;
+  email: string;
+  category: string;
+  region: string;
+  account_status: string;
+  verification_status: string;
+  visibility: string;
+  admin_note: string;
+  created_at: string;
+};
+
+export type BackendAdminInvestor = {
+  id: string;
+  handle: string;
+  full_name: string;
+  email: string;
+  investor_type: string;
+  region: string;
+  profile_status: string;
+  verification_status: string;
+  sandbox_participant: boolean;
+  admin_note: string;
+  created_at: string;
+};
+
+export function formatAdminDate(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'Baru saja';
+  return dt.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function mapBackendUmkmToRow(item: BackendAdminUmkm, index: number): UmkmRow {
+  return {
+    id: item.id,
+    code: item.code,
+    name: item.name,
+    owner: item.owner || item.name,
+    email: item.email || '–',
+    category: item.category || 'Lainnya',
+    region: item.region || 'Indonesia',
+    accountStatus: item.account_status === 'suspended' ? 'Ditangguhkan' : 'Aktif',
+    verificationStatus:
+      item.verification_status === 'pending' ? 'Perlu Verifikasi' : 'Terverifikasi',
+    createdAt: formatAdminDate(item.created_at),
+    avatarTone: TONES[index % TONES.length],
+    note: item.admin_note || undefined,
+  };
+}
+
+export function mapBackendInvestorToRow(item: BackendAdminInvestor, index: number): InvestorRow {
+  return {
+    id: item.id,
+    handle: item.handle,
+    fullName: item.full_name || 'Mitra Modal',
+    email: item.email || '–',
+    investorType: item.investor_type === 'Institusi' ? 'Institusi' : 'Individu',
+    region: item.region || 'Indonesia',
+    profileStatus: item.profile_status === 'suspended' ? 'Ditangguhkan' : 'Aktif',
+    verificationStatus:
+      item.verification_status === 'pending' ? 'Perlu Verifikasi' : 'Terverifikasi',
+    joinedAt: formatAdminDate(item.created_at),
+    avatarTone: TONES[index % TONES.length],
+    note: item.admin_note || undefined,
+  };
+}
+
+export type BackendAdminProduct = {
+  id: string;
+  name: string;
+  sku: string;
+  category: string;
+  umkm_name: string;
+  umkm_code: string;
+  moderation_status: string;
+  visibility: string;
+  moderation_reason: string;
+  image_id?: string | null;
+  reviewed_at: string;
+};
+
+export type BackendAdminPartnership = {
+  id: string;
+  code: string;
+  umkm_name: string;
+  partner_name: string;
+  product_name: string;
+  status: string;
+  admin_flag: string;
+  admin_flag_note: string;
+  updated_at: string;
+};
+
+export type BackendAdminExpansion = {
+  id: string;
+  code: string;
+  title: string;
+  umkm_name: string;
+  umkm_code: string;
+  sector: string;
+  target_region: string;
+  status: string;
+  review_status: string;
+  review_note: string;
+  funding_need: number;
+  created_at: string;
+};
+
+export function mapBackendProductToRow(item: BackendAdminProduct): ProductRow {
+  const statusMap: Record<string, ProductRow['status']> = {
+    published: 'Dipublikasikan',
+    review: 'Perlu Peninjauan',
+    rejected: 'Ditolak',
+  };
+  return {
+    id: item.id,
+    name: item.name,
+    sku: item.sku.startsWith('SKU:') ? item.sku : `SKU: ${item.sku}`,
+    category: item.category || 'Lainnya',
+    umkmName: item.umkm_name,
+    umkmCode: item.umkm_code,
+    status:
+      statusMap[item.moderation_status] ??
+      (item.visibility === 'public' ? 'Dipublikasikan' : 'Perlu Peninjauan'),
+    reviewedAt: formatAdminDate(item.reviewed_at),
+    image: '/images/lokama-product-chips.webp',
+    imageId: item.image_id,
+    rejectionReason: item.moderation_reason || undefined,
+  };
+}
+
+export function mapBackendPartnershipToRow(item: BackendAdminPartnership): PartnershipRow {
+  const isComplaint = item.admin_flag === 'complaint' && item.status !== 'ended';
+  const status: PartnershipRow['status'] = isComplaint
+    ? 'Bermasalah'
+    : item.status === 'active'
+      ? 'Aktif'
+      : item.status === 'ended'
+        ? 'Selesai'
+        : 'Dalam Proses';
+  const flagType: PartnershipRow['flagType'] =
+    item.admin_flag === 'complaint'
+      ? 'complaint'
+      : item.admin_flag === 'review'
+        ? 'review'
+        : 'none';
+  return {
+    id: item.id,
+    code: item.code,
+    umkmName: item.umkm_name,
+    investorHandle: item.partner_name,
+    partnershipType: 'Distribusi',
+    status,
+    flagType,
+    flagLabel:
+      flagType === 'complaint'
+        ? 'Keluhan Pelaporan'
+        : flagType === 'review'
+          ? 'Perlu Tinjauan'
+          : '–',
+    updatedAt: formatAdminDate(item.updated_at),
+    note: item.admin_flag_note || undefined,
+  };
+}
+
+export function mapBackendExpansionToRow(item: BackendAdminExpansion): ExpansionRow {
+  const reviewMap: Record<string, ExpansionRow['reviewStatus']> = {
+    approved: 'Disetujui',
+    in_review: 'Dalam Review',
+    needs_revision: 'Perlu Revisi',
+    rejected: 'Ditolak',
+  };
+  return {
+    id: item.id,
+    code: item.code,
+    title: item.title,
+    umkmName: item.umkm_name,
+    umkmCode: item.umkm_code,
+    sector: item.sector || 'Lainnya',
+    targetRegion: item.target_region || 'Indonesia',
+    reviewStatus: reviewMap[item.review_status] ?? 'Dalam Review',
+    planStatus: item.status,
+    submittedAt: formatAdminDate(item.created_at),
+    reason: item.review_note || undefined,
+  };
+}
+
+export type BackendAdminTicket = {
+  id: string;
+  ticket_code: string;
+  user_name: string;
+  subject: string;
+  category: string;
+  status: string;
+  message: string;
+  created_at: string;
+  last_replied_at?: string | null;
+  replies: { sender: string; body: string; created_at: string }[];
+};
+
+export type BackendAdminActivityLog = {
+  id: string;
+  admin_name: string;
+  activity: string;
+  activity_type: string;
+  target_id: string;
+  detail: string;
+  short_sentence: string;
+  short_target: string;
+  created_at: string;
+};
+
+export type BackendAdminSettings = {
+  full_name: string;
+  role_title: string;
+  email: string;
+  phone: string;
+  bio: string;
+  photo_data: string;
+  notifications: AdminNotificationPrefs;
+  system_prefs: AdminSystemPrefs;
+  last_login_at?: string;
+  created_at?: string;
+};
+
+export function formatAdminDateTime(iso?: string | null): string {
+  if (!iso) return '–';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'Baru saja';
+  return dt.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function mapBackendTicketToRow(item: BackendAdminTicket): SupportTicketRow {
+  const statusMap: Record<string, SupportTicketRow['status']> = {
+    open: 'Baru',
+    in_progress: 'Diproses',
+    waiting_response: 'Menunggu Respon',
+    resolved: 'Selesai',
+  };
+  const validCat = (
+    ['Akun & Profil', 'Verifikasi', 'Fitur & Layanan', 'Peluang Ekspansi'] as const
+  ).includes(item.category as SupportTicketRow['category'])
+    ? (item.category as SupportTicketRow['category'])
+    : 'Fitur & Layanan';
+  return {
+    id: item.id,
+    ticketCode: item.ticket_code,
+    userName: item.user_name || 'Pengguna Lokama',
+    subject: item.subject,
+    category: validCat,
+    status: statusMap[item.status] ?? 'Baru',
+    createdAt: formatAdminDateTime(item.created_at),
+    lastRepliedAt: item.last_replied_at ? formatAdminDateTime(item.last_replied_at) : '–',
+    message: item.message,
+    replies: (item.replies ?? []).map((reply) => ({
+      sender: reply.sender,
+      body: reply.body,
+      time: formatAdminDateTime(reply.created_at),
+    })),
+  };
+}
+
+export function mapBackendActivityLogToRow(item: BackendAdminActivityLog): ActivityLogRow {
+  const validType = (
+    ['Moderasi Akun', 'Moderasi Produk', 'Laporan Pengguna', 'Bantuan Pengguna'] as const
+  ).includes(item.activity_type as ActivityLogRow['activityType'])
+    ? (item.activity_type as ActivityLogRow['activityType'])
+    : 'Moderasi Akun';
+  return {
+    id: item.id,
+    time: formatAdminDateTime(item.created_at),
+    admin: item.admin_name || 'Admin Internal',
+    activity: item.activity,
+    activityType: validType,
+    targetId: item.target_id,
+    detail: item.detail,
+    shortSentence: item.short_sentence || item.activity.toLowerCase(),
+    shortTarget: item.short_target || item.target_id,
+  };
+}
+
+export function mapBackendSettings(
+  data: BackendAdminSettings,
+  fallbackEmail?: string,
+): {
+  profile: AdminProfileSettings;
+  notifications: AdminNotificationPrefs;
+  systemPrefs: AdminSystemPrefs;
+  lastLoginAt: string;
+  createdAt: string;
+} {
+  return {
+    profile: {
+      fullName: data.full_name || 'Admin Internal',
+      roleTitle: data.role_title || 'Administrator Lokama',
+      email: data.email || fallbackEmail || 'admin@lokama.id',
+      phone: data.phone || '+62 812-3456-7890',
+      bio: data.bio || 'Akun admin utama untuk pengelolaan dan moderasi platform Lokama.',
+      photoPreview: data.photo_data || undefined,
+    },
+    notifications: data.notifications ?? {
+      newReports: true,
+      urgentTickets: true,
+      expansionSubmissions: true,
+      dailyDigest: false,
+    },
+    systemPrefs: data.system_prefs ?? {
+      autoFlagThreshold: '3',
+      productModerationMode: 'manual',
+      logRetentionDays: '365',
+      maintenanceBanner: false,
+    },
+    lastLoginAt: data.last_login_at ? formatAdminDateTime(data.last_login_at) : 'Hari Ini',
+    createdAt: data.created_at ? formatAdminDate(data.created_at) : '01 Jan 2025',
+  };
+}
+
+export function mapBackendReportToRow(report: BackendReport): UserReportRow {
   const statusMap: Record<string, UserReportRow['status']> = {
     open: 'Baru',
+    in_progress: 'Diproses',
     resolved: 'Ditinjau',
     dismissed: 'Ditolak',
   };
-  const dt = new Date(report.created_at);
-  const formatted = Number.isNaN(dt.getTime())
-    ? 'Baru saja'
-    : dt.toLocaleString('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+  const validCat = (
+    ['Spam Listing', 'Penyalahgunaan Akun', 'Konten Menyesatkan', 'Pelanggaran Hak Cipta'] as const
+  ).includes(report.category as UserReportRow['category'])
+    ? (report.category as UserReportRow['category'])
+    : 'Konten Menyesatkan';
+  const targetType: UserReportRow['targetType'] = report.target_type === 'Akun' ? 'Akun' : 'UMKM';
   return {
-    id: 'live-' + report.id,
-    reportCode: `#LP-${4600 + index}`,
-    reporterName: 'Pengguna Lokama',
-    targetType: 'UMKM',
-    targetLabel: `UMKM: ${report.business_name}`,
+    id: report.id,
+    reportCode: `#LP-${report.id.replace(/-/g, '').slice(0, 4).toUpperCase()}`,
+    reporterName: report.reporter_name || 'Pengguna Lokama',
+    targetType,
+    targetLabel: `${targetType}: ${report.business_name}`,
     targetName: report.business_name,
-    category: 'Konten Menyesatkan',
-    hasEvidence: true,
+    category: validCat,
+    hasEvidence: report.has_evidence ?? true,
     status: statusMap[report.status] ?? 'Diproses',
-    reportedAt: formatted,
+    reportedAt: formatAdminDateTime(report.created_at),
     summary: report.reason,
+    rejectionReason: report.rejection_reason || undefined,
     backendReport: report,
   };
 }

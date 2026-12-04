@@ -1,4 +1,4 @@
-import { type ChangeEvent, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Download,
@@ -24,10 +24,16 @@ import { AdminPagination, StatusPill, useResponsivePageSize } from './AdminUiPri
 export function AdminReportsSection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onReviewReport,
 }: {
   rows: UserReportRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onReviewReport: (row: UserReportRow) => void;
 }) {
   const [localSearch, setLocalSearch] = useState('');
@@ -161,7 +167,35 @@ export function AdminReportsSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  Memuat laporan pengguna dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={9}
@@ -263,10 +297,16 @@ export function AdminReportsSection({
 export function AdminTicketsSection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onOpenTicket,
 }: {
   rows: SupportTicketRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenTicket: (row: SupportTicketRow) => void;
 }) {
   const [localSearch, setLocalSearch] = useState('');
@@ -385,7 +425,35 @@ export function AdminTicketsSection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  Memuat tiket bantuan dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={9}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={9}
@@ -464,10 +532,16 @@ export function AdminTicketsSection({
 export function AdminActivitySection({
   rows,
   globalSearch,
+  loading,
+  error,
+  onRetry,
   onExportCsv,
 }: {
   rows: ActivityLogRow[];
   globalSearch: string;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onExportCsv: (filteredRows: ActivityLogRow[]) => void;
 }) {
   const [localSearch, setLocalSearch] = useState('');
@@ -476,6 +550,11 @@ export function AdminActivitySection({
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const pageSize = useResponsivePageSize(50);
+
+  const adminNames = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.admin).filter(Boolean))).sort(),
+    [rows],
+  );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -545,8 +624,14 @@ export function AdminActivitySection({
           }}
         >
           <option value="all">Semua Admin</option>
-          <option value="Admin Internal">Admin Internal</option>
-          <option value="Moderator Sistem">Moderator Sistem</option>
+          {adminNames.map((item) => (
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -592,7 +677,35 @@ export function AdminActivitySection({
             </tr>
           </thead>
           <tbody>
-            {displayRows.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="admin-empty-cell"
+                >
+                  Memuat log aktivitas dari server…
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="admin-empty-cell"
+                >
+                  {error}{' '}
+                  {onRetry && (
+                    <button
+                      type="button"
+                      className="admin-btn-xs-soft"
+                      style={{ marginLeft: 8 }}
+                      onClick={onRetry}
+                    >
+                      Coba lagi
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ) : displayRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={6}
@@ -651,6 +764,9 @@ export function AdminSettingsSection({
   profile,
   notifications,
   systemPrefs,
+  lastLoginAt,
+  createdAt,
+  saving,
   onSaveProfile,
   onSaveNotifications,
   onSaveSystemPrefs,
@@ -658,6 +774,9 @@ export function AdminSettingsSection({
   profile: AdminProfileSettings;
   notifications: AdminNotificationPrefs;
   systemPrefs: AdminSystemPrefs;
+  lastLoginAt?: string;
+  createdAt?: string;
+  saving?: boolean;
   onSaveProfile: (next: AdminProfileSettings) => void;
   onSaveNotifications: (next: AdminNotificationPrefs) => void;
   onSaveSystemPrefs: (next: AdminSystemPrefs) => void;
@@ -668,6 +787,18 @@ export function AdminSettingsSection({
   const [draftSystem, setDraftSystem] = useState<AdminSystemPrefs>(systemPrefs);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setDraftProfile(profile);
+  }, [profile]);
+
+  useEffect(() => {
+    setDraftNotif(notifications);
+  }, [notifications]);
+
+  useEffect(() => {
+    setDraftSystem(systemPrefs);
+  }, [systemPrefs]);
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -1091,24 +1222,25 @@ export function AdminSettingsSection({
             </div>
             <div className="admin-summary-row">
               <span>Terakhir Login</span>
-              <strong>Hari Ini, 08:15</strong>
+              <strong>{lastLoginAt || 'Hari Ini'}</strong>
             </div>
             <div className="admin-summary-row">
               <span>Dibuat</span>
-              <strong>01 Jan 2025</strong>
+              <strong>{createdAt || '01 Jan 2025'}</strong>
             </div>
           </div>
           <button
             type="button"
             className="admin-btn-primary"
             style={{ width: '100%' }}
+            disabled={saving}
             onClick={() => {
               if (activeTab === 'notifikasi') onSaveNotifications(draftNotif);
               else if (activeTab === 'sistem') onSaveSystemPrefs(draftSystem);
               else onSaveProfile(draftProfile);
             }}
           >
-            Simpan Perubahan
+            {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
           </button>
         </aside>
       </div>

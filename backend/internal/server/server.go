@@ -115,6 +115,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	a.registerInsights(v1)
 	a.registerExpansion(v1)
 	a.registerPlatform(v1)
+	a.registerAdmin(v1)
 	return app
 }
 

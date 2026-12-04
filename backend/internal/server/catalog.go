@@ -270,7 +270,7 @@ func (a api) catalog(c fiber.Ctx) error {
 	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug,p.image_id,
  NULLIF(p.price_amount,0) AS public_price FROM lokama.products p
  JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
- WHERE b.visibility='public' AND u.status='active' AND p.visibility='public' AND NOT p.archived
+ WHERE b.visibility='public' AND u.status='active' AND p.visibility='public' AND p.moderation_status='published' AND NOT p.archived
  AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR strpos(lower(b.name),lower($1))>0)
  AND ($2='' OR p.category=$2) AND ($3='' OR b.slug=$3)
  AND ($5::bigint=0 OR p.price_amount >= $5) AND ($6::bigint=0 OR p.price_amount BETWEEN 1 AND $6)
