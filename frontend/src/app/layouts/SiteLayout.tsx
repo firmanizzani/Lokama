@@ -39,6 +39,12 @@ function UmkmFallbackTopbar() {
   return <WorkspaceTopbar umkm />;
 }
 
+function AdminFallbackTopbar() {
+  const account = useAccount();
+  if (account.data?.role === 'admin') return null;
+  return <WorkspaceTopbar umkm={false} />;
+}
+
 function MenuGroup({ title, links }: { title: string; links: [string, string][] }) {
   const el = useRef<HTMLDetailsElement>(null);
   const location = useLocation();
@@ -99,6 +105,7 @@ export function Layout() {
   }, [location.pathname, location.hash]);
   const workspace = /^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname);
   const umkmWorkspace = /^\/app(\/|$)/.test(location.pathname);
+  const adminWorkspace = /^\/admin(\/|$)/.test(location.pathname);
   if (/^\/mitra-modal(\/|$)/.test(location.pathname))
     return (
       <>
@@ -121,11 +128,17 @@ export function Layout() {
       <>
         <a
           className="skip"
-          href={location.pathname.startsWith('/app') ? '#workspace-content' : '#konten'}
+          href={umkmWorkspace || adminWorkspace ? '#workspace-content' : '#konten'}
         >
           Lewati navigasi
         </a>
-        {umkmWorkspace ? <UmkmFallbackTopbar /> : <WorkspaceTopbar umkm={false} />}
+        {umkmWorkspace ? (
+          <UmkmFallbackTopbar />
+        ) : adminWorkspace ? (
+          <AdminFallbackTopbar />
+        ) : (
+          <WorkspaceTopbar umkm={false} />
+        )}
         <main
           id="konten"
           className="workspace-pages"

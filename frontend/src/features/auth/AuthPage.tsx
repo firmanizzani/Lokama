@@ -48,7 +48,7 @@ function safeTarget(value: string | null) {
     return '/app';
   const parsed = new URL(value, window.location.origin);
   return parsed.origin === window.location.origin &&
-    /^\/(?:app(?:\/|$)|onboarding$|umkm\/|ekspansi\/|diskusi\/|mitra-modal(?:\/|$)|admin$)/.test(
+    /^\/(?:app(?:\/|$)|onboarding$|umkm\/|ekspansi\/|diskusi\/|mitra-modal(?:\/|$)|admin(?:\/|$))/.test(
       parsed.pathname,
     )
     ? parsed.pathname + parsed.search
