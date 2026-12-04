@@ -13,12 +13,22 @@ import (
 
 func (a api) partnerships(c fiber.Ctx) error {
 	return a.actorRead(c, `SELECT COALESCE(jsonb_agg(to_jsonb(t)),'[]'::jsonb) FROM (
- SELECT k.*,p.name AS product_name, b.name AS producer_name, r.name AS retailer_name,$1::uuid AS viewer_id,
+ SELECT k.*,p.name AS product_name,p.unit,p.category AS product_category,
+ b.name AS producer_name, r.name AS retailer_name,$1::uuid AS viewer_id,
+ peer.name AS partner_name,peer.slug AS partner_slug,peer.category AS partner_category,
+ CASE WHEN peer.visibility='public' THEN peer.image_id END AS partner_image_id,
+ (SELECT COALESCE(sum(s.available_quantity),0) FROM lokama.shipments s WHERE s.partnership_id=k.id) AS consigned_quantity,
+ (SELECT COALESCE(sum(GREATEST(0,inv.total_amount-(SELECT COALESCE(sum(pay.amount),0) FROM lokama.payments pay WHERE pay.invoice_id=inv.id AND pay.status='confirmed'))),0)
+  FROM lokama.invoices inv WHERE inv.partnership_id=k.id AND inv.due_date<`+businessDate+`) AS overdue_amount,
+ GREATEST(0,(SELECT COALESCE(sum(e.amount),0) FROM lokama.payable_events e WHERE e.partnership_id=k.id)
+  -(SELECT COALESCE(sum(pay.amount),0) FROM lokama.payments pay JOIN lokama.invoices inv ON inv.id=pay.invoice_id
+    WHERE inv.partnership_id=k.id AND pay.status='confirmed')) AS outstanding_amount,
  (SELECT COALESCE(jsonb_agg(to_jsonb(g)||jsonb_build_object('acceptances',
   (SELECT COALESCE(jsonb_agg(x.business_id),'[]'::jsonb) FROM lokama.agreement_acceptances x WHERE x.agreement_id=g.id))
   ORDER BY g.revision DESC),'[]'::jsonb) FROM lokama.agreement_versions g WHERE g.partnership_id=k.id AND g.state<>'superseded') AS agreements
  FROM lokama.partnerships k JOIN lokama.products p ON p.id=k.product_id
  JOIN lokama.businesses b ON b.id=k.producer_id JOIN lokama.businesses r ON r.id=k.retailer_id
+ JOIN lokama.businesses peer ON peer.id=CASE WHEN k.producer_id=$1::uuid THEN k.retailer_id ELSE k.producer_id END
  WHERE $1::uuid IN (k.producer_id,k.retailer_id) ORDER BY k.created_at DESC LIMIT 100) t`)
 }
 

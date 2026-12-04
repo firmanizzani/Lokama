@@ -173,6 +173,12 @@ try {
  await api('producer','/applications/'+app.id+'/decision',404,{expected_version:app.version,decision:'accepted'})
  await api('retailer','/applications/'+app.id+'/decision',200,{expected_version:app.version,decision:'accepted'})
  assert.equal((await api('retailer','/applications'))[0].comments[0].body,'Bisa memasok Jumat pagi.')
+ const partnerProfile=await api('retailer','/businesses/'+businesses.producer.slug)
+ const applicationRow=(await api('retailer','/applications'))[0]
+ assert.equal(applicationRow.partner_name,partnerProfile.name)
+ assert.equal(applicationRow.partner_image_id,partnerProfile.image_id,'Application photo must use the current store profile')
+ assert.equal(applicationRow.partner_category,partnerProfile.category)
+ assert.equal((await api('retailer','/partnerships'))[0].partner_image_id,partnerProfile.image_id,'Partnership and application photos must match')
  const partnership=(await api('producer','/partnerships'))[0]
  const term=await api('producer','/partnerships/'+partnership.id+'/agreements',201,{expected_version:partnership.version,unit_sale_price:12000,unit_settlement_price:9000,min_quantity:5,settlement_due_days:7,delivery_terms:'Kirim setiap Jumat',return_terms:'Kemasan utuh',loss_terms:'Diskusikan bersama',ending_terms:'Selesaikan stok'})
  const acceptance={expected_version:term.revision}
@@ -195,6 +201,12 @@ try {
  assert.equal(stock.incoming[0].available_quantity,28)
  assert.equal(stock.incoming[0].transit_quantity,2)
  assert.equal(stock.incoming[0].producer_id,businesses.producer.id)
+ for (const actor of ['producer','retailer']) {
+  const partnerCard=(await api(actor,'/partnerships')).find(k=>k.id===partnership.id)
+  assert.equal(partnerCard.consigned_quantity,28)
+  assert.equal(partnerCard.outstanding_amount,0)
+  assert.equal(partnerCard.partner_name,actor==='producer'?businesses.retailer.name:businesses.producer.name)
+ }
  assert.deepEqual(await api('outsider','/shipments'),[])
  assert.equal((await api('producer','/inventory/ledger')).length,5)
  const coffee=await api('retailer','/products',201,{name:'Kopi Susu',sku:'KP-01',category:'minuman',unit:'gelas',price_amount:10000,visibility:'private'})
@@ -238,6 +250,11 @@ try {
  assert.ok(!Object.hasOwn(producerSales[0],'total_amount'))
  assert.deepEqual(await api('outsider','/invoices'),[])
  assert.equal((await api('retailer','/inventory/balances')).incoming[0].available_quantity,27)
+ for (const actor of ['producer','retailer']) {
+  const partnerCard=(await api(actor,'/partnerships')).find(k=>k.id===partnership.id)
+  assert.equal(partnerCard.consigned_quantity,27)
+  assert.equal(partnerCard.outstanding_amount,9000,'Unbilled sales must appear as pending settlement')
+ }
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const bill={partnership_id:partnership.id,period_start:day,period_end:day}
  await api('retailer','/invoices/generate',403,bill)
@@ -262,6 +279,7 @@ try {
  row=(await api('retailer','/invoices'))[0]
  assert.equal(row.confirmed_amount,5000)
  assert.equal(row.pending_amount,0)
+ assert.equal((await api('retailer','/partnerships')).find(k=>k.id===partnership.id).outstanding_amount,4000,'Confirmed payments reduce the card balance')
  const fullReceipt=await api('retailer','/sales/'+sale.id)
  const brownieLine=fullReceipt.allocations.find(x=>x.product_name==='Brownies')
  let correction=await api('retailer','/sales/'+sale.id+'/corrections',201,{allocation_id:brownieLine.id,quantity:1,condition:'sellable',reason:'Pelanggan mengembalikan barang'})

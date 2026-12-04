@@ -20,11 +20,12 @@ func (a api) registerPlatform(v1 fiber.Router) {
 const notificationEvents = `WITH actor AS (SELECT user_id FROM lokama.profiles WHERE user_id=$1::uuid),
  own AS (SELECT b.id FROM lokama.businesses b JOIN actor u ON b.owner_id=u.user_id),
  events AS (
-  SELECT 'application:'||a.id||':'||a.version AS event_key,'Pengajuan kemitraan: '||p.name AS title,
-    '/app/kemitraan' AS target,a.created_at AS occurred_at FROM lokama.applications a JOIN lokama.products p ON p.id=a.product_id
+  SELECT 'application:'||a.id||':'||a.version AS event_key,
+    CASE a.status WHEN 'accepted' THEN 'Pengajuan disetujui: ' WHEN 'rejected' THEN 'Pengajuan ditolak: ' WHEN 'withdrawn' THEN 'Pengajuan ditarik: ' ELSE 'Pengajuan kemitraan baru: ' END||p.name AS title,
+    '/app/kemitraan?view=applications' AS target,a.created_at AS occurred_at FROM lokama.applications a JOIN lokama.products p ON p.id=a.product_id
     JOIN own ON own.id IN (a.producer_id,a.retailer_id) WHERE a.initiated_by<>own.id OR a.status<>'pending'
   UNION ALL
-  SELECT 'agreement:'||g.id||':'||g.state,'Versi kesepakatan: '||p.name,'/app/kemitraan',g.created_at
+  SELECT 'agreement:'||g.id||':'||g.state,'Versi kesepakatan: '||p.name,'/app/kemitraan?status=all',g.created_at
   FROM lokama.agreement_versions g JOIN lokama.partnerships k ON k.id=g.partnership_id JOIN own ON own.id IN (k.producer_id,k.retailer_id)
   JOIN lokama.products p ON p.id=k.product_id WHERE g.state IN ('proposed','active')
   UNION ALL
@@ -40,7 +41,7 @@ const notificationEvents = `WITH actor AS (SELECT user_id FROM lokama.profiles W
   SELECT 'invoice:'||i.id,'Tagihan konsinyasi tersedia','/app/setoran',i.created_at
   FROM lokama.invoices i JOIN lokama.partnerships k ON k.id=i.partnership_id JOIN own ON own.id=k.retailer_id
   UNION ALL
-  SELECT 'payment:'||p.id||':'||p.status,'Perubahan laporan setoran','/app/setoran',greatest(p.created_at,p.decided_at)
+  SELECT 'payment:'||p.id||':'||p.status,CASE p.status WHEN 'confirmed' THEN 'Setoran dikonfirmasi' WHEN 'rejected' THEN 'Setoran ditolak' ELSE 'Setoran menunggu konfirmasi' END,'/app/setoran',greatest(p.created_at,p.decided_at)
   FROM lokama.payments p JOIN lokama.invoices i ON i.id=p.invoice_id JOIN lokama.partnerships k ON k.id=i.partnership_id
   JOIN own ON own.id IN (k.producer_id,k.retailer_id)
   UNION ALL

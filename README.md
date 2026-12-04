@@ -56,6 +56,10 @@ Buka akun toko di browser biasa dan akun Bu Rina di browser lain atau jendela in
 
 Akun `investor@lokama.com` tetap terpisah untuk demo mitra modal. Seed memakai email baru Bu Rina dan tetap mengenali email demo lama tanpa menggandakan usaha atau transaksi. Seed SQL tidak membuat password maupun identitas login Supabase.
 
+Halaman Kemitraan memiliki tab Mitra Aktif, Pengajuan, Peluang Kemitraan, Rekomendasi Mitra, dan Kondisi Mitra. Detail mitra menampilkan Ringkasan, Produk, Kesepakatan, serta Riwayat dari kerja sama yang dipilih. Pengajuan baru memakai tiga langkah: Data Pengajuan, Detail Produk, dan Konfirmasi; setiap produk menghasilkan satu pengajuan. Usulan harga bersifat opsional dan dicantumkan pada pesan, sementara harga final mengikuti kesepakatan bersama.
+
+Nama, kategori, dan foto usaha memakai profil toko yang sama di setiap halaman. Saldo setoran mencakup penjualan yang belum ditagihkan, dikurangi pembayaran yang sudah dikonfirmasi. Data pengajuan, kemitraan, pengiriman, pasokan, tagihan, dan notifikasi diperbarui otomatis setiap 15 detik selama halaman aktif. Untuk tombol Hubungi Mitra, pastikan migrasi `0013_partner_chat.sql` sudah diterapkan; akses percakapan dibatasi pada mitra yang terhubung.
+
 ## Uji dan deploy
 
 Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Untuk regresi lintas modul, pasang dependensi tests/integration, bangun backend ke direktori temporer, lalu jalankan node tests/integration/business-flow.mjs dengan path executable. Suite memakai PostgreSQL dan layanan Auth/Storage tiruan di localhost.

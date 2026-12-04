@@ -9,5 +9,14 @@ export function privateQueryOptions<T>(path: string, token: string, accountID: s
 }
 
 export function usePrivate<T>(path: string, token: string, accountID: string, enabled = true) {
-  return useQuery({ ...privateQueryOptions<T>(path, token, accountID), enabled });
+  const live =
+    /^\/(applications|partnerships|shipments|supply-requests|invoices|notifications)(?:[/?]|$)/.test(
+      path,
+    );
+  return useQuery({
+    ...privateQueryOptions<T>(path, token, accountID),
+    enabled,
+    refetchInterval: enabled && live ? 15_000 : false,
+    refetchIntervalInBackground: false,
+  });
 }

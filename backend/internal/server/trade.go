@@ -292,11 +292,14 @@ func (a api) createApplication(c fiber.Ctx) error {
 
 func (a api) applications(c fiber.Ctx) error {
 	return a.actorRead(c, `SELECT COALESCE(jsonb_agg(to_jsonb(t)),'[]'::jsonb) FROM (
- SELECT app.*,p.name AS product_name,b.name AS producer_name,r.name AS retailer_name,$1::uuid AS viewer_id,
+ SELECT app.*,p.name AS product_name,p.category,p.unit,b.name AS producer_name,r.name AS retailer_name,$1::uuid AS viewer_id,
+ peer.name AS partner_name,peer.slug AS partner_slug,peer.category AS partner_category,
+ CASE WHEN peer.visibility='public' THEN peer.image_id END AS partner_image_id,
  (SELECT COALESCE(jsonb_agg(jsonb_build_object('body',body,'author_id',author_id,'created_at',created_at) ORDER BY created_at),'[]'::jsonb)
   FROM lokama.application_comments x WHERE x.application_id=app.id) AS comments
  FROM lokama.applications app JOIN lokama.products p ON p.id=app.product_id
  JOIN lokama.businesses b ON b.id=app.producer_id JOIN lokama.businesses r ON r.id=app.retailer_id
+ JOIN lokama.businesses peer ON peer.id=CASE WHEN app.producer_id=$1::uuid THEN app.retailer_id ELSE app.producer_id END
  WHERE $1::uuid IN (app.producer_id,app.retailer_id) ORDER BY app.created_at DESC LIMIT 100) t`)
 }
 

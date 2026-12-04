@@ -1,4 +1,5 @@
 import { ChatHeaderLink } from './ChatHeaderLink';
+import { PartnershipNavigation } from '../partnerships/PartnershipNavigation';
 import { WorkspaceHeaderActionsTarget, WorkspaceHeadingTarget } from './workspace-heading-context';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
@@ -83,7 +84,7 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         path: '/app/kemitraan',
         icon: Handshake,
         sections: [
-          { title: 'Pengajuan', path: '/app/kemitraan' },
+          { title: 'Mitra & pengajuan', path: '/app/kemitraan' },
           { title: 'Peluang', path: '/app/peluang' },
           { title: 'Rekomendasi', path: '/app/kemitraan/rekomendasi' },
           { title: 'Kondisi mitra', path: '/app/kemitraan/kondisi' },
@@ -96,7 +97,7 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         sections: [
           { title: 'Pengiriman', path: '/app/konsinyasi/pengiriman' },
           { title: 'Retur', path: '/app/konsinyasi/retur' },
-          { title: 'Pasokan', path: '/app/pasokan' },
+          { title: 'Permintaan barang', path: '/app/pasokan' },
         ],
       },
       {
@@ -147,8 +148,7 @@ function resolveEntry(location: ReturnType<typeof useLocation>) {
     const parent = navigation.find((item) => item.path === '/app/ekspansi');
     return { parent, entry: { title: 'Diskusi simulasi', path: '/app/ekspansi#diskusi-ekspansi' } };
   }
-  if (pathname === '/app/chat')
-    return { parent: null, entry: { title: 'Chat', path: pathname } };
+  if (pathname === '/app/chat') return { parent: null, entry: { title: 'Chat', path: pathname } };
   if (pathname === '/app/notifikasi')
     return { parent: null, entry: { title: 'Notifikasi', path: pathname } };
   if (pathname === '/app/pengaturan')
@@ -237,7 +237,11 @@ export function WorkspaceHeaderActions({
     );
   }
   return (
-    <div className={isSidebar ? 'workspace-account-actions umkm-sidebar-actions' : 'workspace-account-actions'}>
+    <div
+      className={
+        isSidebar ? 'workspace-account-actions umkm-sidebar-actions' : 'workspace-account-actions'
+      }
+    >
       {showBell && (
         <Link
           className={isSidebar ? 'workspace-nav-entry' : 'icon-button workspace-bell'}
@@ -269,7 +273,9 @@ export function WorkspaceHeaderActions({
       >
         <summary
           className="button outline"
-          aria-label={account.data.business?.name ? 'Menu akun ' + account.data.business.name : 'Menu akun'}
+          aria-label={
+            account.data.business?.name ? 'Menu akun ' + account.data.business.name : 'Menu akun'
+          }
           title={account.data.business?.name || 'Menu akun'}
         >
           <CatalogImage
@@ -360,7 +366,13 @@ function readSidebarPreference() {
   }
 }
 
-export function WorkspaceFrame({ children, heading }: { children: ReactNode; heading?: ReactNode }) {
+export function WorkspaceFrame({
+  children,
+  heading,
+}: {
+  children: ReactNode;
+  heading?: ReactNode;
+}) {
   const { session } = useSession();
   const queryClient = useQueryClient();
   function preload(path: string) {
@@ -443,12 +455,23 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
             />
           )}
         </button>
-        <div className="umkm-header-heading" ref={setHeadingTarget}>
+        <div
+          className="umkm-header-heading"
+          ref={setHeadingTarget}
+        >
           {heading}
         </div>
-        <div className="umkm-header-actions" ref={setHeaderActionsTarget} />
+        <div
+          className="umkm-header-actions"
+          ref={setHeaderActionsTarget}
+        />
         <div className="umkm-header-utilities">
-          {session && <ChatHeaderLink token={session.access_token} accountID={session.user.id} />}
+          {session && (
+            <ChatHeaderLink
+              token={session.access_token}
+              accountID={session.user.id}
+            />
+          )}
           <Link
             className="icon-button workspace-bell"
             to="/app/notifikasi"
@@ -456,7 +479,10 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
             aria-label="Notifikasi"
             aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
           >
-            <Bell size={19} aria-hidden="true" />
+            <Bell
+              size={19}
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </header>
@@ -547,14 +573,20 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
                 aria-current={location.pathname === '/app/pengaturan' ? 'page' : undefined}
                 onClick={closeOnMobile}
               >
-                <Settings size={17} aria-hidden="true" />
+                <Settings
+                  size={17}
+                  aria-hidden="true"
+                />
                 <span>Pengaturan</span>
               </Link>
             </div>
           </nav>
         </div>
         <div className="umkm-sidebar-footer">
-          <WorkspaceHeaderActions placement="sidebar" showBell={false} />
+          <WorkspaceHeaderActions
+            placement="sidebar"
+            showBell={false}
+          />
         </div>
       </aside>
       <div
@@ -562,7 +594,10 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
         id="workspace-content"
         tabIndex={-1}
       >
-        {parent?.sections && parent.path !== '/app/laporan' && (
+        {parent?.path === '/app/kemitraan' && location.pathname !== '/app/kemitraan' && (
+          <PartnershipNavigation />
+        )}
+        {parent?.sections && parent.path !== '/app/laporan' && parent.path !== '/app/kemitraan' && (
           <nav
             className="workspace-section-nav"
             aria-label={'Bagian ' + parent.title}
@@ -613,11 +648,17 @@ export function WorkspaceFrame({ children, heading }: { children: ReactNode; hea
               aria-label="Tutup Asisten AI"
               onClick={() => assistantDialog.current?.close()}
             >
-              <X size={20} aria-hidden="true" />
+              <X
+                size={20}
+                aria-hidden="true"
+              />
             </button>
             {assistantMounted && (
               <Suspense fallback={<Notice>Memuat Asisten AI…</Notice>}>
-                <WorkspaceAssistant token={session.access_token} inPanel />
+                <WorkspaceAssistant
+                  token={session.access_token}
+                  inPanel
+                />
               </Suspense>
             )}
           </dialog>

@@ -1,9 +1,9 @@
-import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
+import { NotificationInbox } from './NotificationInbox';
+
 import type { FormEvent } from 'react';
-import { Bell } from 'lucide-react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared/lib/api';
+
+import { Navigate, useLocation } from 'react-router-dom';
+
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { supabase, useAccount, useSession } from '../auth/session';
@@ -11,13 +11,6 @@ import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 
 type Props = { token: string; accountID: string };
-type Notification = {
-  event_key: string;
-  title: string;
-  target: string;
-  occurred_at: string;
-  read_at?: string;
-};
 type Report = {
   id: string;
   business_name: string;
@@ -38,63 +31,8 @@ const reportStates: Record<string, string> = {
   dismissed: 'Ditutup',
 };
 
-export function NotificationsWorkspace({ token, accountID }: Props) {
-  const result = usePrivate<Notification[]>('/notifications', token, accountID);
-  const query = useQueryClient();
-  async function mark(key: string) {
-    await api('/notifications/read', { method: 'POST', body: { event_key: key }, token });
-    await query.invalidateQueries({ queryKey: ['trade', accountID, '/notifications'] });
-  }
-  return (
-    <>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Notifikasi</h1>
-          <p>Pantau perubahan kemitraan, stok, tagihan, dan diskusi.</p>
-        </WorkspacePageHeading>
-      </div>
-      <BrowseStatus
-        loading={result.isPending}
-        error={result.error}
-        empty={result.data?.length === 0}
-        retry={() => void result.refetch()}
-      >
-        <div className="workspace-list">
-          {result.data?.map((n) => (
-            <article key={n.event_key}>
-              <div>
-                <h2>{n.title}</h2>
-                <p>
-                  {new Date(n.occurred_at).toLocaleString('id-ID')} ·{' '}
-                  {n.read_at ? 'Sudah dibaca' : 'Baru'}
-                </p>
-              </div>
-              <div className="actions">
-                {!n.read_at && (
-                  <button
-                    className="button ghost"
-                    onClick={() =>
-                      void mark(n.event_key).catch(() => {
-                        void result.refetch();
-                      })
-                    }
-                  >
-                    Tandai dibaca
-                  </button>
-                )}
-                <Link
-                  className="button outline"
-                  to={n.target}
-                >
-                  <Bell size={16} /> Buka
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
-      </BrowseStatus>
-    </>
-  );
+export function NotificationsWorkspace(props: Props) {
+  return <NotificationInbox {...props} />;
 }
 
 export function ReportBusinessForm({ slug }: { slug: string }) {

@@ -1,4 +1,15 @@
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
+import './cooperation.css';
+import { PartnershipCard, type PartnershipCardData } from './PartnershipCard';
+import { PartnershipNavigation } from './PartnershipNavigation';
+import { PartnershipOverview } from './PartnershipOverview';
+import {
+  PartnershipApplications,
+  PartnershipDetail,
+  PartnershipOpportunities,
+} from './PartnershipPages';
+import { PartnershipWizard } from './PartnershipWizard';
+import { categoryLabel } from '../../shared/lib/categories';
 import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
 import { publicImages } from '../../shared/lib/public-visuals';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
@@ -8,14 +19,16 @@ import {
   ArrowRight,
   MapPin,
   Handshake,
-  Clock3,
   FileText,
   Truck,
   PackageCheck,
   Boxes,
+  Search,
+  Plus,
+  Layers,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, money, type Business, type Product } from '../../shared/lib/api';
+import { api, money, type Product } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CategorySelect } from '../../shared/components/CategorySelect';
@@ -66,7 +79,7 @@ type Agreement = {
   loss_terms: string;
   ending_terms: string;
 };
-type Partnership = {
+type Partnership = PartnershipCardData & {
   id: string;
   version: number;
   status: string;
@@ -76,6 +89,7 @@ type Partnership = {
   retailer_name: string;
   viewer_id: string;
   producer_id: string;
+  retailer_id: string;
   agreements: Agreement[];
 };
 type StockLine = {
@@ -374,19 +388,29 @@ export function PublicOpportunities() {
   );
 }
 
-function OwnOpportunities({ token, accountID }: { token: string; accountID: string }) {
+function OwnOpportunities({
+  token,
+  accountID,
+  embedded = false,
+}: {
+  token: string;
+  accountID: string;
+  embedded?: boolean;
+}) {
   const opportunities = usePrivate<Opportunity[]>('/opportunities/me', token, accountID);
   const action = useTradeAction(token);
   return (
     <>
       <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Peluang usaha</h1>
-          <p>
-            Buat kebutuhan produk atau ajakan untuk toko mitra. Terbitkan profil usaha terlebih dahulu
-            agar peluang tampil publik.
-          </p>
-        </WorkspacePageHeading>
+        {!embedded && (
+          <WorkspacePageHeading>
+            <h1>Peluang usaha</h1>
+            <p>
+              Buat kebutuhan produk atau ajakan untuk toko mitra. Terbitkan profil usaha terlebih
+              dahulu agar peluang tampil publik.
+            </p>
+          </WorkspacePageHeading>
+        )}
       </div>
       {action.feedback}
       <Editor
@@ -531,134 +555,6 @@ function OwnOpportunities({ token, accountID }: { token: string; accountID: stri
   );
 }
 
-function ApplicationForm({ token, accountID }: { token: string; accountID: string }) {
-  const [params] = useSearchParams();
-  const slug = params.get('target') || '';
-  const opportunity = params.get('opportunity') || '';
-  const [position, setPosition] = useState(
-    params.get('position') === 'retailer' ? 'retailer' : 'producer',
-  );
-  const target = useQuery({
-    queryKey: ['discovery', 'detail', slug],
-    enabled: Boolean(slug),
-    queryFn: ({ signal }) =>
-      api<Business>('/businesses/' + encodeURIComponent(slug), { signal }).then((r) => r.data),
-  });
-  const own = usePrivate<Product[]>(
-    '/products',
-    token,
-    accountID,
-    Boolean(slug) && position === 'producer',
-  );
-  const other = useQuery({
-    queryKey: ['discovery', 'catalog', 'target', slug],
-    enabled: Boolean(slug) && position === 'retailer',
-    queryFn: ({ signal }) =>
-      api<Product[]>('/products/public?' + new URLSearchParams({ business: slug }), {
-        signal,
-      }).then((r) => r.data),
-  });
-  const action = useTradeAction(token);
-  if (!slug)
-    return (
-      <Link
-        className="text-link"
-        to="/umkm"
-      >
-        Temukan calon mitra <ArrowRight size={16} />
-      </Link>
-    );
-  if (target.isError) return <Notice error>{message(target.error)}</Notice>;
-  if (target.isPending) return <Notice>Memuat calon mitra…</Notice>;
-  const source = position === 'producer' ? own : other;
-  const products = source.data?.filter((p) => !p.archived) || [];
-  return (
-    <>
-      {action.feedback}
-      {source.isError && <Notice error>{message(source.error)}</Notice>}
-      <Editor
-        title={'Ajukan kerja sama ke ' + target.data.name}
-        action="Kirim pengajuan"
-        pending={action.pending}
-        submit={(f) =>
-          action.send(
-            '/applications',
-            {
-              target_slug: slug,
-              opportunity_id: opportunity,
-              position,
-              product_id: text(f, 'product_id'),
-              quantity: integer(f, 'quantity'),
-              schedule: text(f, 'schedule'),
-              note: text(f, 'note'),
-            },
-            'Pengajuan dikirim ke calon mitra.',
-          )
-        }
-      >
-        <label>
-          Posisi usahamu
-          <select
-            value={position}
-            disabled={Boolean(opportunity)}
-            onChange={(e) => setPosition(e.target.value)}
-          >
-            <option value="producer">Produsen</option>
-            <option value="retailer">Toko penerima</option>
-          </select>
-        </label>
-        <div className="form-grid">
-          <label>
-            Produk
-            <select
-              name="product_id"
-              required
-              defaultValue=""
-            >
-              <option value="">{source.isPending ? 'Memuat produk…' : 'Pilih produk'}</option>
-              {products.map((p) => (
-                <option
-                  key={p.id}
-                  value={p.id}
-                >
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Jumlah
-            <input
-              name="quantity"
-              type="number"
-              min={1}
-              max={1000000}
-              required
-            />
-          </label>
-        </div>
-        <label>
-          Jadwal
-          <input
-            name="schedule"
-            minLength={2}
-            maxLength={120}
-            required
-          />
-        </label>
-        <label>
-          Catatan
-          <textarea
-            name="note"
-            maxLength={800}
-            rows={3}
-          />
-        </label>
-      </Editor>
-    </>
-  );
-}
-
 function AgreementView({
   g,
   k,
@@ -715,326 +611,358 @@ function AgreementView({
 }
 
 function PartnershipSpace({ token, accountID }: { token: string; accountID: string }) {
+  const [params, setParams] = useSearchParams();
+  const requestedView = params.get('view');
+  const view =
+    requestedView === 'applications' || requestedView === 'start' || requestedView === 'detail'
+      ? requestedView
+      : requestedView === 'partners'
+        ? 'partners'
+        : params.has('target')
+          ? 'start'
+          : 'partners';
+
+  const [partnerSearch, setPartnerSearch] = useState('');
+  const [positionFilter, setPositionFilter] = useState('all');
+  const statusFilter = params.get('status') || 'active';
   const applications = usePrivate<Application[]>('/applications', token, accountID);
   const partnerships = usePrivate<Partnership[]>('/partnerships', token, accountID);
   const action = useTradeAction(token);
+  const pendingApplications = applications.data?.filter((a) => a.status === 'pending');
+  const visiblePartnerships = (partnerships.data || []).filter((k) => {
+    const isProducer = k.producer_id === k.viewer_id;
+    const peer = k.partner_name || (isProducer ? k.retailer_name : k.producer_name);
+    const matchesSearch =
+      `${peer} ${k.product_name} ${categoryLabel(k.partner_category || k.product_category)}`
+        .toLocaleLowerCase('id-ID')
+        .includes(partnerSearch.trim().toLocaleLowerCase('id-ID'));
+    return (
+      (statusFilter === 'all' || k.status === statusFilter) &&
+      matchesSearch &&
+      (positionFilter === 'all' || (positionFilter === 'producer' ? isProducer : !isProducer))
+    );
+  });
+  const listTitle =
+    statusFilter === 'negotiating'
+      ? 'Menunggu Kesepakatan'
+      : statusFilter === 'ended'
+        ? 'Riwayat Mitra'
+        : statusFilter === 'all'
+          ? 'Semua Mitra'
+          : 'Mitra Aktif';
+  if (view === 'applications')
+    return (
+      <PartnershipApplications
+        token={token}
+        accountID={accountID}
+      />
+    );
+  if (view === 'start')
+    return (
+      <PartnershipWizard
+        token={token}
+        accountID={accountID}
+      />
+    );
+  if (view === 'detail')
+    return (
+      <PartnershipDetail
+        token={token}
+        accountID={accountID}
+      />
+    );
   return (
     <>
       <WorkspacePageHeading>
         <h1>Kemitraan</h1>
-        <p>Kelola pengajuan kerja sama dan pantau kesepakatan titip jual.</p>
+        <p>Kelola jaringan mitra, pengajuan, dan kesepakatan usaha Anda.</p>
       </WorkspacePageHeading>
-      <OperationsSummary
-        items={[
-          {
-            label: 'Mitra aktif',
-            value: partnerships.data?.filter((k) => k.status === 'active').length,
-            icon: Handshake,
-            tone: 'green',
-          },
-          {
-            label: 'Menunggu kesepakatan',
-            value: partnerships.data?.filter((k) => k.status === 'negotiating').length,
-            icon: FileText,
-          },
-          {
-            label: 'Pengajuan menunggu',
-            value: applications.data?.filter((a) => a.status === 'pending').length,
-            icon: Clock3,
-            tone: 'orange',
-          },
-          { label: 'Total pengajuan', value: applications.data?.length, icon: Boxes },
-        ]}
+      <PartnershipOverview
+        active={partnerships.data?.filter((k) => k.status === 'active').length}
+        negotiating={partnerships.data?.filter((k) => k.status === 'negotiating').length}
+        pending={pendingApplications?.length}
+        total={applications.data?.length}
+        onChoose={(next, status) => {
+          setParams((previous) => {
+            const updated = new URLSearchParams(previous);
+            updated.set('view', next);
+            if (status) updated.set('status', status);
+            else updated.delete('status');
+            return updated;
+          });
+        }}
       />
+      <PartnershipNavigation />
       {action.feedback}
-      <div className="operations-layout operations-dashboard">
-        <section
-          className="operations-panel"
-          aria-label="Pengajuan kemitraan"
-        >
-          <div className="operations-panel-heading">
-            <h2 className="workspace-heading">Pengajuan kemitraan</h2>
-            <Link
-              className="text-link"
-              to="/app/kemitraan/rekomendasi"
+      <div className="cooperation-content">
+        {view === 'partners' && (
+          <>
+            <section
+              className="partnership-panel"
+              aria-label="Daftar mitra"
             >
-              Rekomendasi mitra
-            </Link>
-          </div>
-          <BrowseStatus
-            error={applications.error}
-            loading={applications.isPending}
-            empty={applications.data?.length === 0}
-            retry={() => void applications.refetch()}
-          >
-            <div className="trade-stack">
-              {applications.data?.map((a) => (
-                <article
-                  className="editor"
-                  key={a.id}
+              <div className="partnership-panel-heading">
+                <div>
+                  <h2>
+                    {listTitle}
+                    <span className="partnership-count">
+                      {partnerships.isPending ? '…' : visiblePartnerships.length} mitra
+                    </span>
+                  </h2>
+                  <p>Daftar mitra yang sudah terjalin kerja sama dengan usaha Anda.</p>
+                </div>
+                <Link
+                  className="button primary"
+                  to="/umkm"
                 >
-                  <h3>
-                    {a.product_name}{' '}
-                    <OperationsStatus
-                      tone={
-                        a.status === 'accepted'
-                          ? 'green'
-                          : a.status === 'pending'
-                            ? 'orange'
-                            : 'neutral'
-                      }
-                    >
-                      {label(a.status)}
-                    </OperationsStatus>
-                  </h3>
-                  <p>
-                    {a.producer_name} → {a.retailer_name} · {a.quantity} unit · {a.schedule}
-                  </p>
-                  {a.note && <p>{a.note}</p>}
-                  {a.comments.map((comment, i) => (
-                    <p
-                      className="trade-comment"
-                      key={i}
-                    >
-                      <b>{comment.author_id === a.viewer_id ? 'Usahamu' : 'Calon mitra'}</b>{' '}
-                      {comment.body}
-                    </p>
-                  ))}
-                  {a.status === 'pending' && (
-                    <>
-                      <Editor
-                        title="Komentar"
-                        action="Kirim komentar"
-                        pending={action.pending}
-                        submit={(f) =>
-                          action.send(
-                            '/applications/' + a.id + '/comments',
-                            { body: text(f, 'body') },
-                            'Komentar ditambahkan.',
-                          )
-                        }
-                      >
-                        <label>
-                          Pesan
-                          <textarea
-                            name="body"
-                            required
-                            maxLength={800}
-                            rows={2}
-                          />
-                        </label>
-                      </Editor>
-                      <div className="actions">
-                        {(a.initiated_by === a.viewer_id
-                          ? [['wid', 'Tarik pengajuan']]
-                          : [
-                              ['acc', 'Terima pengajuan'],
-                              ['rej', 'Tolak pengajuan'],
-                            ]
-                        ).map(([decision, caption]) => (
-                          <button
-                            key={decision}
-                            className="button outline"
-                            disabled={Boolean(action.pending)}
-                            onClick={() =>
-                              void action.send(
-                                '/applications/' + a.id + '/decision',
-                                {
-                                  ...version(a.version),
-                                  decision:
-                                    decision === 'wid'
-                                      ? 'withdrawn'
-                                      : decision === 'acc'
-                                        ? 'accepted'
-                                        : 'rejected',
-                                },
-                                'Status pengajuan diperbarui.',
-                              )
-                            }
-                          >
-                            {caption}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </article>
-              ))}
-            </div>
-          </BrowseStatus>
-        </section>
-        <section
-          className="operations-panel"
-          aria-label="Kesepakatan kemitraan"
-        >
-          <div className="operations-panel-heading">
-            <h2 className="workspace-heading">Kesepakatan</h2>
-            <Link
-              className="text-link"
-              to="/app/kemitraan/kondisi"
-            >
-              Kondisi kemitraan
-            </Link>
-          </div>
-          <BrowseStatus
-            error={partnerships.error}
-            loading={partnerships.isPending}
-            empty={partnerships.data?.length === 0}
-            retry={() => void partnerships.refetch()}
-          >
-            <div className="trade-stack">
-              {partnerships.data?.map((k) => (
-                <article
-                  key={k.id}
-                  className="editor"
-                >
-                  <h3>
-                    {k.product_name}{' '}
-                    <OperationsStatus
-                      tone={
-                        k.status === 'active'
-                          ? 'green'
-                          : k.status === 'negotiating'
-                            ? 'orange'
-                            : 'neutral'
-                      }
-                    >
-                      {label(k.status)}
-                    </OperationsStatus>
-                  </h3>
-                  <p>
-                    {k.producer_name} → {k.retailer_name}
-                  </p>
-                  {k.agreements.map((g) => (
-                    <AgreementView
-                      g={g}
-                      k={k}
-                      key={g.id}
-                      action={action}
+                  <Plus
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  Cari Mitra
+                </Link>
+              </div>
+              <div className="partnership-toolbar">
+                <label className="partnership-search">
+                  <Search
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Cari mitra, produk, atau kategori</span>
+                  <input
+                    type="search"
+                    placeholder="Cari nama mitra, produk, atau kategori..."
+                    value={partnerSearch}
+                    onChange={(event) => setPartnerSearch(event.target.value)}
+                  />
+                </label>
+                <label className="partnership-position">
+                  <Layers
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Posisi usaha Anda</span>
+                  <select
+                    value={positionFilter}
+                    onChange={(event) => setPositionFilter(event.target.value)}
+                  >
+                    <option value="all">Semua Posisi</option>
+                    <option value="retailer">Penerima titipan</option>
+                    <option value="producer">Produsen</option>
+                  </select>
+                </label>
+                <label className="partnership-status-filter">
+                  <span className="sr-only">Status kemitraan</span>
+                  <select
+                    value={statusFilter}
+                    onChange={(event) =>
+                      setParams((previous) => {
+                        const next = new URLSearchParams(previous);
+                        next.set('status', event.target.value);
+                        return next;
+                      })
+                    }
+                  >
+                    <option value="active">Aktif</option>
+                    <option value="negotiating">Perlu kesepakatan</option>
+                    <option value="ended">Berakhir</option>
+                    <option value="all">Semua Status</option>
+                  </select>
+                </label>
+              </div>
+              {!partnerships.isPending &&
+                !partnerships.error &&
+                visiblePartnerships.length === 0 && (
+                  <div className="partnership-empty">
+                    <Handshake
+                      size={28}
+                      aria-hidden="true"
                     />
-                  ))}
-                  {k.status !== 'ended' && (
-                    <details>
-                      <summary>Usulkan versi kesepakatan</summary>
-                      <Editor
-                        title="Ketentuan titip jual"
-                        action="Kirim usulan"
-                        pending={action.pending}
-                        submit={(f) =>
-                          action.send(
-                            '/partnerships/' + k.id + '/agreements',
-                            {
-                              expected_version: k.version,
-                              unit_sale_price: integer(f, 'sale'),
-                              unit_settlement_price: integer(f, 'settle'),
-                              min_quantity: integer(f, 'minimum'),
-                              settlement_due_days: integer(f, 'days'),
-                              delivery_terms: text(f, 'delivery'),
-                              return_terms: text(f, 'returns'),
-                              loss_terms: text(f, 'loss'),
-                              ending_terms: text(f, 'ending'),
-                            },
-                            'Versi kesepakatan diusulkan.',
-                          )
-                        }
+                    <h3>
+                      {partnerships.data?.length
+                        ? 'Tidak ada mitra yang sesuai'
+                        : 'Mulai kemitraan pertama Anda'}
+                    </h3>
+                    <p>
+                      {partnerships.data?.length
+                        ? 'Coba kata pencarian, posisi, atau status kemitraan lain.'
+                        : 'Temukan produsen atau toko, lalu ajukan kerja sama titip jual.'}
+                    </p>
+                    <div className="actions">
+                      <Link
+                        className="button primary"
+                        to="/umkm"
                       >
-                        <div className="form-grid">
-                          <label>
-                            Harga jual per unit (Rp)
-                            <input
-                              name="sale"
-                              type="number"
-                              min={1}
-                              max={1000000000}
-                              required
-                            />
-                          </label>
-                          <label>
-                            Harga setor per unit (Rp)
-                            <input
-                              name="settle"
-                              type="number"
-                              min={1}
-                              max={1000000000}
-                              required
-                            />
-                          </label>
-                        </div>
-                        <div className="form-grid">
-                          <label>
-                            Minimal kirim
-                            <input
-                              name="minimum"
-                              type="number"
-                              min={1}
-                              max={1000000}
-                              required
-                            />
-                          </label>
-                          <label>
-                            Tenggat setoran (hari)
-                            <input
-                              name="days"
-                              type="number"
-                              min={1}
-                              max={90}
-                              required
-                            />
-                          </label>
-                        </div>
-                        {(
-                          [
-                            ['delivery', 'Pengiriman'],
-                            ['returns', 'Retur'],
-                            ['loss', 'Rusak atau hilang'],
-                            ['ending', 'Pengakhiran'],
-                          ] as const
-                        ).map(([key, caption]) => (
-                          <label key={key}>
-                            {caption}
-                            <textarea
-                              name={key}
-                              required
-                              minLength={2}
-                              maxLength={800}
-                              rows={2}
-                            />
-                          </label>
-                        ))}
-                      </Editor>
-                    </details>
-                  )}
-                  {k.status !== 'ended' && (
-                    <button
-                      className="button ghost"
-                      disabled={Boolean(action.pending)}
-                      onClick={() => {
-                        if (window.confirm('Akhiri kemitraan dan hentikan titipan baru?'))
-                          void action.send(
-                            '/partnerships/' + k.id + '/end',
-                            version(k.version),
-                            'Kemitraan diakhiri.',
-                          );
-                      }}
+                        Cari Mitra <ArrowRight size={16} />
+                      </Link>
+                      {Boolean(partnerships.data?.length) && (
+                        <button
+                          type="button"
+                          className="button outline"
+                          onClick={() => {
+                            setPartnerSearch('');
+                            setPositionFilter('all');
+                            setParams({ view: 'partners', status: 'all' });
+                          }}
+                        >
+                          Reset Filter
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              <BrowseStatus
+                error={partnerships.error}
+                loading={partnerships.isPending}
+                empty={false}
+                retry={() => void partnerships.refetch()}
+              >
+                <div className="partnership-grid">
+                  {visiblePartnerships.map((k) => (
+                    <PartnershipCard
+                      key={k.id}
+                      partnership={k}
                     >
-                      Akhiri kemitraan
-                    </button>
-                  )}
-                </article>
-              ))}
-            </div>
-          </BrowseStatus>
-        </section>
-      </div>
-      <div
-        id="ajukan-kemitraan"
-        className="operations-anchor"
-        tabIndex={-1}
-      >
-        <ApplicationForm
-          token={token}
-          accountID={accountID}
-        />
+                      {k.status === 'negotiating' && (
+                        <Notice>
+                          Langkah berikutnya: usulkan ketentuan titip jual di bawah, lalu kedua
+                          pihak menyetujui versi yang sama untuk mengaktifkan kerja sama.
+                        </Notice>
+                      )}
+                      <details
+                        className="cooperation-agreement"
+                        open={k.status === 'negotiating' ? true : undefined}
+                      >
+                        <summary>
+                          {k.status === 'negotiating' ? 'Susun Kesepakatan' : 'Kelola Kesepakatan'}{' '}
+                          <ArrowRight
+                            size={15}
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        {k.agreements.map((g) => (
+                          <AgreementView
+                            g={g}
+                            k={k}
+                            key={g.id}
+                            action={action}
+                          />
+                        ))}
+                        {k.status !== 'ended' && (
+                          <details>
+                            <summary>Usulkan versi kesepakatan</summary>
+                            <Editor
+                              title="Ketentuan titip jual"
+                              action="Kirim usulan"
+                              pending={action.pending}
+                              submit={(f) =>
+                                action.send(
+                                  '/partnerships/' + k.id + '/agreements',
+                                  {
+                                    expected_version: k.version,
+                                    unit_sale_price: integer(f, 'sale'),
+                                    unit_settlement_price: integer(f, 'settle'),
+                                    min_quantity: integer(f, 'minimum'),
+                                    settlement_due_days: integer(f, 'days'),
+                                    delivery_terms: text(f, 'delivery'),
+                                    return_terms: text(f, 'returns'),
+                                    loss_terms: text(f, 'loss'),
+                                    ending_terms: text(f, 'ending'),
+                                  },
+                                  'Versi kesepakatan diusulkan.',
+                                )
+                              }
+                            >
+                              <div className="form-grid">
+                                <label>
+                                  Harga jual per unit (Rp)
+                                  <input
+                                    name="sale"
+                                    type="number"
+                                    min={1}
+                                    max={1000000000}
+                                    required
+                                  />
+                                </label>
+                                <label>
+                                  Harga setor per unit (Rp)
+                                  <input
+                                    name="settle"
+                                    type="number"
+                                    min={1}
+                                    max={1000000000}
+                                    required
+                                  />
+                                </label>
+                              </div>
+                              <div className="form-grid">
+                                <label>
+                                  Minimal kirim
+                                  <input
+                                    name="minimum"
+                                    type="number"
+                                    min={1}
+                                    max={1000000}
+                                    required
+                                  />
+                                </label>
+                                <label>
+                                  Tenggat setoran (hari)
+                                  <input
+                                    name="days"
+                                    type="number"
+                                    min={1}
+                                    max={90}
+                                    required
+                                  />
+                                </label>
+                              </div>
+                              {(
+                                [
+                                  ['delivery', 'Pengiriman'],
+                                  ['returns', 'Retur'],
+                                  ['loss', 'Rusak atau hilang'],
+                                  ['ending', 'Pengakhiran'],
+                                ] as const
+                              ).map(([key, caption]) => (
+                                <label key={key}>
+                                  {caption}
+                                  <textarea
+                                    name={key}
+                                    required
+                                    minLength={2}
+                                    maxLength={800}
+                                    rows={2}
+                                  />
+                                </label>
+                              ))}
+                            </Editor>
+                          </details>
+                        )}
+                        {k.status !== 'ended' && (
+                          <button
+                            className="button ghost"
+                            disabled={Boolean(action.pending)}
+                            onClick={() => {
+                              if (window.confirm('Akhiri kemitraan dan hentikan titipan baru?'))
+                                void action.send(
+                                  '/partnerships/' + k.id + '/end',
+                                  version(k.version),
+                                  'Kemitraan diakhiri.',
+                                );
+                            }}
+                          >
+                            Akhiri kemitraan
+                          </button>
+                        )}
+                      </details>
+                    </PartnershipCard>
+                  ))}
+                </div>
+              </BrowseStatus>
+            </section>
+          </>
+        )}
       </div>
     </>
   );
@@ -1252,12 +1180,13 @@ function StockSpace({ token, accountID }: { token: string; accountID: string }) 
 }
 
 function ShipmentSpace({ token, accountID }: { token: string; accountID: string }) {
+  const [params] = useSearchParams();
   const shipments = usePrivate<Shipment[]>('/shipments', token, accountID);
   const inventory = usePrivate<Inventory>('/inventory/balances', token, accountID);
   const partnerships = usePrivate<Partnership[]>('/partnerships', token, accountID);
   const active =
     partnerships.data?.filter((x) => x.status === 'active' && x.producer_id === x.viewer_id) || [];
-  const [selection, setSelection] = useState('');
+  const [selection, setSelection] = useState(params.get('partnership') || '');
   const [shipmentID, setShipmentID] = useState('');
   const selectedShipment =
     shipments.data?.find((item) => item.id === shipmentID) ?? shipments.data?.[0];
@@ -1266,7 +1195,7 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
   return (
     <>
       <WorkspacePageHeading>
-        <h1>Konsinyasi</h1>
+        <h1>Pengiriman & penerimaan</h1>
         <p>Kelola pengiriman batch dan konfirmasi penerimaan barang titipan.</p>
       </WorkspacePageHeading>
       <OperationsSummary
@@ -1292,10 +1221,28 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
         ]}
       />
       {action.feedback}
+      <div className="actions cooperation-tabs">
+        <Link
+          className="button outline"
+          to="/app/kemitraan"
+        >
+          Kembali ke mitra
+        </Link>
+        <Link
+          className="button outline"
+          to="/app/pasokan"
+        >
+          Permintaan barang
+        </Link>
+      </div>
+      <p>
+        Produsen mencatat pengiriman. Toko memilih “Detail” pada pengiriman masuk untuk mencatat
+        jumlah barang yang benar-benar diterima.
+      </p>
       {(inventory.isError || partnerships.isError) && (
         <Notice error>{message(inventory.error || partnerships.error)}</Notice>
       )}
-      <div className="operations-layout">
+      <div className={active.length > 0 ? 'operations-layout' : 'cooperation-content'}>
         <section
           className="operations-panel"
           aria-label="Daftar pengiriman"
@@ -1394,80 +1341,84 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
             </div>
           </BrowseStatus>
         </section>
-        <aside
-          id="kirim-titipan"
-          className="operations-anchor"
-          tabIndex={-1}
-        >
-          <Editor
-            title="Catat pengiriman"
-            action="Konfirmasi kirim"
-            pending={action.pending}
-            submit={(f) =>
-              action.send(
-                '/shipments',
-                {
-                  partnership_id: selection,
-                  batch_id: text(f, 'batch_id'),
-                  quantity: integer(f, 'quantity'),
-                },
-                'Pengiriman dicatat. Barang dalam perjalanan.',
-              )
-            }
+        {active.length > 0 && (
+          <aside
+            id="kirim-titipan"
+            className="operations-anchor"
+            tabIndex={-1}
           >
-            <label>
-              Kemitraan aktif
-              <select
-                value={selection}
-                onChange={(e) => setSelection(e.target.value)}
-                required
-              >
-                <option value="">Pilih kemitraan</option>
-                {active.map((k) => (
-                  <option
-                    value={k.id}
-                    key={k.id}
-                  >
-                    {k.product_name} → {k.retailer_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="form-grid">
+            <Editor
+              title="Catat pengiriman"
+              action="Konfirmasi kirim"
+              pending={action.pending}
+              submit={(f) =>
+                action.send(
+                  '/shipments',
+                  {
+                    partnership_id: selection,
+                    batch_id: text(f, 'batch_id'),
+                    quantity: integer(f, 'quantity'),
+                  },
+                  'Pengiriman dicatat. Barang dalam perjalanan.',
+                )
+              }
+            >
               <label>
-                Batch
+                Kemitraan aktif
                 <select
-                  key={selection}
-                  name="batch_id"
-                  defaultValue=""
+                  value={selection}
+                  onChange={(e) => setSelection(e.target.value)}
                   required
                 >
-                  <option value="">Pilih batch</option>
-                  {inventory.data?.own
-                    .filter((b) => b.product_id === current?.product_id && b.available_quantity > 0)
-                    .map((b) => (
-                      <option
-                        value={b.id}
-                        key={b.id}
-                      >
-                        {b.lot_code} · {b.available_quantity} {b.unit}
-                      </option>
-                    ))}
+                  <option value="">Pilih kemitraan</option>
+                  {active.map((k) => (
+                    <option
+                      value={k.id}
+                      key={k.id}
+                    >
+                      {k.product_name} → {k.retailer_name}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label>
-                Jumlah dikirim
-                <input
-                  name="quantity"
-                  type="number"
-                  min={1}
-                  max={1000000}
-                  required
-                />
-              </label>
-            </div>
-          </Editor>
-        </aside>
+              <div className="form-grid">
+                <label>
+                  Batch
+                  <select
+                    key={selection}
+                    name="batch_id"
+                    defaultValue=""
+                    required
+                  >
+                    <option value="">Pilih batch</option>
+                    {inventory.data?.own
+                      .filter(
+                        (b) => b.product_id === current?.product_id && b.available_quantity > 0,
+                      )
+                      .map((b) => (
+                        <option
+                          value={b.id}
+                          key={b.id}
+                        >
+                          {b.lot_code} · {b.available_quantity} {b.unit}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Jumlah dikirim
+                  <input
+                    name="quantity"
+                    type="number"
+                    min={1}
+                    max={1000000}
+                    required
+                  />
+                </label>
+              </div>
+            </Editor>
+          </aside>
+        )}
       </div>
     </>
   );
@@ -1484,10 +1435,13 @@ export function TradeWorkspace({
 }) {
   if (section === 'opportunities')
     return (
-      <OwnOpportunities
-        token={token}
-        accountID={accountID}
-      />
+      <PartnershipOpportunities>
+        <OwnOpportunities
+          token={token}
+          accountID={accountID}
+          embedded
+        />
+      </PartnershipOpportunities>
     );
   if (section === 'partnerships')
     return (

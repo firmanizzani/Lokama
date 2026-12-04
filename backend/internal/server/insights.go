@@ -235,7 +235,7 @@ func (a api) recommendations(c fiber.Ctx) error {
 	return a.actorRead(c, `WITH source AS (SELECT p.category,p.unit,b.city,b.public_latitude,b.public_longitude
   FROM lokama.products p JOIN lokama.businesses b ON b.id=p.business_id WHERE p.id=$2::uuid AND p.business_id=$1::uuid AND NOT p.archived)
  SELECT COALESCE(jsonb_agg(to_jsonb(t)),'[]'::jsonb) FROM (
- SELECT b.slug,b.name,b.city,b.category,
+ SELECT b.slug,b.name,b.city,b.category,b.image_id,b.description,
   (b.category=s.category OR match.category IS NOT NULL) AS category_matches,
   (lower(b.city)=lower(s.city)) AS same_city,
   CASE WHEN match.unit=s.unit THEN match.quantity END AS stated_quantity,match.schedule,
