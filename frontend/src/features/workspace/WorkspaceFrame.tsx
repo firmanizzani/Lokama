@@ -142,7 +142,7 @@ const groups: { title: string; items: NavigationItem[] }[] = [
 
 const navigation = groups.flatMap((group) => group.items);
 
-function resolveEntry(location: ReturnType<typeof useLocation>) {
+export function resolveEntry(location: ReturnType<typeof useLocation>) {
   const { pathname, search, hash } = location;
   if (pathname.startsWith('/app/diskusi/')) {
     const parent = navigation.find((item) => item.path === '/app/ekspansi');
@@ -182,9 +182,11 @@ function resolveEntry(location: ReturnType<typeof useLocation>) {
 export function WorkspaceHeaderActions({
   placement = 'header',
   showBell = true,
+  pending: preparing = false,
 }: {
   placement?: 'header' | 'sidebar';
   showBell?: boolean;
+  pending?: boolean;
 } = {}) {
   const { session } = useSession();
   const account = useAccount();
@@ -208,6 +210,32 @@ export function WorkspaceHeaderActions({
   }
 
   const isSidebar = placement === 'sidebar';
+  if (preparing)
+    return isSidebar ? (
+      <div className="workspace-account-actions umkm-sidebar-actions">
+        <details className="workspace-account umkm-sidebar-account">
+          <summary
+            className="button outline"
+            aria-label="Profil usaha sedang dimuat"
+            aria-disabled="true"
+            tabIndex={-1}
+            onClick={(event) => event.preventDefault()}
+          >
+            <span className="workspace-account-initial">
+              <Store
+                size={17}
+                aria-hidden="true"
+              />
+            </span>
+            <span className="workspace-account-label">
+              <span className="workspace-account-name">Profil usaha</span>
+              <span className="workspace-account-role">UMKM</span>
+            </span>
+          </summary>
+        </details>
+      </div>
+    ) : null;
+
   if (!session || account.data?.role !== 'business_manager') {
     return (
       <Link
@@ -369,14 +397,17 @@ function readSidebarPreference() {
 export function WorkspaceFrame({
   children,
   heading,
+  pending = false,
 }: {
   children: ReactNode;
   heading?: ReactNode;
+  pending?: boolean;
 }) {
   const { session } = useSession();
   const queryClient = useQueryClient();
   function preload(path: string) {
-    if (session) preloadWorkspaceData(queryClient, path, session.access_token, session.user.id);
+    if (session && !pending)
+      preloadWorkspaceData(queryClient, path, session.access_token, session.user.id);
   }
   const location = useLocation();
   const { parent, entry } = resolveEntry(location);
@@ -466,7 +497,7 @@ export function WorkspaceFrame({
           ref={setHeaderActionsTarget}
         />
         <div className="umkm-header-utilities">
-          {session && (
+          {session && !pending && (
             <ChatHeaderLink
               token={session.access_token}
               accountID={session.user.id}
@@ -584,6 +615,7 @@ export function WorkspaceFrame({
         </div>
         <div className="umkm-sidebar-footer">
           <WorkspaceHeaderActions
+            pending={pending}
             placement="sidebar"
             showBell={false}
           />
@@ -619,7 +651,7 @@ export function WorkspaceFrame({
           </WorkspaceHeaderActionsTarget.Provider>
         </WorkspaceHeadingTarget.Provider>
       </div>
-      {session && location.pathname !== '/app/ai' && (
+      {session && !pending && location.pathname !== '/app/ai' && (
         <>
           <button
             className="umkm-assistant-launcher"

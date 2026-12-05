@@ -1,3 +1,4 @@
+import { InvestorRouteState } from './InvestorRouteState';
 import { WorkspaceFrame } from '../workspace/WorkspaceFrame';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { CatalogImage } from '../../shared/components/Media';
@@ -758,12 +759,7 @@ export function CapitalArea() {
   const account = useAccount();
   const location = useLocation();
   const { section, id } = useParams();
-  if (loading || (session && account.isPending))
-    return (
-      <section className="container section">
-        <Notice>Memuat akun…</Notice>
-      </section>
-    );
+  if (loading || (session && account.isPending)) return <InvestorRouteState />;
   if (!session)
     return (
       <Navigate
@@ -773,11 +769,10 @@ export function CapitalArea() {
     );
   if (account.data?.role !== 'capital_partner')
     return (
-      <section className="container section">
-        <Notice error>
-          {account.error?.message || 'Halaman ini khusus akun calon mitra modal simulasi.'}
-        </Notice>
-      </section>
+      <InvestorRouteState
+        error={account.error?.message || 'Halaman ini khusus akun calon mitra modal simulasi.'}
+        retry={account.error ? () => void account.refetch() : undefined}
+      />
     );
   if (
     section &&
@@ -853,7 +848,9 @@ export function DiscussionPage() {
   );
   return account.data?.role === 'business_manager' && account.data.business ? (
     <WorkspaceFrame>{room}</WorkspaceFrame>
-  ) : room;
+  ) : (
+    room
+  );
 }
 
 export function DiscussionRoom({
@@ -865,20 +862,30 @@ export function DiscussionRoom({
 }: Props & { id: string; investor?: boolean; inbox?: boolean }) {
   const path = '/expansion/discussions/' + encodeURIComponent(id);
   const query = useQueryClient();
-  const room = useQuery({ ...privateQueryOptions<Discussion>(path, token, accountID), refetchInterval: inbox ? 8_000 : false });
+  const room = useQuery({
+    ...privateQueryOptions<Discussion>(path, token, accountID),
+    refetchInterval: inbox ? 8_000 : false,
+  });
   const lastRead = useRef('');
   const newest = room.data?.messages.at(-1)?.id;
   const isOwner = room.data?.is_owner;
   useEffect(() => {
-    if (investor || !isOwner || !newest || lastRead.current === newest || !document.hasFocus()) return;
+    if (investor || !isOwner || !newest || lastRead.current === newest || !document.hasFocus())
+      return;
     lastRead.current = newest;
-    void api('/chat/investor/' + encodeURIComponent(id) + '/read', { method: 'POST', body: { through: newest }, token })
+    void api('/chat/investor/' + encodeURIComponent(id) + '/read', {
+      method: 'POST',
+      body: { through: newest },
+      token,
+    })
       .then(() => {
         for (const resource of ['/chat/unread', '/expansion/discussions', '/notifications']) {
           void query.invalidateQueries({ queryKey: ['trade', accountID, resource] });
         }
       })
-      .catch(() => { lastRead.current = ''; });
+      .catch(() => {
+        lastRead.current = '';
+      });
   }, [accountID, id, investor, isOwner, newest, query, room.dataUpdatedAt, token]);
   const [openReport, setOpenReport] = useState(false);
   const report = usePrivate<Report>(path + '/report', token, accountID, openReport);
@@ -908,7 +915,11 @@ export function DiscussionRoom({
   return (
     <section
       className={
-        inbox ? 'discussion-page chat-investor-thread' : investor ? 'discussion-page investor-chat-room' : 'container section discussion-page'
+        inbox
+          ? 'discussion-page chat-investor-thread'
+          : investor
+            ? 'discussion-page investor-chat-room'
+            : 'container section discussion-page'
       }
     >
       {!investor && !inbox && (
@@ -961,20 +972,26 @@ export function DiscussionRoom({
                   <h2>Pesan peserta</h2>
                 )}
                 <div
-                  className={inbox ? 'chat-transcript' : investor ? 'investor-chat-messages' : 'trade-stack'}
+                  className={
+                    inbox ? 'chat-transcript' : investor ? 'investor-chat-messages' : 'trade-stack'
+                  }
                   tabIndex={investor ? 0 : undefined}
                   aria-label={investor ? 'Riwayat pesan' : undefined}
                 >
                   {data.messages.map((m) => (
                     <article
-                      className={inbox ? (m.is_mine ? 'chat-message mine' : 'chat-message') : 'trade-comment'}
+                      className={
+                        inbox ? (m.is_mine ? 'chat-message mine' : 'chat-message') : 'trade-comment'
+                      }
                       data-mine={m.is_mine}
                       key={m.id}
                     >
                       <b>{m.is_mine ? 'Kamu' : 'Peserta diskusi'}</b>
                       <p>{m.body}</p>
                       {inbox ? (
-                        <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString('id-ID')}</time>
+                        <time dateTime={m.created_at}>
+                          {new Date(m.created_at).toLocaleString('id-ID')}
+                        </time>
                       ) : (
                         <small>{new Date(m.created_at).toLocaleString('id-ID')}</small>
                       )}

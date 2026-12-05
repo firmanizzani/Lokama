@@ -1,30 +1,24 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { InvestorFrame, investorNavigation as navigation } from './InvestorFrame';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ArrowRight,
-  Bell,
   Bookmark,
-  ChevronDown,
   ShieldCheck,
   TrendingUp,
   CalendarDays,
   ChevronRight,
   BadgeCheck,
-  BriefcaseBusiness,
   Handshake,
   MapPin,
   FileText,
-  History,
-  LayoutDashboard,
   LogOut,
   MessageSquare,
   Search,
-  Settings,
   UserRound,
 } from 'lucide-react';
 import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
 import { useQuery } from '@tanstack/react-query';
-import { BrandIcon } from '../../shared/components/BrandIcon';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
@@ -33,16 +27,6 @@ import { usePrivate } from '../../shared/hooks/usePrivate';
 import './investor.css';
 
 const base = '/mitra-modal';
-const navigation = [
-  ['', 'Ringkasan', LayoutDashboard],
-  ['/pantauan', 'Daftar Pantauan', Bookmark],
-  ['/minat', 'Minat Kemitraan', Handshake],
-  ['/laporan', 'Akses Laporan', FileText],
-  ['/diskusi', 'Ruang Diskusi', MessageSquare],
-  ['/pertemuan', 'Jadwal Pertemuan', CalendarDays],
-  ['/riwayat', 'Riwayat Penjajakan', History],
-  ['/pengaturan', 'Pengaturan', Settings],
-] as const;
 
 type WatchedPlan = {
   id: string;
@@ -595,663 +579,542 @@ export function InvestorDashboard({
       />
     );
   return (
-    <div className="investor-shell">
-      <header className="investor-header">
-        <Link
-          to={base}
-          className="brand investor-mobile-brand"
-          aria-label="Lokama, Ringkasan investor"
-        >
-          <BrandIcon />
-          Lokama
-        </Link>
-        {sectionName !== 'pengaturan' && (
-          <form
-            className="investor-search"
-            role="search"
-            onSubmit={(event: FormEvent) => event.preventDefault()}
-          >
-            <Search
-              size={17}
-              aria-hidden="true"
-            />
-            <input
-              aria-label="Cari di ruang investor"
-              type="search"
-              placeholder="Cari UMKM, rencana, atau diskusi…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </form>
-        )}
-        <div className="investor-header-actions">
-          <details className="investor-notifications">
-            <summary aria-label="Notifikasi investor">
-              <Bell size={18} />
-              {notifications.data?.some((item) => !item.read_at) && <i />}
-            </summary>
+    <InvestorFrame
+      sectionName={sectionName}
+      displayName={displayName}
+      query={query}
+      setQuery={setQuery}
+      notifications={notifications.data}
+    >
+      {error && <Notice error>{error}</Notice>}
+      {room ? (
+        <>
+          <div className="investor-intro">
             <div>
-              <strong>Notifikasi</strong>
-              {notifications.data?.length ? (
-                notifications.data.slice(0, 5).map((item) => (
-                  <Link
-                    key={item.event_key}
-                    to={item.target}
-                  >
-                    {item.title}
-                  </Link>
-                ))
-              ) : (
-                <p>Belum ada notifikasi.</p>
+              <h1>Ruang Diskusi</h1>
+              <p>Berdiskusi langsung dengan UMKM terkait rencana kemitraan.</p>
+            </div>
+          </div>
+          <div className="investor-inbox">
+            <Panel title="Percakapan">
+              <label className="investor-inbox-search">
+                <Search
+                  size={15}
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Cari percakapan…"
+                  aria-label="Cari percakapan"
+                />
+              </label>
+              {list(
+                discussions.map((item) => (
+                  <li key={item.id}>
+                    <NavLink
+                      className="investor-thread"
+                      to={discussionPath(item.id)}
+                    >
+                      {shop(item)}
+                      <span>{item.last_message?.body ?? item.title}</span>
+                    </NavLink>
+                  </li>
+                )),
+                'Belum ada diskusi.',
               )}
+            </Panel>
+            <div>{room}</div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="investor-intro">
+            <div>
+              <h1>
+                {sectionName
+                  ? active[1]
+                  : 'Selamat datang kembali, ' +
+                    (displayName.includes('@') ? 'Investor' : displayName.split(' ')[0]) +
+                    '!'}
+              </h1>
+              <p>
+                {!sectionName
+                  ? 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM di sini.'
+                  : sectionName === 'pantauan'
+                    ? 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.'
+                    : 'Ruang penjajakan kemitraan Lokama.'}
+              </p>
             </div>
-          </details>
-          <Link
-            className="investor-account"
-            to={base + '/pengaturan'}
-          >
-            <i>
-              <UserRound size={17} />
-            </i>
-            <span>
-              <strong>{displayName}</strong>
-              <small>Investor</small>
-            </span>
-            <ChevronDown size={14} />
-          </Link>
-        </div>
-      </header>
-      <aside className="investor-sidebar">
-        <div className="investor-sidebar-identity">
-          <Link
-            to={base}
-            className="brand"
-            aria-label="Lokama, ringkasan investor"
-          >
-            <BrandIcon />
-            Lokama
-          </Link>
-          <span>
-            <BriefcaseBusiness
-              size={13}
-              aria-hidden="true"
-            />
-            Dashboard Investor
-          </span>
-        </div>
-        <nav aria-label="Menu investor">
-          <span className="investor-nav-label">Utama</span>
-          {navigation.slice(0, 2).map(([path, label, Icon]) => (
-            <NavLink
-              key={path}
-              end
-              to={base + path}
-            >
-              <Icon size={17} />
-              {label}
-            </NavLink>
-          ))}
-          <span className="investor-nav-label">Penjajakan</span>
-          {navigation.slice(2, -2).map(([path, label, Icon]) => (
-            <NavLink
-              key={path}
-              to={base + path}
-            >
-              <Icon size={17} />
-              {label}
-            </NavLink>
-          ))}
-          <span className="investor-nav-label">Aktivitas</span>
-          <NavLink to={base + '/riwayat'}>
-            <History size={17} />
-            Riwayat Penjajakan
-          </NavLink>
-          <NavLink
-            className="investor-settings-link"
-            to={base + '/pengaturan'}
-          >
-            <Settings size={17} />
-            Pengaturan
-          </NavLink>
-        </nav>
-      </aside>
-      <div
-        className="investor-content"
-        id="investor-content"
-        tabIndex={-1}
-      >
-        {error && <Notice error>{error}</Notice>}
-        {room ? (
-          <>
-            <div className="investor-intro">
-              <div>
-                <h1>Ruang Diskusi</h1>
-                <p>Berdiskusi langsung dengan UMKM terkait rencana kemitraan.</p>
+          </div>
+          {sectionName === 'pengaturan' ? (
+            <div className="investor-settings">
+              <div className="investor-settings-menu">
+                <a href="#profil-investor">
+                  <UserRound size={16} /> Profil Investor
+                </a>
+                <a href="#keamanan-investor">
+                  <ShieldCheck size={16} /> Keamanan Akun
+                </a>
               </div>
-            </div>
-            <div className="investor-inbox">
-              <Panel title="Percakapan">
-                <label className="investor-inbox-search">
-                  <Search
-                    size={15}
+              <Panel
+                title="Profil investor"
+                anchor="profil-investor"
+              >
+                <div className="investor-profile-avatar">
+                  <UserRound
+                    size={28}
                     aria-hidden="true"
                   />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Cari percakapan…"
-                    aria-label="Cari percakapan"
-                  />
-                </label>
-                {list(
-                  discussions.map((item) => (
-                    <li key={item.id}>
-                      <NavLink
-                        className="investor-thread"
-                        to={discussionPath(item.id)}
-                      >
-                        {shop(item)}
-                        <span>{item.last_message?.body ?? item.title}</span>
-                      </NavLink>
-                    </li>
-                  )),
-                  'Belum ada diskusi.',
-                )}
-              </Panel>
-              <div>{room}</div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="investor-intro">
-              <div>
-                <h1>
-                  {sectionName
-                    ? active[1]
-                    : 'Selamat datang kembali, ' +
-                      (displayName.includes('@') ? 'Investor' : displayName.split(' ')[0]) +
-                      '!'}
-                </h1>
-                <p>
-                  {!sectionName
-                    ? 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM di sini.'
-                    : sectionName === 'pantauan'
-                      ? 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.'
-                      : 'Ruang penjajakan kemitraan Lokama.'}
-                </p>
-              </div>
-            </div>
-            {sectionName === 'pengaturan' ? (
-              <div className="investor-settings">
-                <div className="investor-settings-menu">
-                  <a href="#profil-investor">
-                    <UserRound size={16} /> Profil Investor
-                  </a>
-                  <a href="#keamanan-investor">
-                    <ShieldCheck size={16} /> Keamanan Akun
-                  </a>
                 </div>
-                <Panel
-                  title="Profil investor"
-                  anchor="profil-investor"
-                >
-                  <div className="investor-profile-avatar">
-                    <UserRound
-                      size={28}
-                      aria-hidden="true"
-                    />
+                <dl className="investor-profile">
+                  <div>
+                    <dt>Nama akun</dt>
+                    <dd>{displayName}</dd>
                   </div>
-                  <dl className="investor-profile">
-                    <div>
-                      <dt>Nama akun</dt>
-                      <dd>{displayName}</dd>
-                    </div>
-                    <div>
-                      <dt>Email</dt>
-                      <dd>{email}</dd>
-                    </div>
-                    <div>
-                      <dt>Peran</dt>
-                      <dd>Calon mitra modal</dd>
-                    </div>
-                  </dl>
-                </Panel>
-                <Panel
-                  title="Keamanan akun"
-                  anchor="keamanan-investor"
-                >
-                  <div className="investor-settings-actions">
-                    <Link
-                      className="button outline"
-                      to="/lupa-kata-sandi"
-                    >
-                      Atur ulang kata sandi
-                    </Link>
-                    <button
-                      type="button"
-                      className="button ghost"
-                      disabled={leaving}
-                      onClick={() => void signOut()}
-                    >
-                      <LogOut size={16} /> Keluar
-                    </button>
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{email}</dd>
                   </div>
-                </Panel>
-              </div>
-            ) : (
-              <>
-                {!sectionName && (
-                  <>
-                    <div className="investor-metrics">
-                      {(
+                  <div>
+                    <dt>Peran</dt>
+                    <dd>Calon mitra modal</dd>
+                  </div>
+                </dl>
+              </Panel>
+              <Panel
+                title="Keamanan akun"
+                anchor="keamanan-investor"
+              >
+                <div className="investor-settings-actions">
+                  <Link
+                    className="button outline"
+                    to="/lupa-kata-sandi"
+                  >
+                    Atur ulang kata sandi
+                  </Link>
+                  <button
+                    type="button"
+                    className="button ghost"
+                    disabled={leaving}
+                    onClick={() => void signOut()}
+                  >
+                    <LogOut size={16} /> Keluar
+                  </button>
+                </div>
+              </Panel>
+            </div>
+          ) : (
+            <>
+              {!sectionName && (
+                <>
+                  <div className="investor-metrics">
+                    {(
+                      [
+                        ['Peluang Ekspansi', latest.data?.length, '#peluang-terbaru', TrendingUp],
+                        ['Daftar Pantauan', watched.length, '/pantauan', Bookmark],
                         [
-                          ['Peluang Ekspansi', latest.data?.length, '#peluang-terbaru', TrendingUp],
-                          ['Daftar Pantauan', watched.length, '/pantauan', Bookmark],
-                          [
-                            'Penjajakan Aktif',
-                            all.filter((item) => item.status === 'open').length,
-                            '/diskusi',
-                            Handshake,
-                          ],
-                          [
-                            'Akses Laporan',
-                            all.reduce(
-                              (count, item) =>
-                                count +
-                                (item.access ?? []).filter(
-                                  (access) =>
-                                    access.status === 'approved' &&
-                                    access.expires_at &&
-                                    Date.parse(access.expires_at) > Date.now(),
-                                ).length,
-                              0,
-                            ),
-                            '/laporan',
-                            FileText,
-                          ],
-                        ] as const
-                      ).map(([label, value, path, Icon]) => (
-                        <div key={label}>
-                          <Link to={base + path}>
-                            <Icon
-                              size={22}
-                              aria-hidden="true"
-                            />
-                            <div>
-                              <span>{label}</span>
-                              <strong>
-                                {path === '/pantauan' || path === '#peluang-terbaru'
-                                  ? (value ?? '—')
-                                  : result.isPending || result.isError
-                                    ? '—'
-                                    : value}
-                              </strong>
-                            </div>
-                          </Link>
-                        </div>
-                      ))}
+                          'Penjajakan Aktif',
+                          all.filter((item) => item.status === 'open').length,
+                          '/diskusi',
+                          Handshake,
+                        ],
+                        [
+                          'Akses Laporan',
+                          all.reduce(
+                            (count, item) =>
+                              count +
+                              (item.access ?? []).filter(
+                                (access) =>
+                                  access.status === 'approved' &&
+                                  access.expires_at &&
+                                  Date.parse(access.expires_at) > Date.now(),
+                              ).length,
+                            0,
+                          ),
+                          '/laporan',
+                          FileText,
+                        ],
+                      ] as const
+                    ).map(([label, value, path, Icon]) => (
+                      <div key={label}>
+                        <Link to={base + path}>
+                          <Icon
+                            size={22}
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <span>{label}</span>
+                            <strong>
+                              {path === '/pantauan' || path === '#peluang-terbaru'
+                                ? (value ?? '—')
+                                : result.isPending || result.isError
+                                  ? '—'
+                                  : value}
+                            </strong>
+                          </div>
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              <BrowseStatus
+                error={result.error}
+                loading={result.isPending}
+                empty={false}
+                retry={() => void result.refetch()}
+              >
+                {!sectionName && (
+                  <div className="investor-overview investor-summary-panels">
+                    <Panel title="Aktivitas Terbaru">
+                      {(() => {
+                        const approved = accesses.find((item) => item.status === 'approved');
+                        const message = messages[0];
+                        const meeting = upcoming[0];
+                        const entries = [
+                          approved && {
+                            id: 'report',
+                            icon: BadgeCheck,
+                            tone: 'green',
+                            title: 'Akses laporan disetujui',
+                            detail: approved.item.business_name,
+                            to: discussionPath(approved.item.id),
+                          },
+                          message && {
+                            id: 'message',
+                            icon: MessageSquare,
+                            tone: 'violet',
+                            title: 'Pesan baru di Ruang Diskusi',
+                            detail:
+                              message.business_name +
+                              ' · ' +
+                              shortDate(message.last_message!.created_at),
+                            to: discussionPath(message.id),
+                          },
+                          meeting && {
+                            id: 'meeting',
+                            icon: CalendarDays,
+                            tone: 'violet',
+                            title: 'Usulan jadwal pertemuan',
+                            detail:
+                              meeting.item.business_name + ' · ' + shortDate(meeting.meeting_at),
+                            to: base + '/pertemuan',
+                          },
+                        ];
+                        return list(
+                          entries.flatMap((entry) =>
+                            entry
+                              ? [
+                                  <li key={entry.id}>
+                                    <Link
+                                      className="investor-summary-event"
+                                      to={entry.to}
+                                    >
+                                      <span
+                                        className="investor-summary-event-icon"
+                                        data-tone={entry.tone}
+                                      >
+                                        <entry.icon size={20} />
+                                      </span>
+                                      <span>
+                                        <strong>{entry.title}</strong>
+                                        <small>{entry.detail}</small>
+                                      </span>
+                                    </Link>
+                                  </li>,
+                                ]
+                              : [],
+                          ),
+                          'Belum ada aktivitas penjajakan.',
+                        );
+                      })()}
+                    </Panel>
+                    <Panel
+                      title="Peluang Ekspansi Terbaru"
+                      anchor="peluang-terbaru"
+                    >
+                      <BrowseStatus
+                        error={latest.error}
+                        loading={latest.isPending}
+                        empty={false}
+                        retry={() => void latest.refetch()}
+                      >
+                        {list(
+                          (latest.data ?? [])
+                            .filter((plan) => matches(plan.business_name, plan.title, plan.city))
+                            .slice(0, 2)
+                            .map((plan) => (
+                              <li key={plan.id}>
+                                <Link
+                                  className="investor-summary-opportunity"
+                                  to={'/ekspansi/' + plan.id}
+                                >
+                                  <ShopPhoto
+                                    name={plan.business_name}
+                                    image={plan.image_id}
+                                  />
+                                  <span>
+                                    <strong>{plan.business_name}</strong>
+                                    <small>{plan.title}</small>
+                                    <b>
+                                      {money.format(plan.funding_need)} <span>· {plan.city}</span>
+                                    </b>
+                                  </span>
+                                  <ChevronRight
+                                    size={18}
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              </li>
+                            )),
+                          'Belum ada peluang ekspansi yang diterbitkan.',
+                        )}
+                      </BrowseStatus>
+                    </Panel>
+                  </div>
+                )}
+                {sectionName === 'pantauan' && (
+                  <>
+                    <div className="investor-watch-toolbar">
+                      <span className="investor-watch-count">
+                        Semua ({visibleWatchlist.length})
+                      </span>
+                      <label>
+                        <span className="sr-only">Urutkan daftar pantauan</span>
+                        <select
+                          value={watchSort}
+                          onChange={(event) => setWatchSort(event.target.value)}
+                        >
+                          <option value="recent">Terbaru ditambahkan</option>
+                          <option value="name">Nama UMKM A–Z</option>
+                        </select>
+                      </label>
                     </div>
+                    {sortedWatchlist.length ? (
+                      <div className="investor-watch-grid">
+                        {sortedWatchlist.map((plan) => (
+                          <article
+                            className="investor-watch-card"
+                            key={plan.id}
+                          >
+                            <div className="investor-watch-cover">
+                              <ShopPhoto
+                                name={plan.business_name}
+                                image={plan.image_id}
+                              />
+                            </div>
+                            <div className="investor-watch-body">
+                              <h2>
+                                <Link to={'/ekspansi/' + plan.id}>{plan.business_name}</Link>
+                              </h2>
+                              <p className="investor-watch-city">
+                                <MapPin size={13} />
+                                {plan.city}
+                              </p>
+                            </div>
+                            <div className="investor-watch-actions">
+                              <span>Ekspansi</span>
+                              <button
+                                className="investor-icon"
+                                type="button"
+                                aria-label={'Hapus ' + plan.title + ' dari pantauan'}
+                                onClick={() => remove(plan.id)}
+                              >
+                                <Bookmark
+                                  size={17}
+                                  fill="currentColor"
+                                />
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <Panel title="Rencana tersimpan">
+                        <Empty>Belum ada rencana tersimpan yang cocok.</Empty>
+                      </Panel>
+                    )}
                   </>
                 )}
-                <BrowseStatus
-                  error={result.error}
-                  loading={result.isPending}
-                  empty={false}
-                  retry={() => void result.refetch()}
-                >
-                  {!sectionName && (
-                    <div className="investor-overview investor-summary-panels">
-                      <Panel title="Aktivitas Terbaru">
-                        {(() => {
-                          const approved = accesses.find((item) => item.status === 'approved');
-                          const message = messages[0];
-                          const meeting = upcoming[0];
-                          const entries = [
-                            approved && {
-                              id: 'report',
-                              icon: BadgeCheck,
-                              tone: 'green',
-                              title: 'Akses laporan disetujui',
-                              detail: approved.item.business_name,
-                              to: discussionPath(approved.item.id),
-                            },
-                            message && {
-                              id: 'message',
-                              icon: MessageSquare,
-                              tone: 'violet',
-                              title: 'Pesan baru di Ruang Diskusi',
-                              detail:
-                                message.business_name +
-                                ' · ' +
-                                shortDate(message.last_message!.created_at),
-                              to: discussionPath(message.id),
-                            },
-                            meeting && {
-                              id: 'meeting',
-                              icon: CalendarDays,
-                              tone: 'violet',
-                              title: 'Usulan jadwal pertemuan',
-                              detail:
-                                meeting.item.business_name + ' · ' + shortDate(meeting.meeting_at),
-                              to: base + '/pertemuan',
-                            },
-                          ];
-                          return list(
-                            entries.flatMap((entry) =>
-                              entry
-                                ? [
-                                    <li key={entry.id}>
-                                      <Link
-                                        className="investor-summary-event"
-                                        to={entry.to}
-                                      >
-                                        <span
-                                          className="investor-summary-event-icon"
-                                          data-tone={entry.tone}
-                                        >
-                                          <entry.icon size={20} />
-                                        </span>
-                                        <span>
-                                          <strong>{entry.title}</strong>
-                                          <small>{entry.detail}</small>
-                                        </span>
-                                      </Link>
-                                    </li>,
-                                  ]
-                                : [],
-                            ),
-                            'Belum ada aktivitas penjajakan.',
-                          );
-                        })()}
-                      </Panel>
-                      <Panel
-                        title="Peluang Ekspansi Terbaru"
-                        anchor="peluang-terbaru"
-                      >
-                        <BrowseStatus
-                          error={latest.error}
-                          loading={latest.isPending}
-                          empty={false}
-                          retry={() => void latest.refetch()}
-                        >
-                          {list(
-                            (latest.data ?? [])
-                              .filter((plan) => matches(plan.business_name, plan.title, plan.city))
-                              .slice(0, 2)
-                              .map((plan) => (
-                                <li key={plan.id}>
-                                  <Link
-                                    className="investor-summary-opportunity"
-                                    to={'/ekspansi/' + plan.id}
-                                  >
-                                    <ShopPhoto
-                                      name={plan.business_name}
-                                      image={plan.image_id}
-                                    />
-                                    <span>
-                                      <strong>{plan.business_name}</strong>
-                                      <small>{plan.title}</small>
-                                      <b>
-                                        {money.format(plan.funding_need)} <span>· {plan.city}</span>
-                                      </b>
-                                    </span>
-                                    <ChevronRight
-                                      size={18}
-                                      aria-hidden="true"
-                                    />
-                                  </Link>
-                                </li>
-                              )),
-                            'Belum ada peluang ekspansi yang diterbitkan.',
-                          )}
-                        </BrowseStatus>
-                      </Panel>
-                    </div>
-                  )}
-                  {sectionName === 'pantauan' && (
-                    <>
-                      <div className="investor-watch-toolbar">
-                        <span className="investor-watch-count">
-                          Semua ({visibleWatchlist.length})
-                        </span>
-                        <label>
-                          <span className="sr-only">Urutkan daftar pantauan</span>
-                          <select
-                            value={watchSort}
-                            onChange={(event) => setWatchSort(event.target.value)}
-                          >
-                            <option value="recent">Terbaru ditambahkan</option>
-                            <option value="name">Nama UMKM A–Z</option>
-                          </select>
-                        </label>
-                      </div>
-                      {sortedWatchlist.length ? (
-                        <div className="investor-watch-grid">
-                          {sortedWatchlist.map((plan) => (
-                            <article
-                              className="investor-watch-card"
-                              key={plan.id}
-                            >
-                              <div className="investor-watch-cover">
-                                <ShopPhoto
-                                  name={plan.business_name}
-                                  image={plan.image_id}
-                                />
-                              </div>
-                              <div className="investor-watch-body">
-                                <h2>
-                                  <Link to={'/ekspansi/' + plan.id}>{plan.business_name}</Link>
-                                </h2>
-                                <p className="investor-watch-city">
-                                  <MapPin size={13} />
-                                  {plan.city}
-                                </p>
-                              </div>
-                              <div className="investor-watch-actions">
-                                <span>Ekspansi</span>
-                                <button
-                                  className="investor-icon"
-                                  type="button"
-                                  aria-label={'Hapus ' + plan.title + ' dari pantauan'}
-                                  onClick={() => remove(plan.id)}
-                                >
-                                  <Bookmark
-                                    size={17}
-                                    fill="currentColor"
-                                  />
-                                </button>
-                              </div>
-                            </article>
-                          ))}
-                        </div>
+                {sectionName === 'minat' && (
+                  <>
+                    <Filters
+                      options={tabs(discussions, [
+                        ['open', 'Diskusi aktif'],
+                        ['closed', 'Ditutup'],
+                      ])}
+                      value={filter}
+                      onChange={setFilter}
+                    />
+                    <Panel title="Minat berdiskusi">
+                      {discussions.some((item) => filter === 'all' || item.status === filter) ? (
+                        <DataTable
+                          headers={[
+                            'UMKM',
+                            'Rencana yang diminati',
+                            'Tanggal pengajuan',
+                            'Status',
+                            'Aksi',
+                          ]}
+                          rows={discussions
+                            .filter((item) => filter === 'all' || item.status === filter)
+                            .map((item) => ({
+                              id: item.id,
+                              cells: [
+                                shop(item),
+                                item.title,
+                                shortDate(item.created_at),
+                                <Status status={item.status} />,
+                                link(item, 'Lihat detail'),
+                              ],
+                            }))}
+                        />
                       ) : (
-                        <Panel title="Rencana tersimpan">
-                          <Empty>Belum ada rencana tersimpan yang cocok.</Empty>
-                        </Panel>
+                        <Empty>Belum ada minat pada status ini.</Empty>
                       )}
-                    </>
-                  )}
-                  {sectionName === 'minat' && (
-                    <>
-                      <Filters
-                        options={tabs(discussions, [
-                          ['open', 'Diskusi aktif'],
-                          ['closed', 'Ditutup'],
-                        ])}
-                        value={filter}
-                        onChange={setFilter}
-                      />
-                      <Panel title="Minat berdiskusi">
-                        {discussions.some((item) => filter === 'all' || item.status === filter) ? (
-                          <DataTable
-                            headers={[
-                              'UMKM',
-                              'Rencana yang diminati',
-                              'Tanggal pengajuan',
-                              'Status',
-                              'Aksi',
-                            ]}
-                            rows={discussions
-                              .filter((item) => filter === 'all' || item.status === filter)
-                              .map((item) => ({
-                                id: item.id,
-                                cells: [
-                                  shop(item),
-                                  item.title,
-                                  shortDate(item.created_at),
-                                  <Status status={item.status} />,
-                                  link(item, 'Lihat detail'),
-                                ],
-                              }))}
-                          />
-                        ) : (
-                          <Empty>Belum ada minat pada status ini.</Empty>
-                        )}
-                      </Panel>
-                    </>
-                  )}
-                  {sectionName === 'diskusi' && (
-                    <Panel title="Daftar diskusi">
-                      {list(discussionRows(discussions), 'Belum ada ruang diskusi.')}
                     </Panel>
-                  )}
-                  {sectionName === 'laporan' && (
-                    <>
-                      <Filters
-                        options={tabs(accesses, [
-                          ['requested', 'Permintaan saya'],
-                          ['approved', 'Akses disetujui'],
-                          ['revoked', 'Dicabut'],
-                          ['rejected', 'Ditolak'],
-                          ['expired', 'Kedaluwarsa'],
-                        ])}
-                        value={filter}
-                        onChange={setFilter}
-                      />
-                      <Panel title="Permintaan dan izin laporan">
-                        {accesses.some((item) => filter === 'all' || item.status === filter) ? (
-                          <DataTable
-                            headers={['UMKM', 'Tujuan akses', 'Masa berlaku', 'Status', 'Aksi']}
-                            rows={accesses
-                              .filter((item) => filter === 'all' || item.status === filter)
-                              .map((item) => ({
-                                id: item.id,
-                                cells: [
-                                  shop(item.item),
-                                  item.purpose,
-                                  item.expires_at ? shortDate(item.expires_at) : '—',
-                                  <Status status={item.status} />,
-                                  link(item.item, 'Buka di diskusi'),
-                                ],
-                              }))}
-                          />
-                        ) : (
-                          <Empty>Belum ada permintaan atau izin pada status ini.</Empty>
-                        )}
-                      </Panel>
-                    </>
-                  )}
-                  {sectionName === 'pertemuan' && (
-                    <div className="investor-meetings">
-                      <MeetingCalendar
-                        dates={meetings.map((meeting) => meeting.meeting_at)}
-                        selected={meetingDay}
-                        onSelect={setMeetingDay}
-                      />
-                      <div className="investor-meeting-lists">
-                        {meetingDay ? (
-                          <Panel title="Usulan pada tanggal terpilih">
+                  </>
+                )}
+                {sectionName === 'diskusi' && (
+                  <Panel title="Daftar diskusi">
+                    {list(discussionRows(discussions), 'Belum ada ruang diskusi.')}
+                  </Panel>
+                )}
+                {sectionName === 'laporan' && (
+                  <>
+                    <Filters
+                      options={tabs(accesses, [
+                        ['requested', 'Permintaan saya'],
+                        ['approved', 'Akses disetujui'],
+                        ['revoked', 'Dicabut'],
+                        ['rejected', 'Ditolak'],
+                        ['expired', 'Kedaluwarsa'],
+                      ])}
+                      value={filter}
+                      onChange={setFilter}
+                    />
+                    <Panel title="Permintaan dan izin laporan">
+                      {accesses.some((item) => filter === 'all' || item.status === filter) ? (
+                        <DataTable
+                          headers={['UMKM', 'Tujuan akses', 'Masa berlaku', 'Status', 'Aksi']}
+                          rows={accesses
+                            .filter((item) => filter === 'all' || item.status === filter)
+                            .map((item) => ({
+                              id: item.id,
+                              cells: [
+                                shop(item.item),
+                                item.purpose,
+                                item.expires_at ? shortDate(item.expires_at) : '—',
+                                <Status status={item.status} />,
+                                link(item.item, 'Buka di diskusi'),
+                              ],
+                            }))}
+                        />
+                      ) : (
+                        <Empty>Belum ada permintaan atau izin pada status ini.</Empty>
+                      )}
+                    </Panel>
+                  </>
+                )}
+                {sectionName === 'pertemuan' && (
+                  <div className="investor-meetings">
+                    <MeetingCalendar
+                      dates={meetings.map((meeting) => meeting.meeting_at)}
+                      selected={meetingDay}
+                      onSelect={setMeetingDay}
+                    />
+                    <div className="investor-meeting-lists">
+                      {meetingDay ? (
+                        <Panel title="Usulan pada tanggal terpilih">
+                          {list(
+                            meetingRows(
+                              meetings.filter(
+                                (meeting) => dayKey(meeting.meeting_at) === meetingDay,
+                              ),
+                            ),
+                            'Tidak ada usulan pada tanggal ini.',
+                          )}
+                        </Panel>
+                      ) : (
+                        <>
+                          <Panel title="Usulan mendatang">
+                            {list(meetingRows(upcoming), 'Belum ada usulan pertemuan mendatang.')}
+                          </Panel>
+                          <Panel title="Usulan terdahulu">
                             {list(
                               meetingRows(
-                                meetings.filter(
-                                  (meeting) => dayKey(meeting.meeting_at) === meetingDay,
-                                ),
+                                meetings
+                                  .filter((meeting) => Date.parse(meeting.meeting_at) < Date.now())
+                                  .sort(
+                                    (a, b) => Date.parse(b.meeting_at) - Date.parse(a.meeting_at),
+                                  ),
                               ),
-                              'Tidak ada usulan pada tanggal ini.',
-                            )}
-                          </Panel>
-                        ) : (
-                          <>
-                            <Panel title="Usulan mendatang">
-                              {list(meetingRows(upcoming), 'Belum ada usulan pertemuan mendatang.')}
-                            </Panel>
-                            <Panel title="Usulan terdahulu">
-                              {list(
-                                meetingRows(
-                                  meetings
-                                    .filter(
-                                      (meeting) => Date.parse(meeting.meeting_at) < Date.now(),
-                                    )
-                                    .sort(
-                                      (a, b) => Date.parse(b.meeting_at) - Date.parse(a.meeting_at),
-                                    ),
-                                ),
-                                'Belum ada usulan pertemuan terdahulu.',
-                              )}
-                            </Panel>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  {sectionName === 'riwayat' &&
-                    (() => {
-                      const historyRows = history.map((item) => ({
-                        ...item,
-                        status: item.outcome?.outcome ?? item.status,
-                      }));
-                      const visible = historyRows.filter(
-                        (item) => filter === 'all' || item.status === filter,
-                      );
-                      return (
-                        <>
-                          <Filters
-                            options={tabs(historyRows, [
-                              ['further_review', 'Berlanjut'],
-                              ['needs_revision', 'Perlu revisi'],
-                              ['closed', 'Ditutup'],
-                            ])}
-                            value={filter}
-                            onChange={setFilter}
-                          />
-                          <Panel title="Hasil penjajakan">
-                            {visible.length ? (
-                              <DataTable
-                                headers={[
-                                  'UMKM',
-                                  'Jenis penjajakan',
-                                  'Tanggal mulai',
-                                  'Hasil',
-                                  'Aksi',
-                                ]}
-                                rows={visible.map((item) => ({
-                                  id: item.id,
-                                  cells: [
-                                    shop(item),
-                                    <>
-                                      {item.title}
-                                      <small>{item.outcome?.note}</small>
-                                    </>,
-                                    shortDate(item.created_at),
-                                    <Status status={item.status} />,
-                                    link(item, 'Detail'),
-                                  ],
-                                }))}
-                              />
-                            ) : (
-                              <Empty>Belum ada hasil penjajakan pada status ini.</Empty>
+                              'Belum ada usulan pertemuan terdahulu.',
                             )}
                           </Panel>
                         </>
-                      );
-                    })()}
-                </BrowseStatus>
-              </>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {sectionName === 'riwayat' &&
+                  (() => {
+                    const historyRows = history.map((item) => ({
+                      ...item,
+                      status: item.outcome?.outcome ?? item.status,
+                    }));
+                    const visible = historyRows.filter(
+                      (item) => filter === 'all' || item.status === filter,
+                    );
+                    return (
+                      <>
+                        <Filters
+                          options={tabs(historyRows, [
+                            ['further_review', 'Berlanjut'],
+                            ['needs_revision', 'Perlu revisi'],
+                            ['closed', 'Ditutup'],
+                          ])}
+                          value={filter}
+                          onChange={setFilter}
+                        />
+                        <Panel title="Hasil penjajakan">
+                          {visible.length ? (
+                            <DataTable
+                              headers={[
+                                'UMKM',
+                                'Jenis penjajakan',
+                                'Tanggal mulai',
+                                'Hasil',
+                                'Aksi',
+                              ]}
+                              rows={visible.map((item) => ({
+                                id: item.id,
+                                cells: [
+                                  shop(item),
+                                  <>
+                                    {item.title}
+                                    <small>{item.outcome?.note}</small>
+                                  </>,
+                                  shortDate(item.created_at),
+                                  <Status status={item.status} />,
+                                  link(item, 'Detail'),
+                                ],
+                              }))}
+                            />
+                          ) : (
+                            <Empty>Belum ada hasil penjajakan pada status ini.</Empty>
+                          )}
+                        </Panel>
+                      </>
+                    );
+                  })()}
+              </BrowseStatus>
+            </>
+          )}
+        </>
+      )}
+    </InvestorFrame>
   );
 }

@@ -1,3 +1,5 @@
+import { InvestorRouteState } from '../features/expansion/InvestorRouteState';
+import { AdminRouteState } from '../features/admin/AdminRouteState';
 import { RegistrationPage } from '../features/auth/RegistrationPage';
 import { Notice } from '../shared/components/Notice';
 import { lazy, Suspense } from 'react';
@@ -213,15 +215,27 @@ export function App() {
           />
           <Route
             path="mitra-modal"
-            element={<CapitalArea />}
+            element={
+              <Suspense fallback={<InvestorRouteState />}>
+                <CapitalArea />
+              </Suspense>
+            }
           />
           <Route
             path="mitra-modal/:section"
-            element={<CapitalArea />}
+            element={
+              <Suspense fallback={<InvestorRouteState />}>
+                <CapitalArea />
+              </Suspense>
+            }
           />
           <Route
             path="mitra-modal/diskusi/:id"
-            element={<CapitalArea />}
+            element={
+              <Suspense fallback={<InvestorRouteState />}>
+                <CapitalArea />
+              </Suspense>
+            }
           />
           <Route
             path="diskusi/:id"
@@ -233,11 +247,19 @@ export function App() {
           />
           <Route
             path="admin"
-            element={<AdminArea />}
+            element={
+              <Suspense fallback={<AdminRouteState />}>
+                <AdminArea />
+              </Suspense>
+            }
           />
           <Route
             path="admin/:section"
-            element={<AdminArea />}
+            element={
+              <Suspense fallback={<AdminRouteState />}>
+                <AdminArea />
+              </Suspense>
+            }
           />
           <Route
             path="app/produk/impor"

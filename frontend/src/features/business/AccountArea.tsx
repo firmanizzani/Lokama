@@ -1,3 +1,4 @@
+import { WorkspaceRouteState } from '../workspace/WorkspaceRouteState';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
 import {
@@ -636,11 +637,7 @@ export function AccountArea({
   }, [account.isPending, location.pathname, query, recovery, session]);
 
   if (loading)
-    return (
-      <div className="container section">
-        <Notice>Memuat sesi akun…</Notice>
-      </div>
-    );
+    return section === 'onboarding' ? <Notice>Menyiapkan akun…</Notice> : <WorkspaceRouteState />;
   if (recovery)
     return (
       <Navigate
@@ -657,11 +654,7 @@ export function AccountArea({
     );
   const token = session.access_token;
   if (account.isPending)
-    return (
-      <div className="container section">
-        <Notice>Memuat profil…</Notice>
-      </div>
-    );
+    return section === 'onboarding' ? <Notice>Menyiapkan profil…</Notice> : <WorkspaceRouteState />;
   if (account.isError)
     return (
       <div className="container section">
@@ -780,7 +773,10 @@ export function AccountArea({
           accountID={userID}
         />
       ) : section === 'chat' ? (
-        <ChatWorkspace token={token} accountID={userID} />
+        <ChatWorkspace
+          token={token}
+          accountID={userID}
+        />
       ) : section === 'notifications' ? (
         <NotificationsWorkspace
           token={token}
@@ -836,18 +832,36 @@ export function AccountArea({
             </WorkspacePageHeading>
           </div>
           <div className="umkm-settings">
-            <nav className="editor umkm-settings-nav" aria-label="Bagian pengaturan">
-              <Link to="/app/pengaturan" aria-current={!showSecurity ? 'page' : undefined}>
-                <Store size={17} aria-hidden="true" />
+            <nav
+              className="editor umkm-settings-nav"
+              aria-label="Bagian pengaturan"
+            >
+              <Link
+                to="/app/pengaturan"
+                aria-current={!showSecurity ? 'page' : undefined}
+              >
+                <Store
+                  size={17}
+                  aria-hidden="true"
+                />
                 Profil usaha
               </Link>
-              <Link to="?bagian=keamanan" aria-current={showSecurity ? 'page' : undefined}>
-                <ShieldCheck size={17} aria-hidden="true" />
+              <Link
+                to="?bagian=keamanan"
+                aria-current={showSecurity ? 'page' : undefined}
+              >
+                <ShieldCheck
+                  size={17}
+                  aria-hidden="true"
+                />
                 Keamanan akun
               </Link>
             </nav>
             <div className="umkm-settings-content">
-              <section hidden={showSecurity} aria-labelledby="umkm-profile-title">
+              <section
+                hidden={showSecurity}
+                aria-labelledby="umkm-profile-title"
+              >
                 <div className="operations-layout">
                   <ProfileForm
                     key={business.id}
@@ -876,7 +890,10 @@ export function AccountArea({
               >
                 <h2 id="umkm-security-title">Keamanan akun</h2>
                 {session.user.email && <p>Email akun: {session.user.email}</p>}
-                <Link className="button outline" to="/lupa-kata-sandi">
+                <Link
+                  className="button outline"
+                  to="/lupa-kata-sandi"
+                >
                   Atur ulang kata sandi
                 </Link>
               </section>

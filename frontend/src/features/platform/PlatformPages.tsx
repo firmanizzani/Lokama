@@ -1,11 +1,11 @@
 import { NotificationInbox } from './NotificationInbox';
 import { AdminDashboard } from '../admin/AdminDashboard';
+import { AdminRouteState } from '../admin/AdminRouteState';
 
 import type { FormEvent } from 'react';
 
 import { Navigate, useLocation } from 'react-router-dom';
 
-import { Notice } from '../../shared/components/Notice';
 import { useAccount, useSession } from '../auth/session';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 
@@ -65,12 +65,7 @@ export function AdminArea() {
   const { session, loading } = useSession();
   const account = useAccount();
   const loc = useLocation();
-  if (loading || (session && account.isPending))
-    return (
-      <section className="container section">
-        <Notice>Memuat akun…</Notice>
-      </section>
-    );
+  if (loading || (session && account.isPending)) return <AdminRouteState />;
   if (!session)
     return (
       <Navigate
@@ -80,9 +75,10 @@ export function AdminArea() {
     );
   if (account.data?.role !== 'admin')
     return (
-      <section className="container section">
-        <Notice error>{account.error?.message || 'Halaman ini khusus admin internal.'}</Notice>
-      </section>
+      <AdminRouteState
+        error={account.error?.message || 'Halaman ini khusus admin internal.'}
+        retry={account.error ? () => void account.refetch() : undefined}
+      />
     );
   return (
     <AdminDashboard

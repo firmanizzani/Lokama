@@ -2,7 +2,7 @@ import { BrandIcon } from '../../shared/components/BrandIcon';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useAccount, useSession } from '../../features/auth/session';
+import { useSession } from '../../features/auth/session';
 import { WorkspaceHeaderActions } from '../../features/workspace/WorkspaceFrame';
 import './public-navbar.css';
 
@@ -31,18 +31,6 @@ function WorkspaceTopbar({ umkm }: { umkm: boolean }) {
       </div>
     </header>
   );
-}
-
-function UmkmFallbackTopbar() {
-  const account = useAccount();
-  if (account.data?.role === 'business_manager' && account.data.business) return null;
-  return <WorkspaceTopbar umkm />;
-}
-
-function AdminFallbackTopbar() {
-  const account = useAccount();
-  if (account.data?.role === 'admin') return null;
-  return <WorkspaceTopbar umkm={false} />;
 }
 
 function MenuGroup({ title, links }: { title: string; links: [string, string][] }) {
@@ -132,13 +120,7 @@ export function Layout() {
         >
           Lewati navigasi
         </a>
-        {umkmWorkspace ? (
-          <UmkmFallbackTopbar />
-        ) : adminWorkspace ? (
-          <AdminFallbackTopbar />
-        ) : (
-          <WorkspaceTopbar umkm={false} />
-        )}
+        {!umkmWorkspace && !adminWorkspace && <WorkspaceTopbar umkm={false} />}
         <main
           id="konten"
           className="workspace-pages"

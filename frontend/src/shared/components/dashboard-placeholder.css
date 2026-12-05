@@ -1,0 +1,62 @@
+/* Keep the admin shell stable while session and role checks are pending. */
+.dashboard-loading-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.dashboard-loading-card,
+.dashboard-loading-panel {
+  border: 1px solid #e8e1f7;
+  border-radius: 13px;
+  background: #ffffff60;
+  padding: 18px;
+}
+
+.dashboard-loading-line {
+  display: block;
+  width: 60%;
+  max-width: 240px;
+  height: 12px;
+  border-radius: 5px;
+  background: #e6dff3;
+}
+
+.dashboard-loading-line.short {
+  width: 35%;
+}
+
+.dashboard-loading-card .dashboard-loading-line + .dashboard-loading-line {
+  height: 24px;
+  margin-top: 14px;
+}
+
+.dashboard-loading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 58px;
+  border-bottom: 1px solid #e9e2f3;
+}
+
+.dashboard-loading-panel > .dashboard-loading-line {
+  margin-bottom: 18px;
+}
+
+.dashboard-loading-row:last-child {
+  border-bottom: 0;
+}
+
+.dashboard-route-error {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .dashboard-loading-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
