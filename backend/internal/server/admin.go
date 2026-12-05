@@ -80,6 +80,7 @@ func (a api) adminUmkmList(c fiber.Ctx) error {
   SELECT b.id::text AS id,
    b.owner_id::text AS owner_id,
    b.slug,
+   b.image_id,
    'UMKM-' || upper(left(replace(b.id::text,'-',''), 5)) AS code,
    b.name,
    COALESCE(NULLIF(p.display_name,''), NULLIF(split_part(p.email,'@',1),''), b.name) AS owner,

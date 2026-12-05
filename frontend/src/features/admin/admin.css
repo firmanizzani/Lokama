@@ -813,6 +813,44 @@
   flex-shrink: 0;
 }
 
+.admin-thumb {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.admin-thumb > img,
+.admin-photo-empty {
+  width: 100%;
+  height: 100%;
+}
+
+.admin-thumb > img {
+  display: block;
+  object-fit: cover;
+}
+
+.admin-photo-empty {
+  display: grid;
+  place-items: center;
+  color: #7965a9;
+}
+
+.admin-thumb-detail {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+}
+
+.admin-detail-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-size: 0.82rem;
+  color: #63577a;
+}
+
 /* Status Pills */
 .admin-pill {
   display: inline-flex;

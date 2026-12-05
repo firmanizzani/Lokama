@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Filter, Plus, Search } from 'lucide-react';
-import { CatalogImage } from '../../shared/components/Media';
 import type { ExpansionRow, InvestorRow, PartnershipRow, ProductRow, UmkmRow } from './admin-data';
 import {
+  AdminEntityPhoto,
   AdminPagination,
   EntityAvatar,
   StatusPill,
@@ -22,6 +22,7 @@ function useSelection(ids: string[]) {
 }
 
 export function AdminUmkmSection({
+  token,
   rows,
   globalSearch,
   loading,
@@ -31,6 +32,7 @@ export function AdminUmkmSection({
   onOpenModerate,
   onAddNote,
 }: {
+  token?: string;
   rows: UmkmRow[];
   globalSearch: string;
   loading?: boolean;
@@ -248,9 +250,11 @@ export function AdminUmkmSection({
                   </td>
                   <td>
                     <div className="admin-cell-entity">
-                      <EntityAvatar
+                      <AdminEntityPhoto
+                        kind="profile"
+                        imageID={row.imageId}
                         name={row.name}
-                        tone={row.avatarTone}
+                        token={token}
                       />
                       <div className="admin-cell-stack">
                         <strong>{row.name}</strong>
@@ -789,19 +793,11 @@ export function AdminProductsSection({
                   </td>
                   <td>
                     <div className="admin-cell-entity">
-                      <CatalogImage
+                      <AdminEntityPhoto
                         kind="product"
                         imageID={row.imageId}
+                        name={row.name}
                         token={token}
-                        className="admin-thumb"
-                        fallback={
-                          <img
-                            className="admin-thumb"
-                            src={row.image}
-                            alt=""
-                            loading="lazy"
-                          />
-                        }
                       />
                       <div className="admin-cell-stack">
                         <strong>{row.name}</strong>

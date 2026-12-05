@@ -33,6 +33,7 @@ export type BackendReport = {
 };
 
 export type UmkmRow = {
+  imageId?: string | null;
   id: string;
   code: string;
   name: string;
@@ -1182,6 +1183,7 @@ export type BackendAdminOverview = {
 };
 
 export type BackendAdminUmkm = {
+  image_id?: string | null;
   id: string;
   owner_id: string;
   slug: string;
@@ -1224,6 +1226,7 @@ export function formatAdminDate(iso: string): string {
 
 export function mapBackendUmkmToRow(item: BackendAdminUmkm, index: number): UmkmRow {
   return {
+    imageId: item.image_id,
     id: item.id,
     code: item.code,
     name: item.name,
@@ -1315,7 +1318,7 @@ export function mapBackendProductToRow(item: BackendAdminProduct): ProductRow {
       statusMap[item.moderation_status] ??
       (item.visibility === 'public' ? 'Dipublikasikan' : 'Perlu Peninjauan'),
     reviewedAt: formatAdminDate(item.reviewed_at),
-    image: '/images/lokama-product-chips.webp',
+    image: '',
     imageId: item.image_id,
     rejectionReason: item.moderation_reason || undefined,
   };

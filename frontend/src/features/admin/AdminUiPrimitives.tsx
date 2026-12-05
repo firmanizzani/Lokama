@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Flag, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Flag, Package, Store, X } from 'lucide-react';
+
+import { CatalogImage } from '../../shared/components/Media';
 
 export type PillTone = 'green' | 'blue' | 'amber' | 'red' | 'purple' | 'indigo' | 'muted';
 
@@ -83,6 +85,42 @@ export function EntityAvatar({
     >
       {initials || 'LK'}
     </span>
+  );
+}
+
+export function AdminEntityPhoto({
+  kind,
+  imageID,
+  name,
+  token,
+  detail = false,
+}: {
+  kind: 'profile' | 'product';
+  imageID?: string | null;
+  name: string;
+  token?: string;
+  detail?: boolean;
+}) {
+  const Icon = kind === 'profile' ? Store : Package;
+  const label = kind === 'profile' ? 'Foto kedai' : 'Foto produk';
+  return (
+    <CatalogImage
+      kind={kind}
+      imageID={imageID}
+      token={token}
+      className={detail ? 'admin-thumb admin-thumb-detail' : 'admin-thumb'}
+      alt={`${label} ${name}`}
+      fallback={
+        <span
+          className="admin-photo-empty"
+          role="img"
+          aria-label={`${label} ${name} belum tersedia`}
+          title={`${label} belum tersedia`}
+        >
+          <Icon size={detail ? 30 : 19} aria-hidden="true" />
+        </span>
+      }
+    />
   );
 }
 

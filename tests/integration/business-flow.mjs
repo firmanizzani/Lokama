@@ -8,9 +8,9 @@ import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
 
 const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
-await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY)')
-for(const id of Object.values(identities))await db.query('INSERT INTO auth.users VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text NOT NULL DEFAULT '')")
+for(const id of Object.values(identities))await db.query('INSERT INTO auth.users (id) VALUES ($1)',[id])
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
 const uploadedImages = new Map()
@@ -103,7 +103,7 @@ try {
  for (const actor of ['newInvestor','unverifiedInvestor']) {
   identities[actor]=randomUUID()
   investorIntent.add(actor)
-  await db.query('INSERT INTO auth.users VALUES ($1)',[identities[actor]])
+  await db.query('INSERT INTO auth.users (id) VALUES ($1)',[identities[actor]])
  }
  await api('unverifiedInvestor','/me',403)
  assert.equal((await db.query('SELECT user_id FROM lokama.profiles WHERE user_id=$1',[identities.unverifiedInvestor])).rows.length,0)
@@ -359,6 +359,25 @@ try {
  await db.query("UPDATE lokama.profiles SET sandbox_participant=true WHERE user_id IN ($1,$2)",[identities.producer,identities.capital])
  await db.query("UPDATE lokama.profiles SET role='capital_partner' WHERE user_id=$1",[identities.capital])
  await db.query("UPDATE lokama.profiles SET role='admin' WHERE user_id=$1",[identities.admin])
+ // Admin photos must use the same Storage objects as the owning business,
+ // including private listings. Unrelated users and anonymous visitors stay blocked.
+ const adminProfilePhoto=await sendImage('producer','/businesses/me/image')
+ const adminProductPhoto=await sendImage('producer','/products/'+product.id+'/image')
+ await db.query("UPDATE lokama.businesses SET visibility='private' WHERE id=$1",[businesses.producer.id])
+ await publicImage('/media/profile/'+adminProfilePhoto.image_id,404)
+ await publicImage('/media/product/'+adminProductPhoto.image_id,404)
+ const adminProfileLink=await api('admin','/media/profile/'+adminProfilePhoto.image_id+'/link')
+ const adminProductLink=await api('admin','/media/product/'+adminProductPhoto.image_id+'/link')
+ assert.ok(adminProfileLink.url.includes('profile/'+adminProfilePhoto.image_id))
+ assert.ok(adminProductLink.url.includes('product/'+adminProductPhoto.image_id))
+ await api('outsider','/media/profile/'+adminProfilePhoto.image_id+'/link',404)
+ await api('outsider','/media/product/'+adminProductPhoto.image_id+'/link',404)
+ await api('admin','/media/profile/'+'0'.repeat(32)+'/link',404)
+ assert.equal((await api('admin','/admin/umkm')).find(row=>row.id===businesses.producer.id).image_id,adminProfilePhoto.image_id)
+ assert.equal((await api('admin','/admin/products')).find(row=>row.id===product.id).image_id,adminProductPhoto.image_id)
+ await db.query("UPDATE lokama.businesses SET visibility='public' WHERE id=$1",[businesses.producer.id])
+ console.log('LULUS: foto kedai dan produk admin sinkron, akses foto privat terbatas, foto tidak tersedia ditolak.')
+
  const planInput={title:'Ekspansi simulasi produksi brownies',objective:'Tambah kapasitas di dapur uji',public_summary:'Tambah satu oven simulasi',funding_need:20000000,budget:[{label:'Oven',amount:15000000},{label:'Pelatihan',amount:5000000}],current_capacity:40,target_capacity:80,capacity_unit:'kotak per minggu',assumptions:'Permintaan stabil',risks:'Perawatan oven'}
  await api('outsider','/expansion/plans',403,planInput)
  let plan=await api('producer','/expansion/plans',201,planInput)

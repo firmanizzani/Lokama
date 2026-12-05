@@ -1,3 +1,4 @@
+import { AdminEntityPhoto } from './AdminUiPrimitives';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { usePrivate } from '../../shared/hooks/usePrivate';
@@ -348,6 +349,7 @@ export function AdminDashboard({
 
       {activeSection === 'umkm' && (
         <AdminUmkmSection
+          token={token}
           rows={umkmRows}
           globalSearch=""
           loading={umkmQuery.isPending}
@@ -505,6 +507,16 @@ export function AdminDashboard({
             </>
           }
         >
+          <div className="admin-detail-photo">
+            <AdminEntityPhoto
+              kind="profile"
+              imageID={modal.row.imageId}
+              name={modal.row.name}
+              token={token}
+              detail
+            />
+            <span>Foto kedai {modal.row.name}</span>
+          </div>
           <dl className="admin-detail-grid">
             <div>
               <dt>Pemilik</dt>
@@ -808,16 +820,12 @@ export function AdminDashboard({
           }
         >
           <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <img
-              src={modal.row.image}
-              alt={modal.row.name}
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: 12,
-                objectFit: 'cover',
-                border: '1px solid #e5dff6',
-              }}
+            <AdminEntityPhoto
+              kind="product"
+              imageID={modal.row.imageId}
+              name={modal.row.name}
+              token={token}
+              detail
             />
             <dl
               className="admin-detail-grid"

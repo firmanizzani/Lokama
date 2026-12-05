@@ -180,18 +180,21 @@ const privateProductImage = `
   SELECT 1 FROM lokama.shipments s WHERE s.product_id=p.id AND s.retailer_id=$2::uuid AND s.available_quantity>0))))`
 
 func (a api) publicImage(c fiber.Ctx) error {
-	return a.readImage(c, "")
+	return a.readImage(c, "", false)
 }
 
 func (a api) privateImage(c fiber.Ctx) error {
+	if c.Locals("account").(account).Role == "admin" {
+		return a.readImage(c, "", true)
+	}
 	actor, err := a.businessActor(c)
 	if err != nil {
 		return tradeError(c, err)
 	}
-	return a.readImage(c, actor.BusinessID)
+	return a.readImage(c, actor.BusinessID, false)
 }
 
-func (a api) readImage(c fiber.Ctx, businessID string) error {
+func (a api) readImage(c fiber.Ctx, businessID string, admin bool) error {
 	kind, imageID := c.Params("kind"), c.Params("image")
 	if !imageIDPattern.MatchString(imageID) || (kind != "profile" && kind != "product") {
 		return imageNotFound(c)
@@ -204,7 +207,12 @@ func (a api) readImage(c fiber.Ctx, businessID string) error {
 	if kind == "product" {
 		query = publicProductImage
 	}
-	if businessID != "" {
+	if admin {
+		query = "SELECT EXISTS (SELECT 1 FROM lokama.businesses WHERE image_id=$1)"
+		if kind == "product" {
+			query = "SELECT EXISTS (SELECT 1 FROM lokama.products WHERE image_id=$1)"
+		}
+	} else if businessID != "" {
 		args = append(args, businessID)
 		query = privateProfileImage
 		if kind == "product" {
@@ -225,7 +233,7 @@ func (a api) readImage(c fiber.Ctx, businessID string) error {
 	if err != nil {
 		return imageUnavailable(c)
 	}
-	if businessID == "" {
+	if businessID == "" && !admin {
 		return c.Redirect().Status(fiber.StatusFound).To(link)
 	}
 	return respond(c, 200, fiber.Map{"url": link, "expires_in": 120}, "")

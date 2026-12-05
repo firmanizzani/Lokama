@@ -34,17 +34,35 @@ type NavEntry = {
   icon: LucideIcon;
 };
 
-const ADMIN_NAV_ITEMS: NavEntry[] = [
-  { id: 'ringkasan', title: 'Ringkasan', path: '/admin', icon: LayoutDashboard },
-  { id: 'umkm', title: 'UMKM', path: '/admin/umkm', icon: Store },
-  { id: 'investor', title: 'Investor', path: '/admin/investor', icon: BriefcaseBusiness },
-  { id: 'produk', title: 'Katalog Produk', path: '/admin/produk', icon: Package },
-  { id: 'kemitraan', title: 'Kemitraan', path: '/admin/kemitraan', icon: Handshake },
-  { id: 'ekspansi', title: 'Peluang Ekspansi', path: '/admin/ekspansi', icon: TrendingUp },
-  { id: 'laporan', title: 'Laporan Pengguna', path: '/admin/laporan', icon: Flag },
-  { id: 'bantuan', title: 'Bantuan Pengguna', path: '/admin/bantuan', icon: HelpCircle },
-  { id: 'aktivitas', title: 'Log Aktivitas', path: '/admin/aktivitas', icon: ClipboardList },
-  { id: 'pengaturan', title: 'Pengaturan', path: '/admin/pengaturan', icon: Settings },
+const ADMIN_NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
+  {
+    title: 'Utama',
+    items: [{ id: 'ringkasan', title: 'Ringkasan', path: '/admin', icon: LayoutDashboard }],
+  },
+  {
+    title: 'Data & Ekosistem',
+    items: [
+      { id: 'umkm', title: 'UMKM', path: '/admin/umkm', icon: Store },
+      { id: 'investor', title: 'Investor', path: '/admin/investor', icon: BriefcaseBusiness },
+      { id: 'produk', title: 'Katalog Produk', path: '/admin/produk', icon: Package },
+      { id: 'kemitraan', title: 'Kemitraan', path: '/admin/kemitraan', icon: Handshake },
+      { id: 'ekspansi', title: 'Peluang Ekspansi', path: '/admin/ekspansi', icon: TrendingUp },
+    ],
+  },
+  {
+    title: 'Moderasi & Bantuan',
+    items: [
+      { id: 'laporan', title: 'Laporan Pengguna', path: '/admin/laporan', icon: Flag },
+      { id: 'bantuan', title: 'Bantuan Pengguna', path: '/admin/bantuan', icon: HelpCircle },
+    ],
+  },
+  {
+    title: 'Sistem',
+    items: [
+      { id: 'aktivitas', title: 'Log Aktivitas', path: '/admin/aktivitas', icon: ClipboardList },
+      { id: 'pengaturan', title: 'Pengaturan', path: '/admin/pengaturan', icon: Settings },
+    ],
+  },
 ];
 
 function isMobileViewport() {
@@ -346,25 +364,38 @@ export function AdminFrame({
 
         <div className="workspace-links">
           <nav aria-label="Menu admin">
-            <div className="simple-nav-group">
-              {ADMIN_NAV_ITEMS.map(({ id, title, path, icon: Icon }) => (
-                <Link
-                  key={id}
-                  className="workspace-nav-entry"
-                  to={path}
-                  aria-label={title}
-                  title={!open ? title : undefined}
-                  aria-current={activeSection === id ? 'page' : undefined}
-                  onClick={closeOnMobile}
+            {ADMIN_NAV_GROUPS.map((group) => (
+              <div
+                className="simple-nav-group"
+                role="group"
+                aria-label={group.title}
+                key={group.title}
+              >
+                <p
+                  className="simple-nav-label"
+                  aria-hidden="true"
                 >
-                  <Icon
-                    size={17}
-                    aria-hidden="true"
-                  />
-                  <span>{title}</span>
-                </Link>
-              ))}
-            </div>
+                  {group.title}
+                </p>
+                {group.items.map(({ id, title, path, icon: Icon }) => (
+                  <Link
+                    key={id}
+                    className="workspace-nav-entry"
+                    to={path}
+                    aria-label={title}
+                    title={!open ? title : undefined}
+                    aria-current={activeSection === id ? 'page' : undefined}
+                    onClick={closeOnMobile}
+                  >
+                    <Icon
+                      size={17}
+                      aria-hidden="true"
+                    />
+                    <span>{title}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
           </nav>
         </div>
 
