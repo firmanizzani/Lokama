@@ -44,7 +44,7 @@ const groups: { title: string; items: NavigationItem[] }[] = [
   {
     title: 'Penjualan',
     items: [
-      { title: 'Ringkasan', path: '/app', icon: LayoutDashboard },
+      { title: 'Dashboard', path: '/app', icon: LayoutDashboard },
       { title: 'Kasir', path: '/app/kasir', icon: ShoppingCart },
       {
         title: 'Riwayat transaksi',

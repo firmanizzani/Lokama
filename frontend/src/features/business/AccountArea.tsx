@@ -766,7 +766,7 @@ export function AccountArea({
       heading={
         section === 'home' ? (
           <>
-            <h1>Ringkasan UMKM</h1>
+            <h1>Dashboard</h1>
             <p>Pantau penjualan, stok, dan aktivitas {business.name}.</p>
           </>
         ) : undefined

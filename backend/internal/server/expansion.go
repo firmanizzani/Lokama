@@ -235,6 +235,7 @@ func (a api) discussions(c fiber.Ctx) error {
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
   SELECT d.id,d.plan_id,d.status,d.created_at,p.title,b.name AS business_name,(b.owner_id=$1::uuid) AS is_owner,
+   COALESCE(NULLIF(btrim(m.display_name),''),NULLIF(split_part(m.email,'@',1),''),'Investor') AS investor_name,
    b.image_id,b.city,p.funding_need,(p.id=md5('lokama-investor-demo-plan:'||b.slug)::uuid) AS demo_sample,
    (SELECT jsonb_build_object('body',m.body,'created_at',m.created_at) FROM lokama.discussion_messages m
     WHERE m.discussion_id=d.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
@@ -264,10 +265,13 @@ func (a api) discussion(c fiber.Ctx) error {
 		return fail(c, 404, "NOT_FOUND", "Diskusi tidak ditemukan.")
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT jsonb_build_object('id',d.id,'title',p.title,'status',d.status,'is_owner',b.owner_id=$1::uuid,
+  'investor_name',COALESCE(NULLIF(btrim(m.display_name),''),NULLIF(split_part(m.email,'@',1),''),'Investor'),
   'business_name',b.name,'image_id',CASE WHEN b.visibility='public' THEN b.image_id END,'has_report',EXISTS(SELECT 1 FROM lokama.expansion_snapshots r WHERE r.plan_id=p.id),
   'messages',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.created_at,x.id),'[]'::jsonb) FROM
-   (SELECT m.id,m.kind,m.body,m.meeting_at,m.created_at,m.author_user_id=$1::uuid AS is_mine
-    FROM lokama.discussion_messages m WHERE m.discussion_id=d.id ORDER BY m.created_at DESC,m.id LIMIT 200) x),
+   (SELECT msg.id,msg.kind,msg.body,msg.meeting_at,msg.created_at,msg.author_user_id=$1::uuid AS is_mine,
+    CASE WHEN msg.author_user_id=b.owner_id THEN b.name
+     ELSE COALESCE(NULLIF(btrim(m.display_name),''),NULLIF(split_part(m.email,'@',1),''),'Investor') END AS author_name
+    FROM lokama.discussion_messages msg WHERE msg.discussion_id=d.id ORDER BY msg.created_at DESC,msg.id LIMIT 200) x),
   'access',(SELECT COALESCE(jsonb_agg(to_jsonb(r) ORDER BY r.created_at DESC),'[]'::jsonb) FROM lokama.expansion_access r WHERE r.discussion_id=d.id),
   'outcomes',(SELECT COALESCE(jsonb_agg(to_jsonb(v)-'actor_user_id' ORDER BY v.created_at),'[]'::jsonb)
    FROM lokama.discussion_outcomes v WHERE v.discussion_id=d.id))`+discussionSource+` AND d.id=$2::uuid`, actor.UserID, id))

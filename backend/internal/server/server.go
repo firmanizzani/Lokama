@@ -62,7 +62,7 @@ func FromEnvironment() (*fiber.App, error) {
 		Timeout:       3 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
-	return newApp(auth, pool), nil
+	return newApp(newCachedAuth(auth), pool), nil
 }
 
 func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {

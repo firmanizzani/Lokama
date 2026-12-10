@@ -27,6 +27,7 @@ type Thread = { can_send: boolean; messages: Message[] };
 type InvestorThread = {
   id: string;
   title: string;
+  investor_name?: string;
   is_owner: boolean;
   created_at: string;
   last_message: { body: string; created_at: string } | null;
@@ -41,7 +42,9 @@ function PartnerConversation({ partner, token, accountID }: ChatSession & { part
   const path = '/chat/partners/' + partner.id;
   const thread = useQuery({
     ...privateQueryOptions<Thread>(path + '/messages', token, accountID),
+    staleTime: 8_000,
     refetchInterval: 8_000,
+    refetchIntervalInBackground: false,
   });
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
@@ -144,7 +147,6 @@ function PartnerConversation({ partner, token, accountID }: ChatSession & { part
         <CatalogImage
           kind="profile"
           imageID={partner.image_id}
-          token={token}
           className="chat-avatar"
           fallback={partner.name.charAt(0).toUpperCase()}
         />
@@ -252,12 +254,16 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
   const partners = useQuery({
     ...privateQueryOptions<Partner[]>('/chat/partners', token, accountID),
     enabled: !investorMode,
+    staleTime: 15_000,
     refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
   const investors = useQuery({
     ...privateQueryOptions<InvestorThread[]>('/expansion/discussions', token, accountID),
     enabled: investorMode,
+    staleTime: 15_000,
     refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
   const partner = partners.data?.find((candidate) => candidate.id === selectedID);
   const discussions = investors.data
@@ -276,7 +282,7 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
     (item.name + ' ' + (item.last_message ?? '')).toLocaleLowerCase('id-ID').includes(term),
   );
   const visibleDiscussions = discussions?.filter((thread) =>
-    (thread.title + ' ' + (thread.last_message?.body ?? ''))
+    ((thread.investor_name ?? '') + ' ' + thread.title + ' ' + (thread.last_message?.body ?? ''))
       .toLocaleLowerCase('id-ID')
       .includes(term),
   );
@@ -364,7 +370,7 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
                     />
                   </span>
                   <span className="chat-row-copy">
-                    <strong>{thread.title}</strong>
+                    <strong>{thread.investor_name || 'Calon investor'}</strong>
                     <span>{thread.last_message?.body || 'Buka diskusi simulasi'}</span>
                   </span>
                   <span className="chat-row-meta">
@@ -394,7 +400,6 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
                   <CatalogImage
                     kind="profile"
                     imageID={item.image_id}
-                    token={token}
                     className="chat-avatar"
                     fallback={item.name.charAt(0).toUpperCase()}
                   />
@@ -442,8 +447,8 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
                 />
               </Link>
               <div>
-                <h2>{discussion.title}</h2>
-                <p>Diskusi simulasi dengan calon investor</p>
+                <h2>{discussion.investor_name || 'Calon investor'}</h2>
+                <p>{discussion.title}</p>
               </div>
             </header>
             <div className="chat-investor-body">

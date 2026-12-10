@@ -36,6 +36,7 @@ type DiscussionSummary = {
   status: string;
   is_owner: boolean;
   business_name: string;
+  investor_name?: string;
 };
 type Discussion = DiscussionSummary & {
   has_report: boolean;
@@ -47,6 +48,7 @@ type Discussion = DiscussionSummary & {
     meeting_at?: string;
     created_at: string;
     is_mine: boolean;
+    author_name?: string;
   }[];
   access: { id: string; status: string; purpose: string; expires_at?: string }[];
   outcomes: { id: string; outcome: string; note: string; created_at: string }[];
@@ -776,9 +778,16 @@ export function CapitalArea() {
     );
   if (
     section &&
-    !['pantauan', 'minat', 'laporan', 'diskusi', 'pertemuan', 'riwayat', 'bantuan', 'pengaturan'].includes(
-      section,
-    )
+    ![
+      'pantauan',
+      'minat',
+      'laporan',
+      'diskusi',
+      'pertemuan',
+      'riwayat',
+      'bantuan',
+      'pengaturan',
+    ].includes(section)
   )
     return (
       <Navigate
@@ -968,9 +977,9 @@ export function DiscussionRoom({
                       </p>
                     </div>
                   </div>
-                ) : (
-                  <h2>Pesan peserta</h2>
-                )}
+                ) : !inbox ? (
+                  <h2>{data.investor_name || 'Calon investor'}</h2>
+                ) : null}
                 <div
                   className={
                     inbox ? 'chat-transcript' : investor ? 'investor-chat-messages' : 'trade-stack'
@@ -986,7 +995,14 @@ export function DiscussionRoom({
                       data-mine={m.is_mine}
                       key={m.id}
                     >
-                      <b>{m.is_mine ? 'Kamu' : 'Peserta diskusi'}</b>
+                      <b>
+                        {m.is_mine
+                          ? 'Kamu'
+                          : m.author_name ||
+                            (data.is_owner
+                              ? data.investor_name || 'Calon investor'
+                              : data.business_name)}
+                      </b>
                       <p>{m.body}</p>
                       {inbox ? (
                         <time dateTime={m.created_at}>

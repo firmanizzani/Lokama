@@ -553,7 +553,7 @@ export function Catalog() {
   const result = useCatalog(params);
   const businessSlug = params.get('business') ?? '';
   const business = useBusiness(businessSlug);
-  const businessName = business.data?.name ?? result.data?.data[0]?.business_name;
+  const businessName = businessSlug ? business.data?.name : undefined;
   const [view, setView] = useState<BrowseView>('grid');
   return (
     <section className="container section browse-page">
