@@ -2230,6 +2230,71 @@ button:disabled {
 .umkm-settings-content .profile-image-editor .muted-note {
   margin: 0;
 }
+.umkm-settings-aside {
+  display: grid;
+  gap: 12px;
+}
+.umkm-visibility-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.umkm-visibility-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.umkm-visibility-state {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.umkm-visibility-state.is-public {
+  color: #166534;
+}
+.umkm-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: #cfc6e3;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+.umkm-switch[aria-checked='true'] {
+  background: var(--ui-focus);
+}
+.umkm-switch:not(:disabled):active {
+  transform: none;
+}
+.umkm-switch:disabled {
+  cursor: not-allowed;
+}
+.umkm-switch-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(24, 18, 43, 0.24);
+  transition: transform 180ms ease;
+}
+.umkm-switch[aria-checked='true'] .umkm-switch-thumb {
+  transform: translateX(20px);
+}
+.umkm-visibility-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.umkm-settings-content > .umkm-settings-security {
+  width: 100%;
+  max-width: 568px;
+}
 .umkm-settings-security h2 {
   margin-bottom: 10px;
 }

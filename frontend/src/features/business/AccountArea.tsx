@@ -1,4 +1,5 @@
 import { WorkspaceRouteState } from '../workspace/WorkspaceRouteState';
+import { ChangePasswordForm } from '../auth/ChangePasswordForm';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
 import {
@@ -886,18 +887,63 @@ export function AccountArea({
                     userID={userID}
                     business={business}
                   />
-                  <ProfileImageEditor
-                    token={token}
-                    imageID={business.image_id}
-                    onChange={(imageID) => {
-                      query.setQueryData<Account>(['account', userID], (current) =>
-                        current?.business
-                          ? { ...current, business: { ...current.business, image_id: imageID } }
-                          : current,
-                      );
-                      void query.invalidateQueries({ queryKey: ['discovery'] });
-                    }}
-                  />
+                  <div className="umkm-settings-aside">
+                    <ProfileImageEditor
+                      token={token}
+                      imageID={business.image_id}
+                      onChange={(imageID) => {
+                        query.setQueryData<Account>(['account', userID], (current) =>
+                          current?.business
+                            ? { ...current, business: { ...current.business, image_id: imageID } }
+                            : current,
+                        );
+                        void query.invalidateQueries({ queryKey: ['discovery'] });
+                      }}
+                    />
+                    <section
+                      className="editor form-stack umkm-visibility-card"
+                      aria-labelledby="umkm-visibility-title"
+                    >
+                      <div className="umkm-visibility-header">
+                        <h2 id="umkm-visibility-title">Visibilitas profil</h2>
+                        <div className="umkm-visibility-control">
+                          <span
+                            className={
+                              business.visibility === 'public'
+                                ? 'umkm-visibility-state is-public'
+                                : 'umkm-visibility-state'
+                            }
+                          >
+                            {publishing
+                              ? 'Menyimpan…'
+                              : business.visibility === 'public'
+                                ? 'Publik'
+                                : 'Privat'}
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={business.visibility === 'public'}
+                            aria-labelledby="umkm-visibility-title"
+                            className="umkm-switch"
+                            onClick={() => void publish()}
+                            disabled={publishing}
+                          >
+                            <span
+                              className="umkm-switch-thumb"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </div>
+                      <p>
+                        {business.visibility === 'public'
+                          ? 'Profil tampil di direktori dan peta UMKM.'
+                          : 'Profil disembunyikan. Aktifkan agar calon mitra dapat menemukan usahamu.'}
+                      </p>
+                      {error && <Notice error>{error}</Notice>}
+                    </section>
+                  </div>
                 </div>
               </section>
               <section
@@ -907,24 +953,15 @@ export function AccountArea({
               >
                 <h2 id="umkm-security-title">Keamanan akun</h2>
                 {session.user.email && <p>Email akun: {session.user.email}</p>}
-                <Link
-                  className="button outline"
-                  to="/lupa-kata-sandi"
-                >
-                  Atur ulang kata sandi
-                </Link>
+                <ChangePasswordForm />
               </section>
             </div>
           </div>
         </>
       ) : (
         <WorkspaceOverview
-          business={business}
           token={token}
           accountID={userID}
-          publishing={publishing}
-          error={error}
-          onPublish={() => void publish()}
         />
       )}
     </WorkspaceFrame>

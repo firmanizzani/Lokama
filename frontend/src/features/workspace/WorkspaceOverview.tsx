@@ -15,9 +15,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { money, type OwnedBusiness } from '../../shared/lib/api';
+import { money } from '../../shared/lib/api';
 import { CatalogImage } from '../../shared/components/Media';
-import { Notice } from '../../shared/components/Notice';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 
 export type DailySale = { date: string; total: number };
@@ -335,19 +334,11 @@ export function SalesComposition({ own, consignment }: { own: number; consignmen
 }
 
 export function WorkspaceOverview({
-  business,
   token,
   accountID,
-  publishing,
-  error,
-  onPublish,
 }: {
-  business: OwnedBusiness;
   token: string;
   accountID: string;
-  publishing: boolean;
-  error: string;
-  onPublish: () => void;
 }) {
   const [range, setRange] = useState<ReportPeriod>('30');
   const headerActionsTarget = useContext(WorkspaceHeaderActionsTarget);
@@ -391,7 +382,6 @@ export function WorkspaceOverview({
   const lowStock = (inventory.data?.own ?? [])
     .filter((batch) => batch.available_quantity <= lowStockLimit)
     .sort((a, b) => a.available_quantity - b.available_quantity);
-  const isPublic = business.visibility === 'public';
   const actions = (
     <div className="overview-title-actions">
       <ReportPeriodSelect
@@ -614,46 +604,6 @@ export function WorkspaceOverview({
           </ul>
         </OverviewPanel>
       </div>
-      <OverviewPanel
-        title="Profil usaha"
-        icon={
-          <Store
-            size={17}
-            aria-hidden="true"
-          />
-        }
-        className="overview-profile"
-      >
-        <p>
-          <span className={isPublic ? 'status-pill positive' : 'status-pill'}>
-            {isPublic ? 'Publik' : 'Privat'}
-          </span>{' '}
-          {isPublic
-            ? 'Profilmu tampil di direktori UMKM.'
-            : 'Terbitkan profil agar calon mitra dapat menemukan usahamu.'}
-        </p>
-        {error && <Notice error>{error}</Notice>}
-        <div className="actions">
-          <button
-            className="button outline"
-            type="button"
-            onClick={onPublish}
-            disabled={publishing}
-          >
-            {publishing ? 'Menyimpan…' : isPublic ? 'Sembunyikan profil' : 'Publikasikan profil'}
-          </button>
-          <Link
-            className="text-link"
-            to={isPublic ? '/umkm/' + business.slug : '/app/pengaturan'}
-          >
-            {isPublic ? 'Buka profil publik' : 'Edit profil'}{' '}
-            <ArrowUpRight
-              size={14}
-              aria-hidden="true"
-            />
-          </Link>
-        </div>
-      </OverviewPanel>
     </>
   );
 }
