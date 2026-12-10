@@ -1,5 +1,5 @@
 import { ChatHeaderLink } from './ChatHeaderLink';
-import { PartnershipNavigation } from '../partnerships/PartnershipNavigation';
+import { PartnershipHeader } from '../partnerships/PartnershipHeader';
 import { WorkspaceHeaderActionsTarget, WorkspaceHeadingTarget } from './workspace-heading-context';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
@@ -643,25 +643,28 @@ export function WorkspaceFrame({
         id="workspace-content"
         tabIndex={-1}
       >
-        {parent?.path === '/app/kemitraan' && location.pathname !== '/app/kemitraan' && (
-          <PartnershipNavigation />
+        {parent?.path === '/app/kemitraan' && session && !pending && (
+          <PartnershipHeader token={session.access_token} accountID={session.user.id} />
         )}
-        {parent?.sections && parent.path !== '/app/laporan' && parent.path !== '/app/kemitraan' && (
-          <nav
-            className="workspace-section-nav"
-            aria-label={'Bagian ' + parent.title}
-          >
-            {parent.sections.map((section) => (
-              <Link
-                key={section.path}
-                to={section.path}
-                aria-current={entry.path === section.path ? 'page' : undefined}
-              >
-                {section.title}
-              </Link>
-            ))}
-          </nav>
-        )}
+        {parent?.sections &&
+          parent.path !== '/app/laporan' &&
+          parent.path !== '/app/kemitraan' &&
+          parent.path !== '/app/stok' && (
+            <nav
+              className="workspace-section-nav"
+              aria-label={'Bagian ' + parent.title}
+            >
+              {parent.sections.map((section) => (
+                <Link
+                  key={section.path}
+                  to={section.path}
+                  aria-current={entry.path === section.path ? 'page' : undefined}
+                >
+                  {section.title}
+                </Link>
+              ))}
+            </nav>
+          )}
         <WorkspaceHeadingTarget.Provider value={headingTarget}>
           <WorkspaceHeaderActionsTarget.Provider value={headerActionsTarget}>
             {children}

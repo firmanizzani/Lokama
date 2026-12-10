@@ -1,8 +1,7 @@
+import { InventoryWorkspace } from '../inventory/InventoryWorkspace';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import './cooperation.css';
 import { PartnershipCard, type PartnershipCardData } from './PartnershipCard';
-import { PartnershipNavigation } from './PartnershipNavigation';
-import { PartnershipOverview } from './PartnershipOverview';
 import {
   PartnershipApplications,
   PartnershipDetail,
@@ -28,7 +27,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, money, type Product } from '../../shared/lib/api';
+import { api, money } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CategorySelect } from '../../shared/components/CategorySelect';
@@ -50,20 +49,6 @@ type Opportunity = {
   business_name?: string;
   business_slug?: string;
   business_image_id?: string | null;
-};
-type Application = {
-  id: string;
-  version: number;
-  status: string;
-  product_name: string;
-  producer_name: string;
-  retailer_name: string;
-  quantity: number;
-  schedule: string;
-  note: string;
-  viewer_id: string;
-  initiated_by: string;
-  comments: { body: string; author_id: string; created_at: string }[];
 };
 type Agreement = {
   id: string;
@@ -112,14 +97,6 @@ type Shipment = StockLine & {
   viewer_id: string;
 };
 type Inventory = { own: StockLine[]; incoming: StockLine[]; outgoing: StockLine[] };
-type Movement = {
-  id: string;
-  product_name: string;
-  source_kind: string;
-  bucket: string;
-  quantity_delta: number;
-  occurred_at: string;
-};
 type WorkSection = 'opportunities' | 'partnerships' | 'stock' | 'shipments';
 
 const labels: Record<string, string> = {
@@ -625,10 +602,8 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
   const [partnerSearch, setPartnerSearch] = useState('');
   const [positionFilter, setPositionFilter] = useState('all');
   const statusFilter = params.get('status') || 'active';
-  const applications = usePrivate<Application[]>('/applications', token, accountID);
   const partnerships = usePrivate<Partnership[]>('/partnerships', token, accountID);
   const action = useTradeAction(token);
-  const pendingApplications = applications.data?.filter((a) => a.status === 'pending');
   const visiblePartnerships = (partnerships.data || []).filter((k) => {
     const isProducer = k.producer_id === k.viewer_id;
     const peer = k.partner_name || (isProducer ? k.retailer_name : k.producer_name);
@@ -677,22 +652,6 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
         <h1>Kemitraan</h1>
         <p>Kelola jaringan mitra, pengajuan, dan kesepakatan usaha Anda.</p>
       </WorkspacePageHeading>
-      <PartnershipOverview
-        active={partnerships.data?.filter((k) => k.status === 'active').length}
-        negotiating={partnerships.data?.filter((k) => k.status === 'negotiating').length}
-        pending={pendingApplications?.length}
-        total={applications.data?.length}
-        onChoose={(next, status) => {
-          setParams((previous) => {
-            const updated = new URLSearchParams(previous);
-            updated.set('view', next);
-            if (status) updated.set('status', status);
-            else updated.delete('status');
-            return updated;
-          });
-        }}
-      />
-      <PartnershipNavigation />
       {action.feedback}
       <div className="cooperation-content">
         {view === 'partners' && (
@@ -963,217 +922,6 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
             </section>
           </>
         )}
-      </div>
-    </>
-  );
-}
-
-function StockSpace({ token, accountID }: { token: string; accountID: string }) {
-  const inventory = usePrivate<Inventory>('/inventory/balances', token, accountID);
-  const ledger = usePrivate<Movement[]>('/inventory/ledger', token, accountID);
-  const products = usePrivate<Product[]>('/products', token, accountID);
-  const [tab, setTab] = useState<keyof Inventory>('own');
-  const action = useTradeAction(token);
-  const lines = inventory.data?.[tab] || [];
-  return (
-    <>
-      <WorkspacePageHeading>
-        <h1>Persediaan</h1>
-        <p>Lihat saldo per batch dan bedakan barang milik sendiri dari titipan.</p>
-      </WorkspacePageHeading>
-      <OperationsSummary
-        items={[
-          { label: 'Batch stok sendiri', value: inventory.data?.own.length, icon: Boxes },
-          {
-            label: 'Batch titipan masuk',
-            value: inventory.data?.incoming.length,
-            icon: PackageCheck,
-            tone: 'green',
-          },
-          { label: 'Batch titipan keluar', value: inventory.data?.outgoing.length, icon: Truck },
-          { label: 'Mutasi tercatat', value: ledger.data?.length, icon: FileText },
-        ]}
-      />
-      {action.feedback}
-      <div className="operations-layout">
-        <section
-          className="operations-panel"
-          aria-label="Saldo dan mutasi persediaan"
-        >
-          <div className="actions operations-tabs">
-            {(
-              [
-                ['own', 'Produk sendiri'],
-                ['incoming', 'Titipan masuk'],
-                ['outgoing', 'Titipan keluar'],
-              ] as const
-            ).map(([key, caption]) => (
-              <button
-                type="button"
-                className={tab === key ? 'button primary' : 'button outline'}
-                aria-pressed={tab === key}
-                onClick={() => setTab(key)}
-                key={key}
-              >
-                {caption}
-              </button>
-            ))}
-          </div>
-          <BrowseStatus
-            error={inventory.error}
-            loading={inventory.isPending}
-            empty={lines.length === 0}
-            retry={() => void inventory.refetch()}
-          >
-            <div className="workspace-table-frame operations-table">
-              <table className="workspace-table">
-                <thead>
-                  <tr>
-                    <th>Produk</th>
-                    <th>Batch</th>
-                    <th>Kedaluwarsa</th>
-                    <th className="numeric">Stok tersedia</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((line) => (
-                    <tr key={line.id}>
-                      <th scope="row">{line.product_name}</th>
-                      <td>{line.lot_code}</td>
-                      <td>{line.expires_on ?? '—'}</td>
-                      <td className="numeric">
-                        {line.available_quantity} {line.unit}
-                        {line.transit_quantity ? (
-                          <small>Dalam perjalanan {line.transit_quantity}</small>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </BrowseStatus>
-          <h2 className="workspace-heading">Riwayat mutasi</h2>
-          <BrowseStatus
-            error={ledger.error}
-            loading={ledger.isPending}
-            empty={ledger.data?.length === 0}
-            retry={() => void ledger.refetch()}
-          >
-            <div className="workspace-table-frame operations-table">
-              <table className="workspace-table">
-                <thead>
-                  <tr>
-                    <th>Tanggal</th>
-                    <th>Produk</th>
-                    <th>Jenis</th>
-                    <th className="numeric">Jumlah</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledger.data?.map((item) => (
-                    <tr key={item.id}>
-                      <td>{new Date(item.occurred_at).toLocaleString('id-ID')}</td>
-                      <th scope="row">{item.product_name}</th>
-                      <td>
-                        <OperationsStatus tone={item.quantity_delta > 0 ? 'green' : 'orange'}>
-                          {label(item.source_kind)}
-                        </OperationsStatus>
-                      </td>
-                      <td className="numeric">
-                        {item.quantity_delta > 0 ? '+' : ''}
-                        {item.quantity_delta}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </BrowseStatus>
-        </section>
-        <aside>
-          <Editor
-            title="Catat stok awal"
-            action="Simpan batch"
-            pending={action.pending}
-            submit={(f) =>
-              action.send(
-                '/inventory/opening-stock',
-                {
-                  product_id: text(f, 'product_id'),
-                  lot_code: text(f, 'lot_code'),
-                  quantity: integer(f, 'quantity'),
-                  expires_on: text(f, 'expires_on'),
-                },
-                'Batch dan mutasi stok awal dicatat.',
-              )
-            }
-          >
-            {products.isError && (
-              <div className="actions operations-tabs">
-                <Notice error>{message(products.error)}</Notice>
-                <button
-                  className="button outline"
-                  type="button"
-                  onClick={() => void products.refetch()}
-                >
-                  Coba lagi
-                </button>
-              </div>
-            )}
-            <div className="form-grid">
-              <label>
-                Produk
-                <select
-                  name="product_id"
-                  defaultValue=""
-                  required
-                >
-                  <option value="">
-                    {products.isPending ? 'Memuat produk…' : 'Pilih produk sendiri'}
-                  </option>
-                  {products.data
-                    ?.filter((p) => !p.archived)
-                    .map((p) => (
-                      <option
-                        key={p.id}
-                        value={p.id}
-                      >
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                Kode batch
-                <input
-                  name="lot_code"
-                  maxLength={40}
-                  required
-                />
-              </label>
-            </div>
-            <div className="form-grid">
-              <label>
-                Jumlah
-                <input
-                  name="quantity"
-                  type="number"
-                  min={1}
-                  max={1000000}
-                  required
-                />
-              </label>
-              <label>
-                Tanggal kedaluwarsa (opsional)
-                <input
-                  name="expires_on"
-                  type="date"
-                />
-              </label>
-            </div>
-          </Editor>
-        </aside>
       </div>
     </>
   );
@@ -1452,7 +1200,7 @@ export function TradeWorkspace({
     );
   if (section === 'stock')
     return (
-      <StockSpace
+      <InventoryWorkspace
         token={token}
         accountID={accountID}
       />

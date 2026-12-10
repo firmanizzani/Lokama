@@ -22,7 +22,6 @@ import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
-import { PartnershipNavigation } from './PartnershipNavigation';
 import { useAccount } from '../auth/session';
 import type { PartnershipCardData } from './PartnershipCard';
 import './partnership-pages.css';
@@ -186,9 +185,9 @@ function SearchField({ value, change }: { value: string; change: (value: string)
 
 export function PartnershipApplications({ token, accountID }: PartnerSession) {
   const query = usePrivate<Application[]>('/applications', token, accountID);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState(params.get('status') === 'pending' ? 'pending' : 'all');
+  const filter = params.get('status') || 'all';
   const [opened, setOpened] = useState('');
   const action = useTradeAction(token);
   const items = query.data?.filter(
@@ -204,7 +203,6 @@ export function PartnershipApplications({ token, accountID }: PartnerSession) {
   return (
     <>
       <PartnerPageHeading />
-      <PartnershipNavigation />
       {params.get('sent') === '1' && (
         <Notice>
           Pengajuan berhasil dikirim. Pantau tanggapan calon mitra pada daftar di bawah.
@@ -222,7 +220,14 @@ export function PartnershipApplications({ token, accountID }: PartnerSession) {
             <span className="partner-sr-only">Jenis pengajuan</span>
             <select
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(event) =>
+                setParams((previous) => {
+                  const next = new URLSearchParams(previous);
+                  if (event.target.value === 'all') next.delete('status');
+                  else next.set('status', event.target.value);
+                  return next;
+                })
+              }
             >
               <option value="all">Semua Jenis</option>
               <option value="pending">Menunggu</option>

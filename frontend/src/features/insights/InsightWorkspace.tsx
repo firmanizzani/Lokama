@@ -17,7 +17,6 @@ import {
   useState,
 } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   ChevronDown,
   ShoppingCart,
@@ -48,7 +47,7 @@ import { SalesComposition, SalesTrend, type DailySale } from '../workspace/Works
 
 type Props = { token: string; accountID: string };
 export type InsightSection =
-  'reports' | 'expiry' | 'health' | 'recommendations' | 'supply' | 'assistant' | 'import';
+  'reports' | 'expiry' | 'health' | 'recommendations' | 'supply' | 'assistant';
 type Report = {
   period_start: string;
   period_end: string;
@@ -147,21 +146,6 @@ type Draft = {
   expires_on?: string;
   expires_at: string;
 };
-type UploadPreview = {
-  draft_id: string;
-  can_confirm: boolean;
-  rows: {
-    row: number;
-    name: string;
-    sku: string;
-    category: string;
-    unit: string;
-    price_amount: number;
-    opening_stock: number;
-    errors: string[];
-  }[];
-};
-
 const errText = (error: unknown) =>
   error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
 const integer = new Intl.NumberFormat('id-ID');
@@ -1799,140 +1783,6 @@ export function Assistant({
   );
 }
 
-function ProductImport({ token }: Props) {
-  const [preview, setPreview] = useState<UploadPreview | null>(null),
-    [error, setError] = useState(''),
-    [loading, setLoading] = useState(false);
-  const action = useTradeAction(token);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setPreview(null);
-    setError('');
-    setLoading(true);
-    try {
-      setPreview(
-        (
-          await api<UploadPreview>('/imports/preview', {
-            method: 'POST',
-            token,
-            body: new FormData(e.currentTarget),
-          })
-        ).data,
-      );
-    } catch (err) {
-      setError(errText(err));
-    } finally {
-      setLoading(false);
-    }
-  }
-  return (
-    <>
-      <Link
-        className="text-link"
-        to="/app/produk"
-      >
-        <ArrowLeft
-          size={16}
-          aria-hidden="true"
-        />{' '}
-        Kembali ke produk
-      </Link>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Impor produk</h1>
-          <p>
-            Unggah CSV atau XLSX hingga 500 baris dan 1 MB. Periksa pratinjau sebelum membuat produk
-            dan stok awal.
-          </p>
-        </WorkspacePageHeading>
-      </div>
-      <a
-        className="text-link"
-        href="/contoh-impor-produk.csv"
-        download
-      >
-        <Download size={17} /> Unduh contoh CSV
-      </a>
-      <form
-        className="editor form-stack assistant-form"
-        onSubmit={submit}
-      >
-        <label>
-          File katalog
-          <input
-            name="file"
-            type="file"
-            accept=".csv,.xlsx"
-            required
-          />
-        </label>
-        <p>
-          Kode kategori tersedia sebagai makanan, minuman, kerajinan, fesyen, rumah-tangga, dan
-          lainnya.
-        </p>
-        {error && <Notice error>{error}</Notice>}
-        <button
-          className="button primary"
-          disabled={loading}
-        >
-          {loading ? 'Memeriksa…' : 'Pratinjau impor'}
-        </button>
-      </form>
-      {action.feedback}
-      {preview && (
-        <div className="editor">
-          <h2>Pratinjau {preview.rows.length} baris</h2>
-          {!preview.can_confirm && (
-            <Notice error>Perbaiki baris yang bermasalah, lalu unggah ulang.</Notice>
-          )}
-          <div className="workspace-list">
-            {preview.rows.map((r) => (
-              <article key={r.row}>
-                <div>
-                  <h3>
-                    Baris {r.row} · {r.name || 'Nama belum valid'}
-                  </h3>
-                  <p>
-                    {r.sku} · {r.unit} · {money.format(r.price_amount)} · stok awal{' '}
-                    {r.opening_stock}
-                  </p>
-                  {r.errors.map((reason) => (
-                    <p
-                      className="row-error"
-                      key={reason}
-                    >
-                      {reason}
-                    </p>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-          {preview.can_confirm && (
-            <button
-              className="button primary"
-              disabled={Boolean(action.pending)}
-              onClick={() =>
-                void action
-                  .send(
-                    '/imports/' + preview.draft_id + '/confirm',
-                    { confirm: true },
-                    'Produk dan stok awal berhasil diimpor.',
-                  )
-                  .then((ok) => {
-                    if (ok) setPreview(null);
-                  })
-              }
-            >
-              Konfirmasi impor
-            </button>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
 export function InsightWorkspace({ section, ...props }: Props & { section: InsightSection }) {
   switch (section) {
     case 'reports':
@@ -1951,7 +1801,5 @@ export function InsightWorkspace({ section, ...props }: Props & { section: Insig
       return <SupplySpace {...props} />;
     case 'assistant':
       return <Assistant {...props} />;
-    case 'import':
-      return <ProductImport {...props} />;
   }
 }

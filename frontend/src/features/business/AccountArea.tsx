@@ -1,5 +1,6 @@
 import { WorkspaceRouteState } from '../workspace/WorkspaceRouteState';
 import { ChangePasswordForm } from '../auth/ChangePasswordForm';
+import { InventoryWorkspace } from '../inventory/InventoryWorkspace';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
 import {
@@ -9,7 +10,7 @@ import {
   saveImage,
 } from '../../shared/components/Media';
 import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
-import { Package, Plus, ShieldCheck, Store, Upload } from 'lucide-react';
+import { Archive, MoreHorizontal, Package, Plus, ShieldCheck, Store } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type Account, type OwnedBusiness, type Product } from '../../shared/lib/api';
@@ -357,10 +358,10 @@ function ProductEditor({
           Visibilitas
           <select
             name="visibility"
-            defaultValue={product?.visibility || 'private'}
+            defaultValue={product?.visibility || 'public'}
           >
-            <option value="private">Privat</option>
             <option value="public">Tampilkan produk dan harga di katalog</option>
+            <option value="private">Privat</option>
           </select>
         </label>
       </div>
@@ -459,16 +460,6 @@ function Products({ token, userID }: { token: string; userID: string }) {
           </WorkspacePageHeading>
         </div>
         <div className="workspace-page-actions product-page-actions">
-          <Link
-            className="button outline"
-            to="/app/produk/impor"
-          >
-            <Upload
-              size={16}
-              aria-hidden="true"
-            />{' '}
-            Impor Excel/CSV
-          </Link>
           <button
             className="button primary"
             type="button"
@@ -560,14 +551,55 @@ function Products({ token, userID }: { token: string; userID: string }) {
                               Edit
                             </button>
                             <button
-                              className="text-link"
+                              className="product-more-button"
                               disabled={!!archiving}
                               type="button"
-                              aria-label={'Arsipkan ' + product.name}
-                              onClick={() => void archive(product)}
+                              aria-label={'Aksi lainnya untuk ' + product.name}
+                              title="Aksi lainnya"
+                              popoverTarget={'product-actions-' + product.id}
+                              onClick={(event) => {
+                                const bounds = event.currentTarget.getBoundingClientRect();
+                                const popover = document.getElementById(
+                                  'product-actions-' + product.id,
+                                );
+                                if (popover) {
+                                  popover.style.top =
+                                    Math.max(
+                                      8,
+                                      Math.min(bounds.bottom + 4, window.innerHeight - 64),
+                                    ) + 'px';
+                                  popover.style.left = Math.max(8, bounds.right - 160) + 'px';
+                                }
+                              }}
                             >
-                              Arsipkan
+                              <MoreHorizontal
+                                size={19}
+                                aria-hidden="true"
+                              />
                             </button>
+                            <div
+                              id={'product-actions-' + product.id}
+                              className="product-actions-popover"
+                              popover="auto"
+                            >
+                              <button
+                                type="button"
+                                disabled={!!archiving}
+                                aria-label={'Arsipkan ' + product.name}
+                                onClick={(event) => {
+                                  event.currentTarget
+                                    .closest<HTMLElement>('[popover]')
+                                    ?.hidePopover();
+                                  void archive(product);
+                                }}
+                              >
+                                <Archive
+                                  size={16}
+                                  aria-hidden="true"
+                                />
+                                Arsipkan
+                              </button>
+                            </div>
                           </div>
                         )}
                       </td>
@@ -772,7 +804,9 @@ export function AccountArea({
         ) : undefined
       }
     >
-      {section === 'expansion' ? (
+      {section === 'stock' || section === 'expiry' || section === 'reconciliation' ? (
+        <InventoryWorkspace token={token} accountID={userID} />
+      ) : section === 'expansion' ? (
         <ExpansionWorkspace
           token={token}
           accountID={userID}
@@ -801,18 +835,16 @@ export function AccountArea({
           />
         </>
       ) : section === 'reports' ||
-        section === 'expiry' ||
         section === 'health' ||
         section === 'recommendations' ||
         section === 'supply' ||
-        section === 'assistant' ||
-        section === 'import' ? (
+        section === 'assistant' ? (
         <InsightWorkspace
           section={section}
           token={token}
           accountID={userID}
         />
-      ) : section === 'returns' || section === 'reconciliation' || section === 'corrections' ? (
+      ) : section === 'returns' || section === 'corrections' ? (
         <ExceptionsWorkspace
           section={section}
           token={token}
@@ -834,7 +866,6 @@ export function AccountArea({
         />
       ) : section === 'opportunities' ||
         section === 'partnerships' ||
-        section === 'stock' ||
         section === 'shipments' ? (
         <TradeWorkspace
           section={section}

@@ -6,6 +6,7 @@
   --work-ground: #f7f6fc;
   --work-rule: #e6e1f0;
   --work-soft: #f1eefb;
+  --workspace-table-heading: #efe6fc;
   --radius-panel: 15px;
   --pad-panel: clamp(16px, 2vw, 25px);
 }
@@ -1138,7 +1139,10 @@ button:disabled {
   margin-top: var(--overview-card-gap);
 }
 .overview-analytics {
-  grid-template-columns: minmax(0, calc((100% - var(--overview-card-gap)) / 2)) minmax(0, 0.83fr) minmax(0, 1.17fr);
+  grid-template-columns: minmax(0, calc((100% - var(--overview-card-gap)) / 2)) minmax(
+      0,
+      0.83fr
+    ) minmax(0, 1.17fr);
 }
 .overview-alerts {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1696,6 +1700,63 @@ button:disabled {
   justify-content: flex-end;
   flex-wrap: nowrap;
 }
+.product-more-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.product-more-button:hover,
+.product-more-button[aria-expanded='true'] {
+  background: var(--work-soft);
+  color: var(--deep);
+}
+.product-actions-popover {
+  position: fixed;
+  inset: auto;
+  width: 160px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--work-rule);
+  border-radius: 10px;
+  background: var(--work-surface);
+  color: var(--deep);
+}
+.product-actions-popover button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.81rem;
+  text-align: left;
+  cursor: pointer;
+}
+.product-actions-popover button:hover {
+  background: var(--work-soft);
+}
+.product-more-button:focus-visible,
+.product-actions-popover button:focus-visible {
+  outline: 2px solid var(--deep);
+  outline-offset: 2px;
+}
+.product-more-button:disabled,
+.product-actions-popover button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .products-layout {
   display: grid;
   gap: 12px;
@@ -1844,9 +1905,9 @@ button:disabled {
 .catalog-thumbnail {
   display: inline-grid;
   place-items: center;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
   border-radius: 7px;
   overflow: hidden;
   background: var(--work-soft);
@@ -1855,7 +1916,7 @@ button:disabled {
 .product-table-identity {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 14px;
 }
 .cashier-product-image {
   display: grid;
@@ -2626,7 +2687,8 @@ button:disabled {
 @media print {
   .umkm-dashboard .umkm-dashboard-header {
     position: static;
-    margin: 0;    padding: 0;
+    margin: 0;
+    padding: 0;
     border: 0;
     background: white;
     box-shadow: none;
@@ -2804,8 +2866,8 @@ button:disabled {
 .umkm-dashboard .overview-rows li + li {
   border-color: #e2dcf1;
 }
-.umkm-dashboard .workspace-table thead th {
-  background: #ede9f8;
+.umkm-dashboard table thead th {
+  background: var(--workspace-table-heading);
   color: #41375b;
 }
 .umkm-dashboard .workspace-table tbody tr:hover {
@@ -2989,7 +3051,7 @@ button:disabled {
   padding: 9px 10px;
 }
 .operations-table tbody tr[data-selected='true'] {
-  background: #efe6fc;
+  background: transparent;
 }
 .operations-table td small {
   display: block;
@@ -3719,12 +3781,12 @@ button:disabled {
     padding: 7px 8px;
   }
   .report-metrics > div,
-.partnership-metric {
+  .partnership-metric {
     padding: 8px 6px;
     gap: 5px;
   }
   .report-metric-icon,
-.partnership-metric-icon {
+  .partnership-metric-icon {
     flex-basis: 27px;
     height: 27px;
   }
@@ -3735,7 +3797,10 @@ button:disabled {
   .report-metrics dt {
     font-size: 0.7rem;
   }
-  .report-filter-fields { right: auto; left: 0; }
+  .report-filter-fields {
+    right: auto;
+    left: 0;
+  }
   .report-dash-panel .operations-table {
     overflow: auto;
   }
@@ -3820,7 +3885,7 @@ button:disabled {
   min-width: 0;
   font-size: 0.78rem;
 }
-.dashboard-period-custom input[type="date"] {
+.dashboard-period-custom input[type='date'] {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

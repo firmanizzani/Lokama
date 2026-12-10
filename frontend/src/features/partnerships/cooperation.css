@@ -565,3 +565,9 @@
     white-space: normal;
   }
 }
+.partnership-shared-header {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+  min-width: 0;
+}

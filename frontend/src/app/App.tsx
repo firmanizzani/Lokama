@@ -273,10 +273,6 @@ export function App() {
             }
           />
           <Route
-            path="app/produk/impor"
-            element={<AccountArea section="import" />}
-          />
-          <Route
             path="app/kasir/riwayat"
             element={<AccountArea section="sales" />}
           />
