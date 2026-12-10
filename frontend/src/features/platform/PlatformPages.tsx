@@ -2,6 +2,7 @@ import { NotificationInbox } from './NotificationInbox';
 import { AdminDashboard } from '../admin/AdminDashboard';
 import { AdminRouteState } from '../admin/AdminRouteState';
 
+import { Flag } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { Navigate, useLocation } from 'react-router-dom';
@@ -34,7 +35,13 @@ export function ReportBusinessForm({ slug }: { slug: string }) {
   }
   return (
     <details className="editor report-business">
-      <summary>Laporkan profil usaha</summary>
+      <summary>
+        <Flag
+          size={15}
+          aria-hidden="true"
+        />{' '}
+        Laporkan profil usaha
+      </summary>
       <form
         className="form-stack"
         onSubmit={send}
@@ -45,6 +52,7 @@ export function ReportBusinessForm({ slug }: { slug: string }) {
           <textarea
             name="reason"
             rows={3}
+            placeholder="Jelaskan ketidaksesuaian, spam, atau indikasi pelanggaran (min. 10 karakter)..."
             required
             minLength={10}
             maxLength={700}

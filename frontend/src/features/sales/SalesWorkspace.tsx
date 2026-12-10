@@ -346,20 +346,18 @@ function Cashier({ token, accountID }: Props) {
                       className="cashier-product"
                       key={lineKey(offer)}
                     >
-                      {offer.image_id && (
-                        <CatalogImage
-                          kind="product"
-                          imageID={offer.image_id}
-                          token={token}
-                          className="cashier-product-image"
-                          fallback={
-                            <Package
-                              size={23}
-                              aria-hidden="true"
-                            />
-                          }
-                        />
-                      )}
+                      <CatalogImage
+                        kind="product"
+                        imageID={offer.image_id}
+                        token={token}
+                        className="cashier-product-image"
+                        fallback={
+                          <Package
+                            size={23}
+                            aria-hidden="true"
+                          />
+                        }
+                      />
                       <div className="cashier-product-type">
                         <Package
                           size={15}

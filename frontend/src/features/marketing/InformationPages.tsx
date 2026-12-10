@@ -11,8 +11,16 @@ import {
   Store,
   Target,
 } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
+import { useSession } from '../auth/session';
+import { Notice } from '../../shared/components/Notice';
 import { useDiscoveryStats } from './useDiscoveryStats';
+import '../support/support-center.css';
+
+const SupportCenter = lazy(() =>
+  import('../support/SupportCenter').then((m) => ({ default: m.SupportCenter })),
+);
 
 const consignmentSteps = [
   ['Temukan mitra', 'Cari produsen atau toko yang cocok dengan produk dan wilayahmu.'],
@@ -283,6 +291,64 @@ export function InfoPage({ name }: { name: keyof typeof info }) {
       >
         Jelajahi UMKM <ArrowRight size={16} />
       </Link>
+    </section>
+  );
+}
+
+export function PublicSupportPage() {
+  const page = info.bantuan;
+  const { session, loading } = useSession();
+
+  return (
+    <section className="container section info-page">
+      <div className="page-intro">
+        <h1>Pusat Bantuan & Laporan</h1>
+        <p>{page.text}</p>
+      </div>
+      <div className="steps">
+        {page.entries.map(([title, text]) => (
+          <article key={title}>
+            <CircleHelp size={20} />
+            <h2>{title}</h2>
+            <p>{text}</p>
+          </article>
+        ))}
+      </div>
+
+      {loading ? (
+        <Notice>Memeriksa sesi akun…</Notice>
+      ) : session ? (
+        <Suspense fallback={<Notice>Memuat layanan bantuan…</Notice>}>
+          <SupportCenter
+            token={session.access_token}
+            accountID={session.user.id}
+          />
+        </Suspense>
+      ) : (
+        <div className="support-auth-gate">
+          <div>
+            <h2>Butuh bantuan lebih lanjut atau ingin melaporkan UMKM?</h2>
+            <p>
+              Masuk ke akun Lokama Anda untuk mengirim tiket bantuan, memantau balasan admin, atau
+              melaporkan profil UMKM yang bermasalah.
+            </p>
+          </div>
+          <div className="support-auth-actions">
+            <Link
+              className="button primary"
+              to="/masuk?next=/bantuan"
+            >
+              Masuk untuk Kirim Tiket
+            </Link>
+            <Link
+              className="button outline"
+              to="/daftar"
+            >
+              Daftar Akun
+            </Link>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

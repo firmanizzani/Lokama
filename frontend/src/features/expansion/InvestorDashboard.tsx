@@ -1,5 +1,5 @@
 import { InvestorFrame, investorNavigation as navigation } from './InvestorFrame';
-import { type ReactNode, useEffect, useState } from 'react';
+import { lazy, Suspense, type ReactNode, useEffect, useState } from 'react';
 import {
   ArrowRight,
   Bookmark,
@@ -25,6 +25,10 @@ import { Notice } from '../../shared/components/Notice';
 import { supabase } from '../auth/session';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import './investor.css';
+
+const SupportCenter = lazy(() =>
+  import('../support/SupportCenter').then((m) => ({ default: m.SupportCenter })),
+);
 
 const base = '/mitra-modal';
 
@@ -644,11 +648,20 @@ export function InvestorDashboard({
                   ? 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM di sini.'
                   : sectionName === 'pantauan'
                     ? 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.'
-                    : 'Ruang penjajakan kemitraan Lokama.'}
+                    : sectionName === 'bantuan'
+                      ? 'Ajukan tiket bantuan ke admin atau laporkan profil UMKM yang bermasalah.'
+                      : 'Ruang penjajakan kemitraan Lokama.'}
               </p>
             </div>
           </div>
-          {sectionName === 'pengaturan' ? (
+          {sectionName === 'bantuan' ? (
+            <Suspense fallback={<Notice>Memuat pusat bantuan…</Notice>}>
+              <SupportCenter
+                token={token}
+                accountID={accountID}
+              />
+            </Suspense>
+          ) : sectionName === 'pengaturan' ? (
             <div className="investor-settings">
               <div className="investor-settings-menu">
                 <a href="#profil-investor">

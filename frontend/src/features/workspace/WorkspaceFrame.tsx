@@ -12,6 +12,7 @@ import {
   Bell,
   ChevronDown,
   Handshake,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Package,
@@ -151,6 +152,8 @@ export function resolveEntry(location: ReturnType<typeof useLocation>) {
   if (pathname === '/app/chat') return { parent: null, entry: { title: 'Chat', path: pathname } };
   if (pathname === '/app/notifikasi')
     return { parent: null, entry: { title: 'Notifikasi', path: pathname } };
+  if (pathname === '/app/bantuan')
+    return { parent: null, entry: { title: 'Bantuan', path: pathname } };
   if (pathname === '/app/pengaturan')
     return { parent: null, entry: { title: 'Pengaturan', path: pathname } };
   let current = { parent: navigation[0], entry: navigation[0] as Destination };
@@ -596,6 +599,20 @@ export function WorkspaceFrame({
               </div>
             ))}
             <div className="simple-nav-group">
+              <Link
+                className="workspace-nav-entry"
+                to="/app/bantuan"
+                aria-label="Bantuan"
+                title={!open ? 'Bantuan' : undefined}
+                aria-current={location.pathname === '/app/bantuan' ? 'page' : undefined}
+                onClick={closeOnMobile}
+              >
+                <HelpCircle
+                  size={17}
+                  aria-hidden="true"
+                />
+                <span>Bantuan</span>
+              </Link>
               <Link
                 className="workspace-nav-entry"
                 to="/app/pengaturan"

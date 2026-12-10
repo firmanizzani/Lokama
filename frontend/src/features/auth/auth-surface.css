@@ -152,9 +152,9 @@
   background: #542cb9;
 }
 .site-header .nav-account .button:is(.nav-login, .nav-signup) {
-  width: 80px;
-  min-height: 34px;
-  padding: 5px 10px;
+  width: 96px;
+  min-height: 38px;
+  padding: 7px 14px;
   border-radius: 8px;
   font-size: 0.78rem;
 }

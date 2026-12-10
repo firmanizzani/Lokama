@@ -32,8 +32,8 @@ html:has(.public-floating-header) {
   backdrop-filter: blur(14px);
 }
 .site-header.public-floating-header .nav-account .button {
-  min-height: 44px;
-  padding: 10px 18px;
+  min-height: 38px;
+  padding: 7px 14px;
 }
 .public-navigation-links {
   display: contents;

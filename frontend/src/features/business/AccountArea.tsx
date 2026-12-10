@@ -34,6 +34,9 @@ const ExpansionWorkspace = lazy(() =>
 const NotificationsWorkspace = lazy(() =>
   import('../platform/PlatformPages').then((m) => ({ default: m.NotificationsWorkspace })),
 );
+const SupportCenter = lazy(() =>
+  import('../support/SupportCenter').then((m) => ({ default: m.SupportCenter })),
+);
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
@@ -622,7 +625,8 @@ export function AccountArea({
     | InsightSection
     | 'expansion'
     | 'chat'
-    | 'notifications';
+    | 'notifications'
+    | 'support';
 }) {
   const { session, loading, recovery } = useSession();
   const account = useAccount();
@@ -782,6 +786,19 @@ export function AccountArea({
           token={token}
           accountID={userID}
         />
+      ) : section === 'support' ? (
+        <>
+          <div className="workspace-page-header">
+            <WorkspacePageHeading>
+              <h1>Pusat Bantuan & Laporan</h1>
+              <p>Ajukan tiket bantuan ke admin atau laporkan pelanggaran profil UMKM.</p>
+            </WorkspacePageHeading>
+          </div>
+          <SupportCenter
+            token={token}
+            accountID={userID}
+          />
+        </>
       ) : section === 'reports' ||
         section === 'expiry' ||
         section === 'health' ||

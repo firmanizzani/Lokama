@@ -56,6 +56,8 @@ Buka akun toko di browser biasa dan akun Bu Rina di browser lain atau jendela in
 
 Akun `investor@lokama.com` tetap terpisah untuk demo mitra modal. Seed memakai email baru Bu Rina dan tetap mengenali email demo lama tanpa menggandakan usaha atau transaksi. Seed SQL tidak membuat password maupun identitas login Supabase.
 
+Untuk riwayat chat contoh, jalankan `go run ./backend/cmd/seed-chat -apply` setelah migrasi dan akun demo siap. Tambahkan `-use-runtime-url` bila ingin memakai `DATABASE_URL`. Seed menambah delapan pesan Toko Roti–Bu Rina serta delapan pesan UMKM–investor dalam rencana simulasi penambahan etalase Toko Roti. Akun `umkm@lokama.com` melihatnya di Chat (tab Mitra dan Investor), sedangkan `investor@lokama.com` melihat percakapan yang sama di Diskusi. Pengulangan seed mempertahankan pesan dan status baca yang sudah ada.
+
 Halaman Kemitraan memiliki tab Mitra Aktif, Pengajuan, Peluang Kemitraan, Rekomendasi Mitra, dan Kondisi Mitra. Detail mitra menampilkan Ringkasan, Produk, Kesepakatan, serta Riwayat dari kerja sama yang dipilih. Pengajuan baru memakai tiga langkah: Data Pengajuan, Detail Produk, dan Konfirmasi; setiap produk menghasilkan satu pengajuan. Usulan harga bersifat opsional dan dicantumkan pada pesan, sementara harga final mengikuti kesepakatan bersama.
 
 Nama, kategori, dan foto usaha memakai profil toko yang sama di setiap halaman. Saldo setoran mencakup penjualan yang belum ditagihkan, dikurangi pembayaran yang sudah dikonfirmasi. Data pengajuan, kemitraan, pengiriman, pasokan, tagihan, dan notifikasi diperbarui otomatis setiap 15 detik selama halaman aktif. Untuk tombol Hubungi Mitra, pastikan migrasi `0013_partner_chat.sql` sudah diterapkan; akses percakapan dibatasi pada mitra yang terhubung.

@@ -776,7 +776,7 @@ export function CapitalArea() {
     );
   if (
     section &&
-    !['pantauan', 'minat', 'laporan', 'diskusi', 'pertemuan', 'riwayat', 'pengaturan'].includes(
+    !['pantauan', 'minat', 'laporan', 'diskusi', 'pertemuan', 'riwayat', 'bantuan', 'pengaturan'].includes(
       section,
     )
   )

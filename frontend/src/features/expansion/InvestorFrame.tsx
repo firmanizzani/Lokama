@@ -7,6 +7,7 @@ import {
   ChevronDown,
   FileText,
   Handshake,
+  HelpCircle,
   History,
   LayoutDashboard,
   MessageSquare,
@@ -27,6 +28,7 @@ export const investorNavigation = [
   ['/diskusi', 'Ruang Diskusi', MessageSquare],
   ['/pertemuan', 'Jadwal Pertemuan', CalendarDays],
   ['/riwayat', 'Riwayat Penjajakan', History],
+  ['/bantuan', 'Bantuan', HelpCircle],
   ['/pengaturan', 'Pengaturan', Settings],
 ] as const;
 

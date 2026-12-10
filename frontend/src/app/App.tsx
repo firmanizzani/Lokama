@@ -18,6 +18,7 @@ import {
   ConsignmentGuide,
   AboutLokama,
   InfoPage,
+  PublicSupportPage,
   info,
 } from '../features/marketing/InformationPages';
 
@@ -87,13 +88,19 @@ export function App() {
             path="tentang"
             element={<AboutLokama />}
           />
-          {Object.keys(info).map((name) => (
-            <Route
-              key={name}
-              path={name}
-              element={<InfoPage name={name as keyof typeof info} />}
-            />
-          ))}
+          {Object.keys(info)
+            .filter((name) => name !== 'bantuan')
+            .map((name) => (
+              <Route
+                key={name}
+                path={name}
+                element={<InfoPage name={name as keyof typeof info} />}
+              />
+            ))}
+          <Route
+            path="bantuan"
+            element={<PublicSupportPage />}
+          />
           <Route
             path="masuk"
             element={
@@ -204,6 +211,10 @@ export function App() {
           <Route
             path="app/notifikasi"
             element={<AccountArea section="notifications" />}
+          />
+          <Route
+            path="app/bantuan"
+            element={<AccountArea section="support" />}
           />
           <Route
             path="ekspansi"
