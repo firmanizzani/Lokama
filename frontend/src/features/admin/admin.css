@@ -47,22 +47,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid #dfd9f5;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: #463599;
-  box-shadow: 0 2px 6px rgba(56, 40, 128, 0.08);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--header-icon-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--header-icon-color);
   transition:
     background 150ms ease,
     border-color 150ms ease;
 }
 
 .admin-circle-btn:hover {
-  background: #fff;
-  border-color: #c8bbf3;
-  color: #372393;
+  background: var(--header-icon-hover);
+  border-color: var(--header-icon-color);
+  color: var(--header-icon-color);
+}
+.admin-circle-btn > svg {
+  width: 22px;
+  height: 22px;
 }
 
 .admin-bell-dot {

@@ -531,9 +531,22 @@
   display: grid;
   place-items: center;
   list-style: none;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--header-icon-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--header-icon-color);
   cursor: pointer;
+}
+.investor-notifications summary:hover,
+.investor-notifications[open] summary {
+  background: var(--header-icon-hover);
+  border-color: var(--header-icon-color);
+}
+.investor-notifications summary > svg {
+  width: 22px;
+  height: 22px;
 }
 .investor-notifications summary::-webkit-details-marker {
   display: none;
@@ -551,7 +564,7 @@
 .investor-notifications > div {
   position: absolute;
   right: 0;
-  top: 42px;
+  top: 50px;
   width: min(280px, 75vw);
   padding: 12px;
   background: white;

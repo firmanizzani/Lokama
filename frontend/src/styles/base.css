@@ -17,6 +17,9 @@
   --line: #e1dcf3;
   --lavender: #f0ecff;
   --surface: #fff;
+  --header-icon-color: #6941d9;
+  --header-icon-border: #ded6f4;
+  --header-icon-hover: #f3efff;
   --brand-gradient: linear-gradient(114deg, #3935bd 0%, #5135d3 54%, #633bc9 100%);
   --violet-shadow: 0 14px 38px #3b288323;
 }

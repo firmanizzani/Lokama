@@ -265,6 +265,7 @@ func (a api) discussion(c fiber.Ctx) error {
 		return fail(c, 404, "NOT_FOUND", "Diskusi tidak ditemukan.")
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT jsonb_build_object('id',d.id,'title',p.title,'status',d.status,'is_owner',b.owner_id=$1::uuid,
+  'plan_id',d.plan_id,'funding_need',p.funding_need,'created_at',d.created_at,
   'investor_name',COALESCE(NULLIF(btrim(m.display_name),''),NULLIF(split_part(m.email,'@',1),''),'Investor'),
   'business_name',b.name,'image_id',CASE WHEN b.visibility='public' THEN b.image_id END,'has_report',EXISTS(SELECT 1 FROM lokama.expansion_snapshots r WHERE r.plan_id=p.id),
   'messages',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.created_at,x.id),'[]'::jsonb) FROM

@@ -134,7 +134,7 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         icon: TrendingUp,
         sections: [
           { title: 'Rencana ekspansi', path: '/app/ekspansi' },
-          { title: 'Diskusi simulasi', path: '/app/ekspansi#diskusi-ekspansi' },
+          { title: 'Penjajakan investor', path: '/app/ekspansi#diskusi-ekspansi' },
         ],
       },
     ],
@@ -649,6 +649,7 @@ export function WorkspaceFrame({
         {parent?.sections &&
           parent.path !== '/app/laporan' &&
           parent.path !== '/app/kemitraan' &&
+          parent.path !== '/app/ekspansi' &&
           parent.path !== '/app/stok' && (
             <nav
               className="workspace-section-nav"

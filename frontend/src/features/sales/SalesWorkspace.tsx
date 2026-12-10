@@ -244,12 +244,6 @@ function Cashier({ token, accountID }: Props) {
           <h1>Kasir</h1>
           <p>Catat produk sendiri dan titipan dalam satu transaksi.</p>
         </WorkspacePageHeading>
-        <Link
-          className="text-link"
-          to="/app/kasir/riwayat"
-        >
-          Riwayat transaksi <ArrowRight size={16} />
-        </Link>
       </div>
       {error && <Notice error>{error}</Notice>}
       {receipt && (
