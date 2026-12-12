@@ -105,10 +105,6 @@ const groups: { title: string; items: NavigationItem[] }[] = [
         title: 'Setoran',
         path: '/app/setoran',
         icon: Wallet,
-        sections: [
-          { title: 'Terbitkan tagihan', path: '/app/setoran' },
-          { title: 'Riwayat tagihan', path: '/app/setoran#riwayat-setoran' },
-        ],
       },
     ],
   },
@@ -644,7 +640,10 @@ export function WorkspaceFrame({
         tabIndex={-1}
       >
         {parent?.path === '/app/kemitraan' && session && !pending && (
-          <PartnershipHeader token={session.access_token} accountID={session.user.id} />
+          <PartnershipHeader
+            token={session.access_token}
+            accountID={session.user.id}
+          />
         )}
         {parent?.sections &&
           parent.path !== '/app/laporan' &&

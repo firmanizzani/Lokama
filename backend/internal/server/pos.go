@@ -22,6 +22,7 @@ func (a api) registerPointOfSale(v1 fiber.Router) {
 	v1.Get("/sales/:id", a.authorize, a.receipt)
 	v1.Get("/consignment/sales", a.authorize, a.producerSales)
 	v1.Get("/invoices", a.authorize, a.invoices)
+	v1.Get("/invoices/preview", a.authorize, a.previewInvoice)
 	v1.Post("/invoices/generate", a.authorize, a.generateInvoice)
 	v1.Post("/invoices/:id/payments", a.authorize, a.reportPayment)
 	v1.Post("/payments/:id/evidence", a.authorize, a.uploadEvidence)

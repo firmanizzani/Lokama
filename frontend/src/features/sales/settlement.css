@@ -1,0 +1,390 @@
+.settlement-workspace {
+  min-width: 0;
+}
+.settlement-workspace > .operations-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.settlement-workspace > .operations-summary > div {
+  min-height: 96px;
+  padding: 14px;
+}
+.settlement-workspace > .operations-summary dd {
+  font-size: clamp(1.1rem, 1.7vw, 1.5rem);
+}
+.settlement-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 20px;
+}
+.settlement-tabs button {
+  padding: 10px 16px;
+  border-radius: 99px;
+  color: #21164e;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+.settlement-tabs button[aria-current='page'] {
+  background: #6b3ee4;
+  color: #fff;
+}
+.settlement-tabs button:hover {
+  background: #e9defa;
+  color: #42268b;
+}
+.settlement-panel {
+  padding: 18px;
+}
+.settlement-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.settlement-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.settlement-heading p {
+  margin: 5px 0 0;
+  color: #5b537a;
+  font-size: 0.86rem;
+}
+.settlement-heading .button {
+  min-height: 42px;
+  font-size: 0.85rem;
+}
+.settlement-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 18px 14px;
+}
+.settlement-filters button {
+  border-radius: 99px;
+  padding: 7px 11px;
+  color: #4b327d;
+  background: #eee5fb;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.settlement-filters button[aria-pressed='true'] {
+  color: #fff;
+  background: #6b3ee4;
+}
+.settlement-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.settlement-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.settlement-search > svg {
+  position: absolute;
+  left: 12px;
+  color: #6b4bb0;
+}
+.settlement-workspace .settlement-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px 10px 38px;
+  font-size: 0.85rem;
+}
+.settlement-month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.settlement-month input {
+  min-height: 42px;
+  width: auto;
+}
+.settlement-table {
+  font-size: 0.83rem;
+}
+.settlement-table :is(th, td) {
+  padding: 12px 10px;
+}
+.settlement-table th {
+  white-space: nowrap;
+}
+.settlement-table thead,
+.settlement-item-table thead {
+  background: #efe6fc;
+}
+.settlement-workspace .settlement-table tbody tr {
+  background: transparent;
+}
+.settlement-workspace .settlement-table .numeric,
+.settlement-item-table .numeric {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.settlement-table .settlement-action {
+  text-align: center;
+  width: 76px;
+}
+.settlement-action .button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+.settlement-id {
+  color: #5434bc;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.settlement-count {
+  margin: 16px 0 0;
+  font-size: 0.78rem;
+  color: #5b537a;
+}
+.settlement-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 40px 16px;
+  color: #6849b2;
+}
+.settlement-empty h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #21164e;
+}
+.settlement-empty p {
+  margin: 0;
+  max-width: 55ch;
+  color: #5b537a;
+  font-size: 0.85rem;
+}
+.settlement-flow {
+  margin-top: 20px;
+  font-size: 0.86rem;
+  color: #4d3f73;
+}
+.settlement-flow summary {
+  cursor: pointer;
+  padding-block: 10px;
+  font-weight: 750;
+}
+.settlement-flow ol {
+  padding-left: 24px;
+  line-height: 1.8;
+}
+.settlement-invoice-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.settlement-invoice-identity strong,
+.settlement-invoice-identity small {
+  display: block;
+}
+.settlement-invoice-identity small {
+  color: #5b537a;
+  font-size: 0.78rem;
+  margin-bottom: 3px;
+}
+.consignment-dialog-body .settlement-facts,
+.consignment-dialog-body .settlement-preview dl {
+  margin: 0 0 20px;
+}
+.consignment-dialog-body .settlement-facts > div {
+  padding-block: 8px;
+}
+.settlement-facts dd {
+  max-width: 62%;
+}
+.consignment-dialog-body .settlement-item-table {
+  min-width: 0;
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.73rem;
+}
+.consignment-dialog-body .workspace-table.settlement-item-table th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.settlement-item-table th:first-child {
+  width: 36%;
+}
+.settlement-item-table th:nth-child(2) {
+  width: 18%;
+}
+.settlement-item-table th:nth-child(3) {
+  width: 17%;
+}
+.settlement-item-table th:nth-child(4) {
+  width: 29%;
+}
+.settlement-item-table .numeric {
+  white-space: normal;
+}
+.settlement-item-table td {
+  overflow-wrap: anywhere;
+}
+.settlement-item-table :is(th, td) {
+  padding: 8px 6px;
+}
+.settlement-item-table small {
+  display: block;
+  font-size: 0.7rem;
+  color: #5b537a;
+}
+.consignment-dialog-body .settlement-history-title {
+  margin-top: 22px;
+}
+.settlement-timeline {
+  padding: 0 0 0 18px;
+  margin: 14px 0 20px;
+  list-style: none;
+}
+.settlement-timeline > li {
+  position: relative;
+  border-left: 1px solid #d9cef1;
+  padding: 0 0 20px 18px;
+  font-size: 0.85rem;
+}
+.settlement-timeline > li::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7150ca;
+}
+.settlement-timeline small {
+  display: block;
+  color: #5b537a;
+  margin-top: 5px;
+  font-size: 0.74rem;
+}
+.settlement-payment-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settlement-payment-actions {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.settlement-payment-actions .button {
+  font-size: 0.78rem;
+}
+.settlement-form {
+  display: grid;
+  gap: 16px;
+}
+.settlement-form > p {
+  margin: 0;
+}
+.settlement-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  min-width: 0;
+}
+.settlement-form fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.settlement-form legend {
+  font-size: 0.86rem;
+  margin-bottom: 8px;
+  font-weight: 750;
+}
+.settlement-form small {
+  display: block;
+  color: #5b537a;
+  font-size: 0.76rem;
+  margin-top: 6px;
+}
+.settlement-form :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  font-size: 0.86rem;
+}
+.settlement-form footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+.settlement-form footer .button {
+  font-size: 0.85rem;
+}
+.settlement-preview,
+.settlement-help {
+  padding: 14px;
+  border-radius: 12px;
+  background: #efe7fb;
+}
+.settlement-preview h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.settlement-preview > div,
+.settlement-preview dl > div {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 7px;
+  font-size: 0.83rem;
+}
+.settlement-preview dd {
+  margin: 0;
+  text-align: right;
+}
+.settlement-preview .settlement-preview-total {
+  padding-top: 12px;
+  margin-top: 6px;
+  border-top: 1px solid #d5c6ee;
+  color: #5731be;
+  font-weight: 800;
+}
+@media (max-width: 900px) {
+  .settlement-workspace > .operations-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .settlement-panel {
+    padding: 12px;
+  }
+  .settlement-tabs button {
+    padding-inline: 11px;
+    font-size: 0.8rem;
+  }
+  .settlement-form .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settlement-month {
+    width: 100%;
+  }
+}

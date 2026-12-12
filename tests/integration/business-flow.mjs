@@ -257,13 +257,23 @@ try {
  }
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const bill={partnership_id:partnership.id,period_start:day,period_end:day}
+ const previewPath='/invoices/preview?'+new URLSearchParams({partnership:partnership.id,start:day,end:day})
+ await api('retailer',previewPath,403)
+ await api('outsider',previewPath,403)
+ await api('producer','/invoices/preview?'+new URLSearchParams({partnership:partnership.id,start:day,end:'invalid'}),422)
+ const invoicePreview=await api('producer',previewPath)
+ assert.equal(invoicePreview.total_amount,9000)
+ assert.equal(invoicePreview.sales_gross-invoicePreview.retailer_share+invoicePreview.adjustments,invoicePreview.total_amount)
  await api('retailer','/invoices/generate',403,bill)
  const invoice=await api('producer','/invoices/generate',201,bill)
  assert.equal(invoice.total_amount,9000)
+ assert.equal((await api('producer',previewPath)).total_amount,0,'Previously invoiced events are excluded from preview')
  await api('producer','/invoices/generate',422,bill)
  const payment=await api('retailer','/invoices/'+invoice.id+'/payments',201,{amount:5000,method:'transfer',reference:'Lokal'})
  await api('retailer','/invoices/'+invoice.id+'/payments',409,{amount:5000,method:'transfer',reference:'Lokal'})
  let row=(await api('producer','/invoices'))[0]
+ assert.equal(row.items.reduce((total,item)=>total+item.amount,0),row.total_amount,'Invoice product detail matches the immutable invoice total')
+ assert.equal(row.items[0].product_name,'Brownies')
  assert.equal(row.confirmed_amount,0)
  assert.equal(row.pending_amount,5000)
  await api('outsider','/payments/'+payment.id+'/confirm',404,{reason:''})

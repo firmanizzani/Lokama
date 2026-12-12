@@ -171,7 +171,7 @@ export function ConsignmentDetail({
   );
 }
 
-function ConsignmentDialog({
+export function ConsignmentDialog({
   title,
   drawer = false,
   busy = false,

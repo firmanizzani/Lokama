@@ -16,11 +16,59 @@ func (a api) invoices(c fiber.Ctx) error {
   ($1::uuid=k.producer_id) AS is_producer,
   COALESCE((SELECT sum(p.amount) FROM lokama.payments p WHERE p.invoice_id=i.id AND p.status='confirmed'),0) AS confirmed_amount,
   COALESCE((SELECT sum(p.amount) FROM lokama.payments p WHERE p.invoice_id=i.id AND p.status='reported'),0) AS pending_amount,
+  (SELECT COALESCE(jsonb_agg(to_jsonb(detail)),'[]'::jsonb) FROM (
+   SELECT a.product_name,a.unit,a.unit_sale_price,a.unit_settlement_price,
+    COALESCE(sum(a.quantity) FILTER (WHERE e.kind='sale'),0) AS quantity,
+    COALESCE(sum(v.amount) FILTER (WHERE e.kind='correction'),0) AS adjustments,
+    sum(v.amount) AS amount
+   FROM lokama.invoice_items v JOIN lokama.payable_events e ON e.id=v.payable_event_id
+   JOIN lokama.sale_allocations a ON a.id=e.allocation_id
+   WHERE v.invoice_id=i.id
+   GROUP BY a.product_name,a.unit,a.unit_sale_price,a.unit_settlement_price
+   ORDER BY a.product_name,a.unit_sale_price,a.unit_settlement_price) detail) AS items,
   (SELECT COALESCE(jsonb_agg((to_jsonb(p)-'reported_by'-'decided_by'||jsonb_build_object('has_evidence',EXISTS(SELECT 1 FROM lokama.payment_evidence e WHERE e.payment_id=p.id))) ORDER BY p.created_at),'[]'::jsonb)
    FROM lokama.payments p WHERE p.invoice_id=i.id) AS payments
  FROM lokama.invoices i JOIN lokama.partnerships k ON k.id=i.partnership_id
  JOIN lokama.businesses b ON b.id=k.producer_id JOIN lokama.businesses r ON r.id=k.retailer_id
  WHERE $1::uuid IN (k.producer_id,k.retailer_id) ORDER BY i.created_at DESC LIMIT 100) x`)
+}
+
+func (a api) previewInvoice(c fiber.Ctx) error {
+	actor, err := a.businessActor(c)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	partnership, startText, endText := c.Query("partnership"), c.Query("start"), c.Query("end")
+	start, startErr := time.Parse(time.DateOnly, startText)
+	end, endErr := time.Parse(time.DateOnly, endText)
+	if !uuidPattern.MatchString(partnership) || startErr != nil || endErr != nil || end.Before(start) || end.Sub(start) > 90*24*time.Hour {
+		return fail(c, 422, "VALIDATION_FAILED", "Pilih kemitraan dan periode tanggal dengan rentang maksimal 90 hari.")
+	}
+	var allowed bool
+	err = a.store.pool.QueryRow(c.Context(), `SELECT EXISTS(SELECT 1 FROM lokama.partnerships WHERE id=$1::uuid AND producer_id=$2::uuid)`, partnership, actor.BusinessID).Scan(&allowed)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	if !allowed {
+		return fail(c, 403, "FORBIDDEN", "Hanya produsen terkait yang dapat meninjau tagihan.")
+	}
+	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `WITH eligible AS (
+  SELECT e.amount,e.kind,x.quantity,x.unit_sale_price,x.unit_settlement_price
+  FROM lokama.payable_events e JOIN lokama.sale_allocations x ON x.id=e.allocation_id
+  WHERE e.partnership_id=$1::uuid
+   AND (e.created_at AT TIME ZONE 'Asia/Jakarta')::date <= $3::text::date
+   AND (e.kind='correction' OR (e.created_at AT TIME ZONE 'Asia/Jakarta')::date >= $2::text::date)
+   AND NOT EXISTS(SELECT 1 FROM lokama.invoice_items v WHERE v.payable_event_id=e.id)
+ ) SELECT jsonb_build_object(
+  'sales_gross',COALESCE(sum(quantity*unit_sale_price) FILTER(WHERE kind='sale'),0),
+  'retailer_share',COALESCE(sum(quantity*(unit_sale_price-unit_settlement_price)) FILTER(WHERE kind='sale'),0),
+  'adjustments',COALESCE(sum(amount) FILTER(WHERE kind='correction'),0),
+  'total_amount',COALESCE(sum(amount),0)
+ ) FROM eligible`, partnership, startText, endText))
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return respond(c, 200, result, "")
 }
 
 func (a api) generateInvoice(c fiber.Ctx) error {
