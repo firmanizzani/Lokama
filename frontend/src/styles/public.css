@@ -1925,3 +1925,28 @@
     min-height: 44px;
   }
 }
+.business-owner-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin-block: 20px;
+}
+.business-owner-contact > div {
+  min-width: 0;
+}
+.business-owner-contact dt {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.business-owner-contact dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.business-owner-contact a {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

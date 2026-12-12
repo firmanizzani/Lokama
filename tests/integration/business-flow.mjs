@@ -10,7 +10,7 @@ const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
 await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text NOT NULL DEFAULT '')")
 for(const id of Object.values(identities))await db.query('INSERT INTO auth.users (id) VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
 const uploadedImages = new Map()
@@ -80,7 +80,7 @@ try {
  for(const user of Object.keys(identities)){
   const input={name:user+' Lokama',city:'Semarang',description:'',supplies_products:user==='producer',accepts_consignment:user!=='producer'}
   if(user==='producer'){
-   const location={street_address:'Jalan Pandanaran',public_latitude:-6.98,public_longitude:110.41}
+   const location={owner_name:'Rina Pratiwi',owner_phone:'6281581238231',owner_phone_visibility:'partners',street_address:'Jalan Pandanaran',public_latitude:-6.98,public_longitude:110.41}
    await api(user,'/businesses',422,{...input,...location,public_longitude:null})
    const key=randomUUID()
    businesses[user]=await api(user,'/businesses',201,{...input,...location},key)
@@ -128,6 +128,26 @@ try {
  assert.equal(discovery.products,1)
  assert.ok(discovery.businesses>=3)
  assert.ok(discovery.cities>=1)
+
+ const contactPath='/businesses/'+businesses.producer.slug
+ assert.equal((await api('producer','/businesses/me')).owner_name,'Rina Pratiwi')
+ assert.equal((await api('producer','/businesses/me')).owner_phone,'6281581238231')
+ assert.equal((await (await fetch(base+contactPath)).json()).data.owner_name,'Rina Pratiwi')
+ assert.equal(Object.hasOwn((await (await fetch(base+contactPath)).json()).data,'owner_phone'),false)
+ assert.equal(Object.hasOwn(await api('outsider',contactPath+'/contact'),'owner_phone'),false)
+ assert.equal((await api('producer',contactPath+'/contact')).owner_phone,'6281581238231')
+ assert.equal((await fetch(base+contactPath+'/contact')).status,401)
+ async function updateContact(fields) {
+  const current=await api('producer','/businesses/me')
+  return api('producer','/businesses/me',200,{name:current.name,city:current.city,description:current.description,
+   supplies_products:current.supplies_products,accepts_consignment:current.accepts_consignment,category:current.category,
+   public_latitude:current.public_latitude,public_longitude:current.public_longitude,expected_version:current.version,
+   ...fields},randomUUID(),'PATCH')
+ }
+ await updateContact({owner_phone_visibility:'public'})
+ assert.equal((await (await fetch(base+contactPath)).json()).data.owner_phone,'6281581238231')
+ await updateContact({owner_phone_visibility:'partners'})
+ assert.equal(Object.hasOwn(await api('retailer',contactPath+'/contact'),'owner_phone'),false)
  const profileImage=await sendImage('producer','/businesses/me/image')
  assert.equal((await api('producer','/me')).business.image_id,profileImage.image_id)
  const mapOwner=await api('producer','/businesses/me')
@@ -187,6 +207,8 @@ try {
  const batch=await api('producer','/inventory/opening-stock',201,{product_id:product.id,lot_code:'BR-NOV',quantity:35,expires_on:''})
  await api('producer','/shipments',403,{partnership_id:partnership.id,batch_id:batch.id,quantity:30})
  assert.equal((await api('retailer','/agreements/'+term.id+'/accept',200,acceptance)).state,'active')
+ assert.equal((await api('retailer',contactPath+'/contact')).owner_phone,'6281581238231')
+ assert.equal(Object.hasOwn(await api('outsider',contactPath+'/contact'),'owner_phone'),false)
  const shipment=await api('producer','/shipments',201,{partnership_id:partnership.id,batch_id:batch.id,quantity:30})
  assert.equal((await api('producer','/inventory/balances')).own[0].available_quantity,5)
  const receivedPath='/shipments/'+shipment.id+'/receipts'

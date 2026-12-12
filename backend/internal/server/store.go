@@ -26,6 +26,7 @@ type businessInput struct {
 
 type businessCreationInput struct {
 	businessInput
+	businessContactInput
 	StreetAddress string   `json:"street_address,omitempty"`
 	Latitude      *float64 `json:"public_latitude,omitempty"`
 	Longitude     *float64 `json:"public_longitude,omitempty"`
@@ -48,12 +49,14 @@ type directoryBusiness struct {
 
 type business struct {
 	publicBusiness
-	StreetAddress string   `json:"street_address,omitempty"`
-	ID            string   `json:"id"`
-	Visibility    string   `json:"visibility"`
-	Latitude      *float64 `json:"public_latitude"`
-	Longitude     *float64 `json:"public_longitude"`
-	Version       int64    `json:"version"`
+	businessContact
+	PhoneVisibility string   `json:"owner_phone_visibility"`
+	StreetAddress   string   `json:"street_address,omitempty"`
+	ID              string   `json:"id"`
+	Visibility      string   `json:"visibility"`
+	Latitude        *float64 `json:"public_latitude"`
+	Longitude       *float64 `json:"public_longitude"`
+	Version         int64    `json:"version"`
 }
 
 type account struct {
@@ -67,14 +70,14 @@ type account struct {
 type store struct{ pool *pgxpool.Pool }
 
 const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment, b.category, b.image_id`
-const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version, b.public_latitude, b.public_longitude, b.street_address`
+const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version, b.public_latitude, b.public_longitude, b.street_address, b.owner_name, b.owner_phone, b.owner_phone_visibility`
 
 func (b *publicBusiness) fields() []any {
 	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer, &b.Category, &b.ImageID}
 }
 
 func (b *business) fields() []any {
-	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version, &b.Latitude, &b.Longitude, &b.StreetAddress)
+	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version, &b.Latitude, &b.Longitude, &b.StreetAddress, &b.OwnerName, &b.OwnerPhone, &b.PhoneVisibility)
 }
 
 func (s store) account(ctx context.Context, user identity, sandboxEnabled bool) (account, error) {
@@ -132,10 +135,10 @@ func (s store) createBusiness(ctx context.Context, ownerID, key string, input bu
 	hash := sha256.Sum256(payload)
 	var b business
 	err = s.pool.QueryRow(ctx, `INSERT INTO lokama.businesses AS b
-		(owner_id, slug, name, city, description, supplies_products, accepts_consignment, creation_key, creation_hash, street_address, public_latitude, public_longitude)
-		VALUES ($1::uuid, 'usaha-' || gen_random_uuid()::text, $2, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11)
+		(owner_id, slug, name, city, description, supplies_products, accepts_consignment, creation_key, creation_hash, street_address, public_latitude, public_longitude, owner_name, owner_phone, owner_phone_visibility)
+		VALUES ($1::uuid, 'usaha-' || gen_random_uuid()::text, $2, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11, COALESCE($12,''), COALESCE($13,''), COALESCE($14,'partners'))
 		ON CONFLICT (owner_id) DO NOTHING RETURNING `+businessColumns,
-		ownerID, input.Name, input.City, input.Description, input.Producer, input.Retailer, key, hash[:], input.StreetAddress, input.Latitude, input.Longitude).Scan(b.fields()...)
+		ownerID, input.Name, input.City, input.Description, input.Producer, input.Retailer, key, hash[:], input.StreetAddress, input.Latitude, input.Longitude, input.OwnerName, input.OwnerPhone, input.PhoneVisibility).Scan(b.fields()...)
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return &b, err
 	}
@@ -158,9 +161,16 @@ func (s store) publishBusiness(ctx context.Context, ownerID string, version int6
 const directoryTable = ` FROM lokama.businesses b JOIN lokama.profiles p ON p.user_id = b.owner_id
 	WHERE b.visibility = 'public' AND p.status = 'active'`
 
-func (s store) detail(ctx context.Context, slug string) (publicBusiness, error) {
-	var b publicBusiness
-	err := s.pool.QueryRow(ctx, `SELECT `+publicColumns+directoryTable+` AND b.slug = $1`, slug).Scan(b.fields()...)
+type businessDetail struct {
+	publicBusiness
+	businessContact
+}
+
+func (s store) detail(ctx context.Context, slug string) (businessDetail, error) {
+	var b businessDetail
+	err := s.pool.QueryRow(ctx, `SELECT `+publicColumns+`, b.owner_name,
+ CASE WHEN b.owner_phone_visibility='public' THEN b.owner_phone ELSE '' END`+directoryTable+` AND b.slug = $1`, slug).
+		Scan(append(b.fields(), &b.OwnerName, &b.OwnerPhone)...)
 	return b, err
 }
 

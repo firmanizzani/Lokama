@@ -106,6 +106,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	v1.Post("/businesses", a.authorize, a.create)
 	v1.Get("/businesses", a.directory)
 	v1.Get("/businesses/:slug", a.detail)
+	v1.Get("/businesses/:slug/contact", a.authorize, a.businessContact)
 	a.registerCatalog(v1)
 	a.registerImages(v1)
 	a.registerTrade(v1)
@@ -230,6 +231,9 @@ func (a api) create(c fiber.Ctx) error {
 	input.Name = strings.TrimSpace(input.Name)
 	input.City = strings.TrimSpace(input.City)
 	input.Description = strings.TrimSpace(input.Description)
+	if !input.businessContactInput.valid() {
+		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama pemilik, nomor telepon, dan visibilitas kontak.")
+	}
 	if !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) || (!input.Producer && !input.Retailer) {
 		return fail(c, 422, "VALIDATION_FAILED", "Isi nama, kota, dan minimal satu jenis kemitraan.")
 	}

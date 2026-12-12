@@ -66,6 +66,9 @@ function ProfileForm({
       name: String(form.get('name')).trim(),
       city: String(form.get('city')).trim(),
       description: String(form.get('description')).trim(),
+      owner_name: String(form.get('owner_name') || '').trim(),
+      owner_phone: String(form.get('owner_phone') || '').trim(),
+      owner_phone_visibility: String(form.get('owner_phone_visibility') || 'partners'),
       supplies_products: form.has('producer'),
       accepts_consignment: form.has('retailer'),
     };
@@ -106,6 +109,7 @@ function ProfileForm({
       await Promise.all([
         query.invalidateQueries({ queryKey: ['account', userID] }),
         query.invalidateQueries({ queryKey: ['discovery'] }),
+        query.invalidateQueries({ queryKey: ['business-contact'] }),
       ]);
       if (!business) navigate('/app', { replace: true });
     } catch (error) {
@@ -143,6 +147,56 @@ function ProfileForm({
           />
         </label>
       </div>
+      <fieldset>
+        <legend>Kontak pemilik</legend>
+        <div className="form-grid">
+          <label>
+            Nama pemilik
+            <input
+              name="owner_name"
+              autoComplete="name"
+              maxLength={90}
+              defaultValue={business?.owner_name ?? ''}
+              placeholder="Nama lengkap pemilik usaha"
+            />
+          </label>
+          <label>
+            Nomor telepon pemilik
+            <input
+              name="owner_phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="numeric"
+              maxLength={13}
+              pattern="(?:08[0-9]{5,10}|628[0-9]{5,10})"
+              title="Gunakan 08 maksimal 12 digit atau 62 maksimal 13 digit."
+              onChange={(event) => {
+                event.currentTarget.value = event.currentTarget.value.replace(/\D/g, '');
+              }}
+              onBlur={(event) => {
+                if (event.currentTarget.value.startsWith('08')) {
+                  event.currentTarget.value = '62' + event.currentTarget.value.slice(1);
+                }
+              }}
+              defaultValue={business?.owner_phone ?? ''}
+              placeholder="6281581238231"
+            />
+          </label>
+        </div>
+        <label>
+          Siapa yang dapat melihat nomor telepon?
+          <select
+            name="owner_phone_visibility"
+            defaultValue={business?.owner_phone_visibility ?? 'partners'}
+          >
+            <option value="partners">Hanya mitra aktif</option>
+            <option value="public">Semua pengunjung profil</option>
+          </select>
+        </label>
+        <p>
+          Nomor disimpan dalam format 62, maksimal 13 digit. Nama pemilik tampil di profil usaha.
+        </p>
+      </fieldset>
       <label>
         Deskripsi usaha
         <textarea
@@ -805,7 +859,10 @@ export function AccountArea({
       }
     >
       {section === 'stock' || section === 'expiry' || section === 'reconciliation' ? (
-        <InventoryWorkspace token={token} accountID={userID} />
+        <InventoryWorkspace
+          token={token}
+          accountID={userID}
+        />
       ) : section === 'expansion' ? (
         <ExpansionWorkspace
           token={token}
@@ -864,9 +921,7 @@ export function AccountArea({
           token={token}
           userID={userID}
         />
-      ) : section === 'opportunities' ||
-        section === 'partnerships' ||
-        section === 'shipments' ? (
+      ) : section === 'opportunities' || section === 'partnerships' || section === 'shipments' ? (
         <TradeWorkspace
           section={section}
           token={token}

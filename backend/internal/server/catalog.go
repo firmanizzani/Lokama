@@ -375,6 +375,7 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	}
 	var input struct {
 		businessInput
+		businessContactInput
 		StreetAddress *string  `json:"street_address"`
 		Category      string   `json:"category"`
 		Latitude      *float64 `json:"public_latitude"`
@@ -387,6 +388,9 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	input.Name = strings.TrimSpace(input.Name)
 	input.City = strings.TrimSpace(input.City)
 	input.Description = strings.TrimSpace(input.Description)
+	if !input.businessContactInput.valid() {
+		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama pemilik, nomor telepon, dan visibilitas kontak.")
+	}
 	if input.Version < 1 || !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) ||
 		(!input.Producer && !input.Retailer) || len(input.Category) > 40 || !slugPattern.MatchString(input.Category) ||
 		!validPublicPoint(input.Latitude, input.Longitude) {
@@ -400,9 +404,10 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	}
 	var result business
 	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b SET name=$2,city=$3,description=$4,supplies_products=$5,
- accepts_consignment=$6,category=$7,public_latitude=$8,public_longitude=$9,street_address=COALESCE($11, b.street_address),version=b.version+1
+ accepts_consignment=$6,category=$7,public_latitude=$8,public_longitude=$9,street_address=COALESCE($11, b.street_address),
+ owner_name=COALESCE($12,b.owner_name),owner_phone=COALESCE($13,b.owner_phone),owner_phone_visibility=COALESCE($14,b.owner_phone_visibility),version=b.version+1
  WHERE owner_id=$1::uuid AND version=$10 RETURNING `+businessColumns,
-		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version, input.StreetAddress).Scan(result.fields()...)
+		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version, input.StreetAddress, input.OwnerName, input.OwnerPhone, input.PhoneVisibility).Scan(result.fields()...)
 	if err != nil {
 		return catalogError(c, err)
 	}

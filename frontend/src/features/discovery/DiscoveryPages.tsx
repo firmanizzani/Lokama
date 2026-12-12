@@ -17,6 +17,7 @@ import { api, money, type Business, type Product } from '../../shared/lib/api';
 import { fallbackCategories, useCategories, categoryLabel } from '../../shared/lib/categories';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CategorySelect } from '../../shared/components/CategorySelect';
+import { useSession } from '../auth/session';
 
 const ReportBusinessForm = lazy(() =>
   import('../platform/PlatformPages').then((m) => ({ default: m.ReportBusinessForm })),
@@ -600,8 +601,23 @@ export function Catalog() {
 
 export function BusinessDetail() {
   const { slug = '' } = useParams();
+  const { session } = useSession();
   const business = useBusiness(slug);
   const products = useCatalog(new URLSearchParams({ business: slug }));
+  const contact = useQuery({
+    queryKey: ['business-contact', slug, session?.user.id],
+    queryFn: ({ signal }) =>
+      api<Pick<Business, 'owner_name' | 'owner_phone'>>(
+        '/businesses/' + encodeURIComponent(slug) + '/contact',
+        { token: session?.access_token, signal },
+      ).then((result) => result.data),
+    enabled: Boolean(session && business.data),
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const ownerName = business.data?.owner_name;
+  const ownerPhone =
+    (session ? contact.data?.owner_phone : undefined) || business.data?.owner_phone;
   return (
     <section className="container section detail-page">
       <Link
@@ -632,6 +648,32 @@ export function BusinessDetail() {
                   {business.data.city} · {categoryLabel(business.data.category)}
                 </p>
                 <p>{business.data.description}</p>
+                <dl className="business-owner-contact">
+                  <div>
+                    <dt>Nama pemilik</dt>
+                    <dd>{ownerName || 'Belum diisi'}</dd>
+                  </div>
+                  <div>
+                    <dt>Nomor telepon</dt>
+                    <dd>
+                      {ownerPhone ? (
+                        <a
+                          href={
+                            'tel:' +
+                            (ownerPhone.startsWith('62') ? '+' : '') +
+                            ownerPhone.replace(/[^+\d]/g, '')
+                          }
+                        >
+                          {ownerPhone}
+                        </a>
+                      ) : contact.isFetching ? (
+                        'Memuat kontak…'
+                      ) : (
+                        'Tidak ditampilkan'
+                      )}
+                    </dd>
+                  </div>
+                </dl>
                 <div className="tags">
                   {business.data.supplies_products && <span>Produsen</span>}
                   {business.data.accepts_consignment && <span>Toko penerima</span>}
