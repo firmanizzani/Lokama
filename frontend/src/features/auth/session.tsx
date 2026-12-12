@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Account } from '../../shared/lib/api';
+import { api, ApiError, type Account } from '../../shared/lib/api';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 const authConfigured = Boolean(url && key);
@@ -75,7 +75,9 @@ export function useAccount() {
   return useQuery({
     queryKey: ['account', session?.user.id],
     enabled: Boolean(session),
-    retry: false,
+    retry: (failureCount, error) =>
+      failureCount < 2 && error instanceof ApiError && error.status >= 500 && error.status < 600,
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2_000),
     queryFn: ({ signal }) =>
       api<Account>('/me', { token: session?.access_token, signal }).then((r) => r.data),
   });
