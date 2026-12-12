@@ -403,3 +403,102 @@
 .consignment-dialog .consignment-modal-form > form.editor > button {
   grid-column: auto;
 }
+.consignment-dialog.consignment-drawer {
+  inset: 12px 12px 12px auto;
+  width: min(400px, calc(100vw - 24px));
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+  border-radius: 18px;
+}
+.consignment-drawer .consignment-dialog-surface {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.consignment-drawer .consignment-dialog-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+}
+.consignment-drawer .consignment-dialog-surface > header {
+  border-bottom: 0;
+  padding: 16px 18px 8px;
+}
+.consignment-detail-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 20px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e9e0f8;
+}
+.consignment-detail-photo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #6742cb;
+  background: #f0eafa;
+}
+.consignment-detail-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.consignment-detail-product h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.consignment-detail-product p {
+  margin: 5px 0 8px;
+  font-size: 0.82rem;
+}
+.consignment-detail-product .operations-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.consignment-request-facts {
+  margin: 0;
+}
+.consignment-dialog-body .consignment-request-facts > div {
+  padding-block: 10px;
+  align-items: start;
+}
+.consignment-request-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+}
+.consignment-request-facts dt svg {
+  color: #5b4399;
+  flex-shrink: 0;
+}
+.consignment-request-facts dd {
+  max-width: 60%;
+  font-size: 0.82rem;
+}
+.consignment-detail-actions {
+  margin-top: auto;
+  padding-top: 22px;
+}
+.consignment-detail-actions:empty {
+  display: none;
+}
+.consignment-detail-actions > .consignment-withdraw {
+  float: right;
+  border-color: #ef7381;
+  color: #d52e46;
+  background: transparent;
+  font-size: 0.85rem;
+}
+.consignment-detail-actions > .consignment-withdraw:hover {
+  background: #fff0f2;
+}

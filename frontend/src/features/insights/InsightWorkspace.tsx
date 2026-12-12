@@ -4,6 +4,7 @@ import {
   ConsignmentTable,
   ConsignmentForm,
   ConsignmentDetail,
+  ConsignmentStatus,
 } from '../partnerships/ConsignmentUI';
 import { PartnershipRecommendations, PartnershipHealth } from '../partnerships/PartnershipPages';
 import {
@@ -40,6 +41,7 @@ import {
   BarChart3,
   Download,
   NotebookPen,
+  CalendarDays,
   TriangleAlert,
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -78,6 +80,7 @@ type ReportLine = {
 };
 type Partnership = {
   id: string;
+  product_id: string;
   viewer_id: string;
   producer_id: string;
   retailer_id: string;
@@ -1042,6 +1045,11 @@ function SupplySpace({ token, accountID }: Props) {
   const requests = usePrivate<Supply[]>('/supply-requests', token, accountID);
   const partnerships = usePrivate<Partnership[]>('/partnerships', token, accountID);
   const shipments = usePrivate<Shipment[]>('/shipments', token, accountID);
+  const stock = usePrivate<{
+    incoming: { product_id: string; image_id?: string | null }[];
+    own: { product_id: string; image_id?: string | null }[];
+    outgoing: { product_id: string; image_id?: string | null }[];
+  }>('/inventory/balances', token, accountID);
   const retailerPartnerships =
     partnerships.data?.filter((p) => p.retailer_id === p.viewer_id && p.status === 'active') || [];
   const filterPartnership = params.get('partnership');
@@ -1275,7 +1283,26 @@ function SupplySpace({ token, accountID }: Props) {
                     item.response_note,
                   ].join(' '),
                   cells: [
-                    <strong>{item.product_name}</strong>,
+                    <span className="consignment-product">
+                      <CatalogImage
+                        kind="product"
+                        imageID={
+                          [
+                            ...(stock.data?.incoming ?? []),
+                            ...(stock.data?.own ?? []),
+                            ...(stock.data?.outgoing ?? []),
+                          ].find((batch) => batch.product_id === partner?.product_id)?.image_id
+                        }
+                        token={token}
+                        fallback={
+                          <Package
+                            size={20}
+                            aria-hidden="true"
+                          />
+                        }
+                      />
+                      <strong>{item.product_name}</strong>
+                    </span>,
                     partner?.producer_name || '—',
                     <span className="consignment-number">
                       {item.quantity} {item.unit}
@@ -1300,206 +1327,315 @@ function SupplySpace({ token, accountID }: Props) {
             <div className="trade-stack consignment-history-detail">
               {visibleRequests
                 ?.filter((item) => item.id === selectedID)
-                .map((s) => (
-                  <ConsignmentDetail
-                    title="Detail Permintaan Barang"
-                    key={s.id}
-                    busy={Boolean(action.pending)}
-                    onClose={() => setSelectedID('')}
-                  >
-                    {action.feedback}
-                    <h2>
-                      {s.product_name} · {supplyStates[s.status]}
-                    </h2>
-                    <p>
-                      {s.is_producer
-                        ? 'Permintaan dari toko mitra'
-                        : 'Permintaan usahamu ke produsen'}
-                    </p>
-                    {!s.is_producer && s.status === 'requested' && (
-                      <p>
-                        Menunggu tanggapan produsen. Setelah disetujui dan dikirim, konfirmasi
-                        penerimaan di Pengiriman & penerimaan.
-                      </p>
-                    )}
-                    {!s.is_producer && s.status === 'accepted' && (
-                      <p>
-                        Produsen sudah menyetujui permintaan. Pantau pengiriman dan catat penerimaan
-                        saat barang tiba.
-                      </p>
-                    )}
-                    <p>
-                      {s.quantity} {s.unit} · Dibutuhkan {s.needed_on} · Dikirim {s.shipped} ·
-                      Diterima {s.received}
-                    </p>
-                    {s.original_quantity !== s.quantity && (
-                      <p>
-                        Jumlah awal {s.original_quantity} {s.unit}
-                      </p>
-                    )}
-                    {s.note && <p>{s.note}</p>}
-                    {s.response_note && <p>{s.response_note}</p>}
-                    {s.status === 'requested' && s.is_producer && (
-                      <>
-                        <div className="actions">
-                          <button
-                            className="button outline"
-                            onClick={() => decision(s, 'accepted')}
-                            disabled={Boolean(action.pending)}
-                          >
-                            Setujui permintaan
-                          </button>
-                          <button
-                            className="button ghost"
-                            onClick={() => decision(s, 'rejected')}
-                            disabled={Boolean(action.pending)}
-                          >
-                            Tolak
-                          </button>
-                        </div>
-                        <details>
-                          <summary>Usulkan alternatif</summary>
-                          <form
-                            className="form-stack"
-                            onSubmit={(e) =>
-                              void submit(
-                                e,
-                                '/supply-requests/' + s.id + '/decision',
-                                'Alternatif dikirim ke toko.',
-                                (f) => ({
-                                  expected_version: s.version,
-                                  decision: 'alternative',
-                                  quantity: Number(f.get('quantity')),
-                                  needed_on: f.get('needed_on'),
-                                  note: f.get('note'),
-                                }),
-                              )
-                            }
-                          >
-                            <div className="form-grid">
-                              <label>
-                                Jumlah alternatif
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={1000000}
-                                  name="quantity"
-                                  required
-                                />
-                              </label>
-                              <label>
-                                Tanggal alternatif
-                                <input
-                                  type="date"
-                                  name="needed_on"
-                                  required
-                                />
-                              </label>
-                            </div>
-                            <label>
-                              Catatan
-                              <textarea
-                                name="note"
-                                rows={2}
-                                maxLength={500}
+                .map((s) => {
+                  const partner = partnerships.data?.find((item) => item.id === s.partnership_id);
+                  const imageID = [
+                    ...(stock.data?.incoming ?? []),
+                    ...(stock.data?.own ?? []),
+                    ...(stock.data?.outgoing ?? []),
+                  ].find((item) => item.product_id === partner?.product_id)?.image_id;
+                  return (
+                    <ConsignmentDetail
+                      title="Detail Permintaan"
+                      key={s.id}
+                      busy={Boolean(action.pending)}
+                      onClose={() => setSelectedID('')}
+                    >
+                      {action.feedback}
+                      <div className="consignment-detail-product">
+                        <CatalogImage
+                          kind="product"
+                          imageID={imageID}
+                          token={token}
+                          className="consignment-detail-photo"
+                          fallback={
+                            <Package
+                              size={30}
+                              aria-hidden="true"
+                            />
+                          }
+                        />
+                        <div>
+                          <h3>{s.product_name}</h3>
+                          <p>Produsen: {partner?.producer_name || '—'}</p>
+                          {s.is_producer && <p>Toko: {partner?.retailer_name || '—'}</p>}
+                          <ConsignmentStatus status={s.status}>
+                            {s.status === 'requested' && (
+                              <Clock3
+                                size={14}
+                                aria-hidden="true"
                               />
-                            </label>
+                            )}
+                            {supplyStates[s.status]}
+                          </ConsignmentStatus>
+                        </div>
+                      </div>
+                      <dl className="consignment-request-facts">
+                        <div>
+                          <dt>
+                            <Package
+                              size={18}
+                              aria-hidden="true"
+                            />
+                            Jumlah
+                          </dt>
+                          <dd>
+                            <strong>
+                              {s.quantity} {s.unit}
+                            </strong>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            <CalendarDays
+                              size={18}
+                              aria-hidden="true"
+                            />
+                            Tanggal kebutuhan
+                          </dt>
+                          <dd>
+                            <strong>
+                              {new Date(s.needed_on + 'T00:00:00').toLocaleDateString('id-ID', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </strong>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            <NotebookPen
+                              size={18}
+                              aria-hidden="true"
+                            />
+                            Catatan
+                          </dt>
+                          <dd>{s.note || '—'}</dd>
+                        </div>
+                        {s.response_note && (
+                          <div>
+                            <dt>
+                              <ReceiptText
+                                size={18}
+                                aria-hidden="true"
+                              />
+                              Tanggapan
+                            </dt>
+                            <dd>{s.response_note}</dd>
+                          </div>
+                        )}
+                        {s.original_quantity !== s.quantity && (
+                          <div>
+                            <dt>
+                              <Package
+                                size={18}
+                                aria-hidden="true"
+                              />
+                              Jumlah awal
+                            </dt>
+                            <dd>
+                              {s.original_quantity} {s.unit}
+                            </dd>
+                          </div>
+                        )}
+                        {(s.status === 'accepted' || s.shipped > 0) && (
+                          <>
+                            <div>
+                              <dt>
+                                <Package
+                                  size={18}
+                                  aria-hidden="true"
+                                />
+                                Dikirim
+                              </dt>
+                              <dd>
+                                {s.shipped} {s.unit}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>
+                                <CircleCheck
+                                  size={18}
+                                  aria-hidden="true"
+                                />
+                                Diterima
+                              </dt>
+                              <dd>
+                                {s.received} {s.unit}
+                              </dd>
+                            </div>
+                          </>
+                        )}
+                      </dl>
+                      <div className="consignment-detail-actions">
+                        {s.status === 'requested' && s.is_producer && (
+                          <>
+                            <div className="actions">
+                              <button
+                                className="button outline"
+                                onClick={() => decision(s, 'accepted')}
+                                disabled={Boolean(action.pending)}
+                              >
+                                Setujui permintaan
+                              </button>
+                              <button
+                                className="button ghost"
+                                onClick={() => decision(s, 'rejected')}
+                                disabled={Boolean(action.pending)}
+                              >
+                                Tolak
+                              </button>
+                            </div>
+                            <details>
+                              <summary>Usulkan alternatif</summary>
+                              <form
+                                className="form-stack"
+                                onSubmit={(e) =>
+                                  void submit(
+                                    e,
+                                    '/supply-requests/' + s.id + '/decision',
+                                    'Alternatif dikirim ke toko.',
+                                    (f) => ({
+                                      expected_version: s.version,
+                                      decision: 'alternative',
+                                      quantity: Number(f.get('quantity')),
+                                      needed_on: f.get('needed_on'),
+                                      note: f.get('note'),
+                                    }),
+                                  )
+                                }
+                              >
+                                <div className="form-grid">
+                                  <label>
+                                    Jumlah alternatif
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={1000000}
+                                      name="quantity"
+                                      required
+                                    />
+                                  </label>
+                                  <label>
+                                    Tanggal alternatif
+                                    <input
+                                      type="date"
+                                      name="needed_on"
+                                      required
+                                    />
+                                  </label>
+                                </div>
+                                <label>
+                                  Catatan
+                                  <textarea
+                                    name="note"
+                                    rows={2}
+                                    maxLength={500}
+                                  />
+                                </label>
+                                <button
+                                  className="button outline"
+                                  disabled={Boolean(action.pending)}
+                                >
+                                  Kirim alternatif
+                                </button>
+                              </form>
+                            </details>
+                          </>
+                        )}
+                        {!s.is_producer && s.status === 'alternative' && (
+                          <div className="actions">
                             <button
                               className="button outline"
                               disabled={Boolean(action.pending)}
+                              onClick={() => decision(s, 'accepted')}
                             >
-                              Kirim alternatif
+                              Setujui alternatif
                             </button>
-                          </form>
-                        </details>
-                      </>
-                    )}
-                    {!s.is_producer && s.status === 'alternative' && (
-                      <div className="actions">
-                        <button
-                          className="button outline"
-                          disabled={Boolean(action.pending)}
-                          onClick={() => decision(s, 'accepted')}
-                        >
-                          Setujui alternatif
-                        </button>
-                        <button
-                          className="button ghost"
-                          disabled={Boolean(action.pending)}
-                          onClick={() => decision(s, 'rejected')}
-                        >
-                          Tolak alternatif
-                        </button>
-                      </div>
-                    )}
-                    {!s.is_producer && s.status === 'requested' && (
-                      <button
-                        className="button ghost"
-                        disabled={Boolean(action.pending)}
-                        onClick={() => decision(s, 'withdrawn')}
-                      >
-                        Tarik permintaan
-                      </button>
-                    )}
-                    {s.is_producer && s.status === 'accepted' && s.shipped < s.quantity && (
-                      <>
-                        <p>
-                          Permintaan disetujui. Catat pengiriman barang terlebih dahulu, lalu
-                          tautkan pengirimannya di bawah agar toko bisa memantau pemenuhan.
-                        </p>
-                        <Link
-                          className="button primary"
-                          to={`/app/konsinyasi/pengiriman?partnership=${s.partnership_id}#kirim-titipan`}
-                        >
-                          Siapkan pengiriman <ArrowRight size={16} />
-                        </Link>
-                        <form
-                          className="form-stack"
-                          onSubmit={(e) =>
-                            void submit(
-                              e,
-                              '/supply-requests/' + s.id + '/fulfillments',
-                              'Pengiriman ditautkan ke permintaan.',
-                              (f) => ({ shipment_id: f.get('shipment') }),
-                            )
-                          }
-                        >
-                          <label>
-                            Pengiriman
-                            <select
-                              name="shipment"
-                              defaultValue=""
-                              required
+                            <button
+                              className="button ghost"
+                              disabled={Boolean(action.pending)}
+                              onClick={() => decision(s, 'rejected')}
                             >
-                              <option value="">Pilih pengiriman yang sudah tercatat</option>
-                              {shipments.data
-                                ?.filter(
-                                  (x) =>
-                                    x.partnership_id === s.partnership_id &&
-                                    x.viewer_id === x.producer_id &&
-                                    x.quantity <= s.quantity - s.shipped,
-                                )
-                                .map((x) => (
-                                  <option
-                                    key={x.id}
-                                    value={x.id}
-                                  >
-                                    {x.lot_code} · {x.quantity} unit
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
+                              Tolak alternatif
+                            </button>
+                          </div>
+                        )}
+                        {!s.is_producer && s.status === 'requested' && (
                           <button
-                            className="button outline"
+                            className="button outline consignment-withdraw"
                             disabled={Boolean(action.pending)}
+                            onClick={() => decision(s, 'withdrawn')}
                           >
-                            Tautkan pengiriman
+                            <Trash2
+                              size={17}
+                              aria-hidden="true"
+                            />
+                            Tarik Permintaan
                           </button>
-                        </form>
-                      </>
-                    )}
-                  </ConsignmentDetail>
-                ))}
+                        )}
+                        {s.is_producer && s.status === 'accepted' && s.shipped < s.quantity && (
+                          <>
+                            <p>
+                              Permintaan disetujui. Catat pengiriman barang terlebih dahulu, lalu
+                              tautkan pengirimannya di bawah agar toko bisa memantau pemenuhan.
+                            </p>
+                            <Link
+                              className="button primary"
+                              to={`/app/konsinyasi/pengiriman?partnership=${s.partnership_id}#kirim-titipan`}
+                            >
+                              Siapkan pengiriman <ArrowRight size={16} />
+                            </Link>
+                            <form
+                              className="form-stack"
+                              onSubmit={(e) =>
+                                void submit(
+                                  e,
+                                  '/supply-requests/' + s.id + '/fulfillments',
+                                  'Pengiriman ditautkan ke permintaan.',
+                                  (f) => ({ shipment_id: f.get('shipment') }),
+                                )
+                              }
+                            >
+                              <label>
+                                Pengiriman
+                                <select
+                                  name="shipment"
+                                  defaultValue=""
+                                  required
+                                >
+                                  <option value="">Pilih pengiriman yang sudah tercatat</option>
+                                  {shipments.data
+                                    ?.filter(
+                                      (x) =>
+                                        x.partnership_id === s.partnership_id &&
+                                        x.viewer_id === x.producer_id &&
+                                        x.quantity <= s.quantity - s.shipped,
+                                    )
+                                    .map((x) => (
+                                      <option
+                                        key={x.id}
+                                        value={x.id}
+                                      >
+                                        {x.lot_code} · {x.quantity} unit
+                                      </option>
+                                    ))}
+                                </select>
+                              </label>
+                              <button
+                                className="button outline"
+                                disabled={Boolean(action.pending)}
+                              >
+                                Tautkan pengiriman
+                              </button>
+                            </form>
+                          </>
+                        )}
+                      </div>
+                    </ConsignmentDetail>
+                  );
+                })}
             </div>
           </BrowseStatus>
         </section>

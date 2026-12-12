@@ -1,26 +1,42 @@
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { useState, type FormEvent } from 'react';
-import { Clock3, CircleCheck, CircleX, PackageCheck } from 'lucide-react';
+import {
+  Clock3,
+  CircleCheck,
+  CircleX,
+  PackageCheck,
+  CalendarDays,
+  Boxes,
+  NotebookPen,
+  RotateCcw,
+} from 'lucide-react';
 import { OperationsSummary } from '../workspace/OperationsSummary';
 import {
   ConsignmentTable,
   ConsignmentForm,
   ConsignmentDetail,
+  ConsignmentStatus,
 } from '../partnerships/ConsignmentUI';
 import { Link } from 'react-router-dom';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
+import { CatalogImage } from '../../shared/components/Media';
+import { Package } from 'lucide-react';
 
+type ReturnStock = {
+  id: string;
+  product_name: string;
+  lot_code: string;
+  unit: string;
+  available_quantity: number;
+  image_id?: string | null;
+  partner_name?: string;
+};
 type Stock = {
-  incoming: {
-    id: string;
-    product_name: string;
-    lot_code: string;
-    unit: string;
-    available_quantity: number;
-  }[];
+  incoming: ReturnStock[];
+  outgoing?: ReturnStock[];
 };
 type Exception = {
   id: string;
@@ -282,10 +298,32 @@ export function ExceptionsWorkspace({
                   statusLabel: states[item.status] ?? item.status,
                   search: [item.product_name, item.lot_code, item.reason].join(' '),
                   cells: [
-                    <strong>{item.product_name}</strong>,
+                    <span className="consignment-product">
+                      <CatalogImage
+                        kind="product"
+                        imageID={
+                          [...(stock.data?.incoming ?? []), ...(stock.data?.outgoing ?? [])].find(
+                            (batch) => batch.id === item.shipment_id,
+                          )?.image_id
+                        }
+                        token={token}
+                        fallback={
+                          <Package
+                            size={20}
+                            aria-hidden="true"
+                          />
+                        }
+                      />
+                      <strong>{item.product_name}</strong>
+                    </span>,
                     item.lot_code || '—',
                     <span className="consignment-number">
-                      {item.quantity} {item.unit || 'unit'}
+                      {item.quantity}{' '}
+                      {item.unit ||
+                        [...(stock.data?.incoming ?? []), ...(stock.data?.outgoing ?? [])].find(
+                          (batch) => batch.id === item.shipment_id,
+                        )?.unit ||
+                        'unit'}
                     </span>,
                     states[item.kind ?? ''] || '—',
                     new Date(item.created_at).toLocaleDateString('id-ID'),
@@ -304,46 +342,62 @@ export function ExceptionsWorkspace({
                     onClose={() => setSelectedID('')}
                   >
                     {returning && action.feedback}
-                    <h2>
-                      {item.product_name} · {states[item.status]}
-                    </h2>
-                    {item.kind && (
-                      <p>
-                        {item.lot_code} · {item.quantity} unit · {states[item.kind]}
-                      </p>
+                    {returning ? (
+                      <ReturnDetailInfo
+                        item={item}
+                        token={token}
+                        batch={[
+                          ...(stock.data?.incoming ?? []),
+                          ...(stock.data?.outgoing ?? []),
+                        ].find((batch) => batch.id === item.shipment_id)}
+                      />
+                    ) : (
+                      <>
+                        {' '}
+                        <h2>
+                          {item.product_name} · {states[item.status]}
+                        </h2>
+                        {item.kind && (
+                          <p>
+                            {item.lot_code} · {item.quantity} unit · {states[item.kind]}
+                          </p>
+                        )}
+                        {section === 'reconciliation' && (
+                          <p>
+                            {item.lot_code} · Sistem {item.expected_quantity} · Fisik{' '}
+                            {item.actual_quantity}
+                          </p>
+                        )}
+                        {section === 'corrections' && (
+                          <p>
+                            {item.quantity} {item.unit}
+                          </p>
+                        )}
+                        <p>
+                          {item.reason} · {new Date(item.created_at).toLocaleString('id-ID')}
+                        </p>
+                      </>
                     )}
-                    {section === 'reconciliation' && (
-                      <p>
-                        {item.lot_code} · Sistem {item.expected_quantity} · Fisik{' '}
-                        {item.actual_quantity}
-                      </p>
-                    )}
-                    {section === 'corrections' && (
-                      <p>
-                        {item.quantity} {item.unit}
-                      </p>
-                    )}
-                    <p>
-                      {item.reason} · {new Date(item.created_at).toLocaleString('id-ID')}
-                    </p>
-                    <div className="actions">
-                      {choices(section, item).map(([command, caption]) => (
-                        <button
-                          className="button outline"
-                          key={command}
-                          disabled={Boolean(action.pending)}
-                          onClick={() => {
-                            if (window.confirm(caption + '?'))
-                              void action.send(
-                                path + '/' + item.id + '/' + command,
-                                { expected_version: item.version },
-                                'Status berhasil diperbarui.',
-                              );
-                          }}
-                        >
-                          {caption}
-                        </button>
-                      ))}
+                    <div className={returning ? 'consignment-detail-actions' : undefined}>
+                      <div className="actions">
+                        {choices(section, item).map(([command, caption]) => (
+                          <button
+                            className="button outline"
+                            key={command}
+                            disabled={Boolean(action.pending)}
+                            onClick={() => {
+                              if (window.confirm(caption + '?'))
+                                void action.send(
+                                  path + '/' + item.id + '/' + command,
+                                  { expected_version: item.version },
+                                  'Status berhasil diperbarui.',
+                                );
+                            }}
+                          >
+                            {caption}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </ExceptionRecord>
                 ))}
@@ -474,5 +528,104 @@ function ExceptionRecord({
     </ConsignmentDetail>
   ) : (
     <article className="editor">{children}</article>
+  );
+}
+function ReturnDetailInfo({
+  item,
+  batch,
+  token,
+}: {
+  item: Exception;
+  batch?: ReturnStock;
+  token: string;
+}) {
+  return (
+    <>
+      <div className="consignment-detail-product">
+        <CatalogImage
+          kind="product"
+          imageID={batch?.image_id}
+          token={token}
+          className="consignment-detail-photo"
+          fallback={
+            <Package
+              size={30}
+              aria-hidden="true"
+            />
+          }
+        />
+        <div>
+          <h3>{item.product_name}</h3>
+          <p>
+            {item.is_retailer ? 'Produsen' : 'Toko'}: {batch?.partner_name || '—'}
+          </p>
+          <ConsignmentStatus status={item.status}>
+            {states[item.status] || item.status}
+          </ConsignmentStatus>
+        </div>
+      </div>
+      <dl className="consignment-request-facts">
+        <div>
+          <dt>
+            <Boxes
+              size={18}
+              aria-hidden="true"
+            />
+            Batch
+          </dt>
+          <dd>{item.lot_code || '—'}</dd>
+        </div>
+        <div>
+          <dt>
+            <Package
+              size={18}
+              aria-hidden="true"
+            />
+            Jumlah retur
+          </dt>
+          <dd>
+            <strong>
+              {item.quantity} {item.unit || batch?.unit || 'unit'}
+            </strong>
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <RotateCcw
+              size={18}
+              aria-hidden="true"
+            />
+            Jenis retur
+          </dt>
+          <dd>{states[item.kind || ''] || '—'}</dd>
+        </div>
+        <div>
+          <dt>
+            <CalendarDays
+              size={18}
+              aria-hidden="true"
+            />
+            Tanggal pengajuan
+          </dt>
+          <dd>
+            {new Date(item.created_at).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <NotebookPen
+              size={18}
+              aria-hidden="true"
+            />
+            Alasan
+          </dt>
+          <dd>{item.reason}</dd>
+        </div>
+      </dl>
+    </>
   );
 }

@@ -32,6 +32,7 @@ import {
   Search,
   Plus,
   Layers,
+  CalendarDays,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
@@ -951,6 +952,14 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
   const [shipmentID, setShipmentID] = useState<string | null>(null);
   const selectedShipment = shipments.data?.find((item) => item.id === shipmentID);
   const current = active.find((x) => x.id === selection);
+  const selectedPartner = partnerships.data?.find(
+    (item) => item.id === selectedShipment?.partnership_id,
+  );
+  const selectedStock = [
+    ...(inventory.data?.incoming ?? []),
+    ...(inventory.data?.outgoing ?? []),
+    ...(inventory.data?.own ?? []),
+  ].find((item) => item.product_id === selectedShipment?.product_id);
   const action = useTradeAction(token);
   return (
     <>
@@ -1129,67 +1138,130 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
             onClose={() => setShipmentID(null)}
           >
             {action.feedback}
-            <h3>{selectedShipment.product_name}</h3>
-            <ConsignmentStatus status={selectedShipment.status ?? ''}>
-              {label(selectedShipment.status)}
-            </ConsignmentStatus>
-            <dl>
+            <div className="consignment-detail-product">
+              <CatalogImage
+                kind="product"
+                imageID={selectedStock?.image_id}
+                token={token}
+                className="consignment-detail-photo"
+                fallback={
+                  <PackageCheck
+                    size={30}
+                    aria-hidden="true"
+                  />
+                }
+              />
               <div>
-                <dt>Batch</dt>
+                <h3>{selectedShipment.product_name}</h3>
+                <p>
+                  {selectedShipment.viewer_id === selectedShipment.producer_id
+                    ? 'Toko'
+                    : 'Produsen'}
+                  :{' '}
+                  {selectedShipment.viewer_id === selectedShipment.producer_id
+                    ? selectedPartner?.retailer_name || '—'
+                    : selectedPartner?.producer_name || '—'}
+                </p>
+                <ConsignmentStatus status={selectedShipment.status ?? ''}>
+                  {label(selectedShipment.status)}
+                </ConsignmentStatus>
+              </div>
+            </div>
+            <dl className="consignment-request-facts">
+              <div>
+                <dt>
+                  <Boxes
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  Batch
+                </dt>
                 <dd>{selectedShipment.lot_code}</dd>
               </div>
               <div>
-                <dt>Tanggal kirim</dt>
-                <dd>{new Date(selectedShipment.dispatched_at).toLocaleDateString('id-ID')}</dd>
+                <dt>
+                  <CalendarDays
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  Tanggal kirim
+                </dt>
+                <dd>
+                  {new Date(selectedShipment.dispatched_at).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </dd>
               </div>
               <div>
-                <dt>Jumlah dikirim</dt>
+                <dt>
+                  <Truck
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  Dikirim
+                </dt>
                 <dd>
                   {selectedShipment.quantity} {selectedShipment.unit}
                 </dd>
               </div>
               <div>
-                <dt>Jumlah diterima</dt>
+                <dt>
+                  <PackageCheck
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  Diterima
+                </dt>
                 <dd>
                   {selectedShipment.received_quantity} {selectedShipment.unit}
                 </dd>
               </div>
               <div>
-                <dt>Dalam perjalanan</dt>
+                <dt>
+                  <Truck
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  Dalam perjalanan
+                </dt>
                 <dd>
                   {selectedShipment.transit_quantity} {selectedShipment.unit}
                 </dd>
               </div>
             </dl>
-            {selectedShipment.viewer_id === selectedShipment.retailer_id &&
-              Boolean(selectedShipment.transit_quantity) && (
-                <Editor
-                  title="Konfirmasi penerimaan fisik"
-                  action="Catat penerimaan"
-                  pending={action.pending}
-                  submit={(fields) =>
-                    action.send(
-                      '/shipments/' + selectedShipment.id + '/receipts',
-                      {
-                        expected_version: selectedShipment.version,
-                        quantity: integer(fields, 'quantity'),
-                      },
-                      'Penerimaan tercatat.',
-                    )
-                  }
-                >
-                  <label>
-                    Jumlah diterima
-                    <input
-                      name="quantity"
-                      type="number"
-                      min={1}
-                      max={selectedShipment.transit_quantity}
-                      required
-                    />
-                  </label>
-                </Editor>
-              )}
+            <div className="consignment-detail-actions">
+              {selectedShipment.viewer_id === selectedShipment.retailer_id &&
+                Boolean(selectedShipment.transit_quantity) && (
+                  <Editor
+                    title="Konfirmasi penerimaan fisik"
+                    action="Catat penerimaan"
+                    pending={action.pending}
+                    submit={(fields) =>
+                      action.send(
+                        '/shipments/' + selectedShipment.id + '/receipts',
+                        {
+                          expected_version: selectedShipment.version,
+                          quantity: integer(fields, 'quantity'),
+                        },
+                        'Penerimaan tercatat.',
+                      )
+                    }
+                  >
+                    <label>
+                      Jumlah diterima
+                      <input
+                        name="quantity"
+                        type="number"
+                        min={1}
+                        max={selectedShipment.transit_quantity}
+                        required
+                      />
+                    </label>
+                  </Editor>
+                )}
+            </div>
           </ConsignmentDetail>
         )}
       </div>
