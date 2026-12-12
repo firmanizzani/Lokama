@@ -1,5 +1,12 @@
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { Clock3, CircleCheck, CircleX, PackageCheck } from 'lucide-react';
+import { OperationsSummary } from '../workspace/OperationsSummary';
+import {
+  ConsignmentTable,
+  ConsignmentForm,
+  ConsignmentDetail,
+} from '../partnerships/ConsignmentUI';
 import { Link } from 'react-router-dom';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
@@ -99,6 +106,7 @@ export function ExceptionsWorkspace({
     section !== 'corrections',
   );
   const action = useTradeAction(token);
+  const [selectedID, setSelectedID] = useState('');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -118,9 +126,77 @@ export function ExceptionsWorkspace({
           ? 'Stok retur ditahan sambil menunggu persetujuan.'
           : 'Hasil hitung fisik dikirim ke produsen.',
       )
-    )
+    ) {
       form.reset();
+      form.closest('dialog')?.close();
+    }
   }
+  const formElement = (
+    <form
+      className={returning ? 'editor form-stack consignment-return-form' : 'editor form-stack'}
+      onSubmit={submit}
+    >
+      <h2>{returning ? 'Ajukan retur' : 'Catat hasil hitung fisik'}</h2>
+      {stock.isError && <Notice error>{stock.error.message}</Notice>}
+      <label>
+        Batch titipan
+        <select
+          name="shipment_id"
+          required
+          defaultValue=""
+        >
+          <option value="">Pilih batch</option>
+          {stock.data?.incoming
+            .filter((x) => x.available_quantity > 0)
+            .map((x) => (
+              <option
+                key={x.id}
+                value={x.id}
+              >
+                {x.product_name} · {x.lot_code} · {x.available_quantity} {x.unit}
+              </option>
+            ))}
+        </select>
+      </label>
+      <div className="form-grid">
+        <label>
+          {returning ? 'Jumlah retur' : 'Jumlah fisik siap jual'}
+          <input
+            name="count"
+            type="number"
+            min={returning ? 1 : 0}
+            required
+          />
+        </label>
+        {returning && (
+          <label>
+            Jenis
+            <select name="kind">
+              <option value="unsold">Tidak terjual</option>
+              <option value="damaged">Rusak</option>
+              <option value="expired">Kedaluwarsa</option>
+            </select>
+          </label>
+        )}
+      </div>
+      <label>
+        Alasan
+        <textarea
+          name="reason"
+          required
+          minLength={3}
+          maxLength={500}
+          rows={2}
+        />
+      </label>
+      <button
+        className="button primary"
+        disabled={Boolean(action.pending)}
+      >
+        {returning ? 'Kirim pengajuan retur' : 'Kirim pengajuan'}
+      </button>
+    </form>
+  );
   return (
     <>
       <div className="page-intro compact">
@@ -135,136 +211,146 @@ export function ExceptionsWorkspace({
           </p>
         </WorkspacePageHeading>
       </div>
-      {action.feedback}
-      {section === 'corrections' ? (
-        <Link
-          className="text-link"
-          to="/app/kasir/riwayat"
-        >
-          Pilih struk untuk mengajukan koreksi
-        </Link>
-      ) : (
-        <form
-          className="editor form-stack"
-          onSubmit={submit}
-        >
-          <h2>{returning ? 'Ajukan retur' : 'Catat hasil hitung fisik'}</h2>
-          {stock.isError && <Notice error>{stock.error.message}</Notice>}
-          <label>
-            Batch titipan
-            <select
-              name="shipment_id"
-              required
-              defaultValue=""
-            >
-              <option value="">Pilih batch</option>
-              {stock.data?.incoming
-                .filter((x) => x.available_quantity > 0)
-                .map((x) => (
-                  <option
-                    key={x.id}
-                    value={x.id}
-                  >
-                    {x.product_name} · {x.lot_code} · {x.available_quantity} {x.unit}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <div className="form-grid">
-            <label>
-              {returning ? 'Jumlah retur' : 'Jumlah fisik siap jual'}
-              <input
-                name="count"
-                type="number"
-                min={returning ? 1 : 0}
-                required
-              />
-            </label>
-            {returning && (
-              <label>
-                Jenis
-                <select name="kind">
-                  <option value="unsold">Tidak terjual</option>
-                  <option value="damaged">Rusak</option>
-                  <option value="expired">Kedaluwarsa</option>
-                </select>
-              </label>
-            )}
-          </div>
-          <label>
-            Alasan
-            <textarea
-              name="reason"
-              required
-              minLength={3}
-              maxLength={500}
-              rows={2}
-            />
-          </label>
-          <button
-            className="button primary"
-            disabled={Boolean(action.pending)}
-          >
-            Kirim pengajuan
-          </button>
-        </form>
+      {returning && (
+        <OperationsSummary
+          items={[
+            {
+              label: 'Menunggu',
+              value: list.data?.filter((item) => item.status === 'requested').length,
+              icon: Clock3,
+              tone: 'orange',
+            },
+            {
+              label: 'Disetujui / dikirim',
+              value: list.data?.filter((item) => ['approved', 'dispatched'].includes(item.status))
+                .length,
+              icon: CircleCheck,
+              tone: 'green',
+            },
+            {
+              label: 'Ditolak',
+              value: list.data?.filter((item) => item.status === 'rejected').length,
+              icon: CircleX,
+            },
+            {
+              label: 'Selesai',
+              value: list.data?.filter((item) => item.status === 'received').length,
+              icon: PackageCheck,
+              tone: 'green',
+            },
+          ]}
+        />
       )}
-      <BrowseStatus
-        error={list.error}
-        loading={list.isPending}
-        empty={list.data?.length === 0}
-        retry={() => void list.refetch()}
-      >
-        <div className="trade-stack">
-          {list.data?.map((item) => (
-            <article
-              className="editor"
-              key={item.id}
-            >
-              <h2>
-                {item.product_name} · {states[item.status]}
-              </h2>
-              {item.kind && (
-                <p>
-                  {item.lot_code} · {item.quantity} unit · {states[item.kind]}
-                </p>
-              )}
-              {section === 'reconciliation' && (
-                <p>
-                  {item.lot_code} · Sistem {item.expected_quantity} · Fisik {item.actual_quantity}
-                </p>
-              )}
-              {section === 'corrections' && (
-                <p>
-                  {item.quantity} {item.unit}
-                </p>
-              )}
-              <p>
-                {item.reason} · {new Date(item.created_at).toLocaleString('id-ID')}
-              </p>
-              <div className="actions">
-                {choices(section, item).map(([command, caption]) => (
-                  <button
-                    className="button outline"
-                    key={command}
-                    disabled={Boolean(action.pending)}
-                    onClick={() => {
-                      if (window.confirm(caption + '?'))
-                        void action.send(
-                          path + '/' + item.id + '/' + command,
-                          { expected_version: item.version },
-                          'Status berhasil diperbarui.',
-                        );
-                    }}
+      {action.feedback}
+      <div className={returning ? 'consignment-full-layout' : undefined}>
+        {section === 'corrections' ? (
+          <Link
+            className="text-link"
+            to="/app/kasir/riwayat"
+          >
+            Pilih struk untuk mengajukan koreksi
+          </Link>
+        ) : (
+          !returning && formElement
+        )}
+        <section>
+          <BrowseStatus
+            error={list.error}
+            loading={list.isPending}
+            empty={!returning && list.data?.length === 0}
+            retry={() => void list.refetch()}
+          >
+            {returning && (
+              <ConsignmentTable
+                title="Riwayat Retur"
+                action={
+                  <ConsignmentForm
+                    title="Ajukan Retur"
+                    busy={Boolean(action.pending)}
+                    feedback={action.feedback}
                   >
-                    {caption}
-                  </button>
+                    {formElement}
+                  </ConsignmentForm>
+                }
+                columns={['Produk', 'Batch', 'Jumlah', 'Jenis', 'Tanggal']}
+                statusPosition={4}
+                selectedID={selectedID}
+                onSelect={setSelectedID}
+                rows={(list.data ?? []).map((item) => ({
+                  id: item.id,
+                  status: item.status,
+                  statusLabel: states[item.status] ?? item.status,
+                  search: [item.product_name, item.lot_code, item.reason].join(' '),
+                  cells: [
+                    <strong>{item.product_name}</strong>,
+                    item.lot_code || '—',
+                    <span className="consignment-number">
+                      {item.quantity} {item.unit || 'unit'}
+                    </span>,
+                    states[item.kind ?? ''] || '—',
+                    new Date(item.created_at).toLocaleDateString('id-ID'),
+                  ],
+                }))}
+              />
+            )}
+            <div className={returning ? 'trade-stack consignment-history-detail' : 'trade-stack'}>
+              {list.data
+                ?.filter((item) => !returning || item.id === selectedID)
+                .map((item) => (
+                  <ExceptionRecord
+                    key={item.id}
+                    returning={returning}
+                    busy={Boolean(action.pending)}
+                    onClose={() => setSelectedID('')}
+                  >
+                    {returning && action.feedback}
+                    <h2>
+                      {item.product_name} · {states[item.status]}
+                    </h2>
+                    {item.kind && (
+                      <p>
+                        {item.lot_code} · {item.quantity} unit · {states[item.kind]}
+                      </p>
+                    )}
+                    {section === 'reconciliation' && (
+                      <p>
+                        {item.lot_code} · Sistem {item.expected_quantity} · Fisik{' '}
+                        {item.actual_quantity}
+                      </p>
+                    )}
+                    {section === 'corrections' && (
+                      <p>
+                        {item.quantity} {item.unit}
+                      </p>
+                    )}
+                    <p>
+                      {item.reason} · {new Date(item.created_at).toLocaleString('id-ID')}
+                    </p>
+                    <div className="actions">
+                      {choices(section, item).map(([command, caption]) => (
+                        <button
+                          className="button outline"
+                          key={command}
+                          disabled={Boolean(action.pending)}
+                          onClick={() => {
+                            if (window.confirm(caption + '?'))
+                              void action.send(
+                                path + '/' + item.id + '/' + command,
+                                { expected_version: item.version },
+                                'Status berhasil diperbarui.',
+                              );
+                          }}
+                        >
+                          {caption}
+                        </button>
+                      ))}
+                    </div>
+                  </ExceptionRecord>
                 ))}
-              </div>
-            </article>
-          ))}
-        </div>
-      </BrowseStatus>
+            </div>
+          </BrowseStatus>
+        </section>
+      </div>
     </>
   );
 }
@@ -365,5 +451,28 @@ export function CorrectionForm({
         Buka daftar koreksi
       </Link>
     </form>
+  );
+}
+function ExceptionRecord({
+  returning,
+  busy,
+  onClose,
+  children,
+}: {
+  returning: boolean;
+  busy: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  return returning ? (
+    <ConsignmentDetail
+      title="Detail Retur"
+      busy={busy}
+      onClose={onClose}
+    >
+      {children}
+    </ConsignmentDetail>
+  ) : (
+    <article className="editor">{children}</article>
   );
 }

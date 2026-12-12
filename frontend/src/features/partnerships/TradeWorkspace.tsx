@@ -1,6 +1,12 @@
 import { InventoryWorkspace } from '../inventory/InventoryWorkspace';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import './cooperation.css';
+import {
+  ConsignmentForm,
+  ConsignmentTable,
+  ConsignmentDetail,
+  ConsignmentStatus,
+} from './ConsignmentUI';
 import { PartnershipCard, type PartnershipCardData } from './PartnershipCard';
 import {
   PartnershipApplications,
@@ -9,9 +15,10 @@ import {
 } from './PartnershipPages';
 import { PartnershipWizard } from './PartnershipWizard';
 import { categoryLabel } from '../../shared/lib/categories';
-import { OperationsStatus, OperationsSummary } from '../workspace/OperationsSummary';
+import { OperationsSummary } from '../workspace/OperationsSummary';
 import { publicImages } from '../../shared/lib/public-visuals';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
+import { CatalogImage } from '../../shared/components/Media';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -79,6 +86,7 @@ type Partnership = PartnershipCardData & {
 };
 type StockLine = {
   id: string;
+  image_id?: string | null;
   product_id: string;
   product_name: string;
   unit: string;
@@ -91,6 +99,8 @@ type StockLine = {
   received_quantity?: number;
 };
 type Shipment = StockLine & {
+  partnership_id: string;
+  dispatched_at: string;
   version: number;
   retailer_id: string;
   producer_id: string;
@@ -151,7 +161,10 @@ function Editor({
   async function handle(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    if (await submit(new FormData(form))) form.reset();
+    if (await submit(new FormData(form))) {
+      form.reset();
+      form.closest('dialog')?.close();
+    }
   }
   return (
     <form
@@ -935,15 +948,14 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
   const active =
     partnerships.data?.filter((x) => x.status === 'active' && x.producer_id === x.viewer_id) || [];
   const [selection, setSelection] = useState(params.get('partnership') || '');
-  const [shipmentID, setShipmentID] = useState('');
-  const selectedShipment =
-    shipments.data?.find((item) => item.id === shipmentID) ?? shipments.data?.[0];
+  const [shipmentID, setShipmentID] = useState<string | null>(null);
+  const selectedShipment = shipments.data?.find((item) => item.id === shipmentID);
   const current = active.find((x) => x.id === selection);
   const action = useTradeAction(token);
   return (
     <>
       <WorkspacePageHeading>
-        <h1>Pengiriman & penerimaan</h1>
+        <h1>Pengiriman Konsinyasi</h1>
         <p>Kelola pengiriman batch dan konfirmasi penerimaan barang titipan.</p>
       </WorkspacePageHeading>
       <OperationsSummary
@@ -969,203 +981,216 @@ function ShipmentSpace({ token, accountID }: { token: string; accountID: string 
         ]}
       />
       {action.feedback}
-      <div className="actions cooperation-tabs">
-        <Link
-          className="button outline"
-          to="/app/kemitraan"
-        >
-          Kembali ke mitra
-        </Link>
-        <Link
-          className="button outline"
-          to="/app/pasokan"
-        >
-          Permintaan barang
-        </Link>
-      </div>
-      <p>
-        Produsen mencatat pengiriman. Toko memilih “Detail” pada pengiriman masuk untuk mencatat
-        jumlah barang yang benar-benar diterima.
-      </p>
       {(inventory.isError || partnerships.isError) && (
         <Notice error>{message(inventory.error || partnerships.error)}</Notice>
       )}
-      <div className={active.length > 0 ? 'operations-layout' : 'cooperation-content'}>
-        <section
-          className="operations-panel"
-          aria-label="Daftar pengiriman"
+      <div className="consignment-layout">
+        <BrowseStatus
+          error={shipments.error}
+          loading={shipments.isPending}
+          empty={false}
+          retry={() => void shipments.refetch()}
         >
-          <div className="operations-panel-heading">
-            <h2 className="workspace-heading">Daftar Pengiriman Titipan</h2>
-          </div>
-          <BrowseStatus
-            error={shipments.error}
-            loading={shipments.isPending}
-            empty={shipments.data?.length === 0}
-            retry={() => void shipments.refetch()}
-          >
-            <div className="workspace-table-frame operations-table">
-              <table className="workspace-table">
-                <thead>
-                  <tr>
-                    <th>Produk</th>
-                    <th>Batch</th>
-                    <th className="numeric">Dikirim</th>
-                    <th className="numeric">Diterima</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shipments.data?.map((item) => (
-                    <tr
-                      key={item.id}
-                      data-selected={selectedShipment?.id === item.id}
-                    >
-                      <th scope="row">{item.product_name}</th>
-                      <td>{item.lot_code}</td>
-                      <td className="numeric">{item.quantity}</td>
-                      <td className="numeric">{item.received_quantity}</td>
-                      <td>
-                        <OperationsStatus tone={item.status === 'received' ? 'green' : 'orange'}>
-                          {label(item.status)}
-                        </OperationsStatus>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="button outline operations-row-button"
-                          aria-pressed={selectedShipment?.id === item.id}
-                          onClick={() => setShipmentID(item.id)}
-                        >
-                          Detail
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="trade-stack operations-record-detail">
-              {(selectedShipment ? [selectedShipment] : []).map((s) => (
-                <article
-                  className="editor"
-                  key={s.id}
+          <ConsignmentTable
+            title="Daftar Pengiriman Titipan"
+            action={
+              active.length > 0 ? (
+                <ConsignmentForm
+                  title="Catat Pengiriman"
+                  anchor="kirim-titipan"
+                  busy={Boolean(action.pending)}
+                  feedback={action.feedback}
                 >
-                  <h2>
-                    {s.product_name} · {label(s.status)}
-                  </h2>
-                  <p>
-                    Batch {s.lot_code} · Dikirim {s.quantity} · Diterima {s.received_quantity} ·
-                    Dalam perjalanan {s.transit_quantity}
-                  </p>
-                  {s.viewer_id === s.retailer_id && Boolean(s.transit_quantity) && (
-                    <Editor
-                      title="Konfirmasi penerimaan fisik"
-                      action="Catat penerimaan"
-                      pending={action.pending}
-                      submit={(f) =>
-                        action.send(
-                          '/shipments/' + s.id + '/receipts',
-                          { expected_version: s.version, quantity: integer(f, 'quantity') },
-                          'Penerimaan tercatat.',
-                        )
-                      }
-                    >
+                  {' '}
+                  <Editor
+                    title="Catat pengiriman"
+                    action="Konfirmasi kirim"
+                    pending={action.pending}
+                    submit={(f) =>
+                      action.send(
+                        '/shipments',
+                        {
+                          partnership_id: selection,
+                          batch_id: text(f, 'batch_id'),
+                          quantity: integer(f, 'quantity'),
+                        },
+                        'Pengiriman dicatat. Barang dalam perjalanan.',
+                      )
+                    }
+                  >
+                    <label>
+                      Kemitraan aktif
+                      <select
+                        value={selection}
+                        onChange={(e) => setSelection(e.target.value)}
+                        required
+                      >
+                        <option value="">Pilih kemitraan</option>
+                        {active.map((k) => (
+                          <option
+                            value={k.id}
+                            key={k.id}
+                          >
+                            {k.product_name} → {k.retailer_name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="form-grid">
                       <label>
-                        Jumlah diterima
+                        Batch
+                        <select
+                          key={selection}
+                          name="batch_id"
+                          defaultValue=""
+                          required
+                        >
+                          <option value="">Pilih batch</option>
+                          {inventory.data?.own
+                            .filter(
+                              (b) =>
+                                b.product_id === current?.product_id && b.available_quantity > 0,
+                            )
+                            .map((b) => (
+                              <option
+                                value={b.id}
+                                key={b.id}
+                              >
+                                {b.lot_code} · {b.available_quantity} {b.unit}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <label>
+                        Jumlah dikirim
                         <input
                           name="quantity"
                           type="number"
                           min={1}
-                          max={s.transit_quantity}
+                          max={1000000}
                           required
                         />
                       </label>
-                    </Editor>
-                  )}
-                </article>
-              ))}
-            </div>
-          </BrowseStatus>
-        </section>
-        {active.length > 0 && (
-          <aside
-            id="kirim-titipan"
-            className="operations-anchor"
-            tabIndex={-1}
+                    </div>
+                  </Editor>
+                </ConsignmentForm>
+              ) : undefined
+            }
+            columns={['Produk', 'Mitra', 'Batch', 'Dikirim', 'Diterima']}
+            selectedID={selectedShipment?.id}
+            onSelect={setShipmentID}
+            rows={(shipments.data ?? []).map((item) => {
+              const partner = partnerships.data?.find(
+                (partner) => partner.id === item.partnership_id,
+              );
+              const peer = partner
+                ? item.viewer_id === item.producer_id
+                  ? partner.retailer_name
+                  : partner.producer_name
+                : '—';
+              return {
+                id: item.id,
+                status: item.status ?? '',
+                statusLabel: label(item.status),
+                search: [item.product_name, item.lot_code, peer].join(' '),
+                cells: [
+                  <span className="consignment-product">
+                    <CatalogImage
+                      kind="product"
+                      imageID={
+                        [
+                          ...(inventory.data?.incoming ?? []),
+                          ...(inventory.data?.outgoing ?? []),
+                          ...(inventory.data?.own ?? []),
+                        ].find((stock) => stock.product_id === item.product_id)?.image_id
+                      }
+                      token={token}
+                      fallback={<PackageCheck size={20} />}
+                    />
+                    <strong>{item.product_name}</strong>
+                  </span>,
+                  peer,
+                  item.lot_code,
+                  <span className="consignment-number">
+                    {item.quantity} {item.unit}
+                  </span>,
+                  <span className="consignment-number">
+                    {item.received_quantity} {item.unit}
+                  </span>,
+                ],
+              };
+            })}
+          />
+        </BrowseStatus>
+        {selectedShipment && (
+          <ConsignmentDetail
+            title="Detail Pengiriman"
+            busy={Boolean(action.pending)}
+            onClose={() => setShipmentID(null)}
           >
-            <Editor
-              title="Catat pengiriman"
-              action="Konfirmasi kirim"
-              pending={action.pending}
-              submit={(f) =>
-                action.send(
-                  '/shipments',
-                  {
-                    partnership_id: selection,
-                    batch_id: text(f, 'batch_id'),
-                    quantity: integer(f, 'quantity'),
-                  },
-                  'Pengiriman dicatat. Barang dalam perjalanan.',
-                )
-              }
-            >
-              <label>
-                Kemitraan aktif
-                <select
-                  value={selection}
-                  onChange={(e) => setSelection(e.target.value)}
-                  required
-                >
-                  <option value="">Pilih kemitraan</option>
-                  {active.map((k) => (
-                    <option
-                      value={k.id}
-                      key={k.id}
-                    >
-                      {k.product_name} → {k.retailer_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="form-grid">
-                <label>
-                  Batch
-                  <select
-                    key={selection}
-                    name="batch_id"
-                    defaultValue=""
-                    required
-                  >
-                    <option value="">Pilih batch</option>
-                    {inventory.data?.own
-                      .filter(
-                        (b) => b.product_id === current?.product_id && b.available_quantity > 0,
-                      )
-                      .map((b) => (
-                        <option
-                          value={b.id}
-                          key={b.id}
-                        >
-                          {b.lot_code} · {b.available_quantity} {b.unit}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Jumlah dikirim
-                  <input
-                    name="quantity"
-                    type="number"
-                    min={1}
-                    max={1000000}
-                    required
-                  />
-                </label>
+            {action.feedback}
+            <h3>{selectedShipment.product_name}</h3>
+            <ConsignmentStatus status={selectedShipment.status ?? ''}>
+              {label(selectedShipment.status)}
+            </ConsignmentStatus>
+            <dl>
+              <div>
+                <dt>Batch</dt>
+                <dd>{selectedShipment.lot_code}</dd>
               </div>
-            </Editor>
-          </aside>
+              <div>
+                <dt>Tanggal kirim</dt>
+                <dd>{new Date(selectedShipment.dispatched_at).toLocaleDateString('id-ID')}</dd>
+              </div>
+              <div>
+                <dt>Jumlah dikirim</dt>
+                <dd>
+                  {selectedShipment.quantity} {selectedShipment.unit}
+                </dd>
+              </div>
+              <div>
+                <dt>Jumlah diterima</dt>
+                <dd>
+                  {selectedShipment.received_quantity} {selectedShipment.unit}
+                </dd>
+              </div>
+              <div>
+                <dt>Dalam perjalanan</dt>
+                <dd>
+                  {selectedShipment.transit_quantity} {selectedShipment.unit}
+                </dd>
+              </div>
+            </dl>
+            {selectedShipment.viewer_id === selectedShipment.retailer_id &&
+              Boolean(selectedShipment.transit_quantity) && (
+                <Editor
+                  title="Konfirmasi penerimaan fisik"
+                  action="Catat penerimaan"
+                  pending={action.pending}
+                  submit={(fields) =>
+                    action.send(
+                      '/shipments/' + selectedShipment.id + '/receipts',
+                      {
+                        expected_version: selectedShipment.version,
+                        quantity: integer(fields, 'quantity'),
+                      },
+                      'Penerimaan tercatat.',
+                    )
+                  }
+                >
+                  <label>
+                    Jumlah diterima
+                    <input
+                      name="quantity"
+                      type="number"
+                      min={1}
+                      max={selectedShipment.transit_quantity}
+                      required
+                    />
+                  </label>
+                </Editor>
+              )}
+          </ConsignmentDetail>
         )}
       </div>
     </>

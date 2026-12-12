@@ -1,0 +1,405 @@
+.consignment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-block: 16px;
+}
+.consignment-full-layout {
+  min-width: 0;
+  margin-block: 16px;
+}
+.consignment-create-button {
+  min-height: 44px;
+  font-size: 0.83rem;
+  white-space: nowrap;
+}
+.consignment-dialog {
+  width: min(540px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #ded3f5;
+  border-radius: 18px;
+  background: #faf7ff;
+  color: #21164e;
+  box-shadow: 0 18px 60px #21164e33;
+}
+.consignment-dialog::backdrop {
+  background: #21164e66;
+}
+.consignment-dialog-surface > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e6dcf8;
+}
+.consignment-dialog-surface > header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.consignment-dialog-body {
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.consignment-dialog-body > h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.consignment-dialog-body p {
+  margin-block: 12px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.consignment-dialog-body dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid #e6dcf8;
+  font-size: 0.86rem;
+}
+.consignment-dialog-body dd {
+  margin: 0;
+  text-align: right;
+}
+.consignment-dialog-body .editor {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.consignment-modal-form form {
+  display: grid;
+  gap: 16px;
+}
+.consignment-modal-form form > h2 {
+  display: none;
+}
+.consignment-modal-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+.consignment-modal-form :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.consignment-modal-form .consignment-return-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.consignment-modal-form .consignment-return-form > label,
+.consignment-modal-form .consignment-return-form > .form-grid > label {
+  grid-column: auto;
+  grid-row: auto;
+}
+.consignment-modal-form .consignment-return-form > .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.consignment-modal-form form > button {
+  justify-self: start;
+}
+.consignment-dialog.consignment-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(480px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 18px 0 0 18px;
+}
+.consignment-drawer .consignment-dialog-surface > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #faf7ff;
+}
+.consignment-layout:has(> aside) {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+}
+.consignment-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.consignment-toolbar h2,
+.consignment-detail h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.consignment-toolbar h2 {
+  margin-right: auto;
+}
+.consignment-toolbar select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 26px 6px 10px;
+  font-size: 0.78rem;
+}
+.consignment-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6546bb;
+  flex: 1 1 150px;
+  max-width: 260px;
+  position: relative;
+}
+.consignment-search > svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.consignment-search input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 10px 7px 33px;
+  font-size: 0.78rem;
+}
+.workspace-main .consignment-toolbar label.consignment-search input {
+  padding-inline-start: 34px;
+}
+.workspace-main .consignment-toolbar :is(input, select) {
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  box-sizing: border-box;
+}
+.consignment-toolbar .consignment-search {
+  margin: 0;
+}
+.consignment-table-panel .workspace-table .consignment-numeric-heading {
+  text-align: right;
+}
+.consignment-table-panel .workspace-table .consignment-action-cell {
+  width: 88px;
+  text-align: center;
+}
+.consignment-table-panel .consignment-action-cell .operations-row-button {
+  margin: 0 auto;
+}
+.consignment-date {
+  white-space: nowrap;
+}
+.consignment-table-panel .workspace-table {
+  font-size: 0.81rem;
+  line-height: 1.4;
+}
+.consignment-table-panel .workspace-table :is(th, td) {
+  padding: 10px;
+}
+.consignment-table-panel .workspace-table thead th {
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+.consignment-table-panel .operations-row-button {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+.consignment-table-panel .workspace-table th {
+  white-space: nowrap;
+}
+.consignment-table-panel .workspace-table thead {
+  background: #efe6fc;
+}
+.consignment-table-panel .workspace-table tbody tr {
+  background: transparent;
+}
+.consignment-table-panel .workspace-table tbody tr[data-selected='true'] {
+  background: #f4effc;
+}
+.consignment-number {
+  display: block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.consignment-record-count,
+.consignment-empty {
+  margin: 12px 0 0;
+  color: #5b537a;
+  font-size: 0.8rem;
+}
+.consignment-layout ~ .consignment-dispatch {
+  max-width: 620px;
+  margin-top: 16px;
+}
+.workspace-main:has(.consignment-table-panel) > .operations-summary > div {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 10px 14px;
+  position: relative;
+  min-height: 76px;
+  align-content: center;
+}
+.workspace-main:has(.consignment-table-panel) > .operations-summary dt {
+  padding-left: 44px;
+  min-height: 18px;
+  font-size: 0.78rem;
+}
+.workspace-main:has(.consignment-table-panel) > .operations-summary dt svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 8px;
+}
+.workspace-main:has(.consignment-table-panel) > .operations-summary dd {
+  margin: 2px 0 0 44px;
+  line-height: 1.15;
+}
+.consignment-table-panel .workspace-table td {
+  vertical-align: middle;
+}
+.consignment-note {
+  display: -webkit-box;
+  max-width: 20ch;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.consignment-detail h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.consignment-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+}
+.consignment-product > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  color: #6742cb;
+  border-radius: 7px;
+  background: #efe6fc;
+  overflow: hidden;
+}
+.consignment-product img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.consignment-detail {
+  position: sticky;
+  top: 100px;
+}
+.consignment-detail > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.consignment-detail dl {
+  margin: 16px 0;
+}
+.consignment-detail dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+  border-top: 1px solid #e6dcf8;
+  font-size: 0.85rem;
+}
+.consignment-detail dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.consignment-detail .editor {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.consignment-detail .editor h2 {
+  font-size: 0.95rem;
+}
+.consignment-detail .actions {
+  flex-wrap: wrap;
+}
+.consignment-history-detail {
+  margin-top: 16px;
+}
+.consignment-history-detail > .trade-stack > .editor {
+  margin-top: 0;
+}
+@media (max-width: 1100px) {
+  .consignment-layout:has(> aside) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .consignment-detail {
+    position: static;
+  }
+}
+@media (max-width: 1000px) {
+  .consignment-form-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .consignment-toolbar h2 {
+    flex-basis: 100%;
+  }
+  .consignment-form-layout > form.editor .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.consignment-dialog:not(.consignment-drawer) {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+}
+.consignment-dialog .consignment-modal-form > form.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.consignment-dialog .consignment-modal-form > form.editor > label,
+.consignment-dialog .consignment-modal-form > form.editor .form-grid > label {
+  display: grid;
+  grid-row: auto;
+  grid-column: auto;
+  gap: 6px;
+  align-content: start;
+}
+.consignment-dialog .consignment-modal-form > form.editor .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.consignment-dialog .consignment-modal-form > form.editor > h2 {
+  display: none;
+}
+.consignment-dialog .consignment-modal-form > form.editor :is(input, select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.consignment-dialog .consignment-modal-form > form.editor > button {
+  grid-column: auto;
+}
