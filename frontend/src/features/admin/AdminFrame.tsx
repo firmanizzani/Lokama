@@ -25,8 +25,6 @@ import { supabase } from '../auth/session';
 import { ADMIN_SECTION_META, type AdminProfileSettings, type AdminSectionId } from './admin-data';
 import './admin.css';
 
-const ADMIN_SIDEBAR_STORAGE_KEY = 'lokama.admin.sidebar';
-
 type NavEntry = {
   id: AdminSectionId;
   title: string;
@@ -69,15 +67,6 @@ function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
 }
 
-function readSidebarPreference() {
-  if (typeof window === 'undefined' || isMobileViewport()) return false;
-  try {
-    return window.localStorage.getItem(ADMIN_SIDEBAR_STORAGE_KEY) !== 'closed';
-  } catch {
-    return true;
-  }
-}
-
 export function AdminFrame({
   activeSection,
   profile,
@@ -94,7 +83,7 @@ export function AdminFrame({
   const meta = ADMIN_SECTION_META[activeSection];
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const sidebarMenuRef = useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = useState(readSidebarPreference);
+  const [open, setOpen] = useState(() => !isMobileViewport());
   const [bellOpen, setBellOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -124,18 +113,14 @@ export function AdminFrame({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 760px)');
+    const sync = () => setOpen(!viewport.matches);
+    viewport.addEventListener('change', sync);
+    return () => viewport.removeEventListener('change', sync);
+  }, []);
   function toggleSidebar() {
-    setOpen((prev) => {
-      const next = !prev;
-      if (!isMobileViewport()) {
-        try {
-          window.localStorage.setItem(ADMIN_SIDEBAR_STORAGE_KEY, next ? 'open' : 'closed');
-        } catch {
-          // ignore storage errors
-        }
-      }
-      return next;
-    });
+    if (isMobileViewport()) setOpen((value) => !value);
   }
 
   function closeOnMobile() {

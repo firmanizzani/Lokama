@@ -16,18 +16,28 @@ type Notification = {
   occurred_at: string;
   read_at?: string;
 };
-export function NotificationInbox({ token, accountID }: { token: string; accountID: string }) {
+export function NotificationInbox({
+  token,
+  accountID,
+  investor = false,
+}: {
+  token: string;
+  accountID: string;
+  investor?: boolean;
+}) {
   const query = usePrivate<Notification[]>('/notifications', token, accountID),
     cache = useQueryClient();
   const [filter, setFilter] = useState('all'),
     [error, setError] = useState(''),
     [pending, setPending] = useState('');
   const category = (n: Notification) =>
-    n.event_key.startsWith('application:')
-      ? 'applications'
-      : n.event_key.startsWith('agreement:')
-        ? 'agreements'
-        : 'system';
+    investor && n.event_key.startsWith('discussion:')
+      ? 'discussions'
+      : n.event_key.startsWith('application:')
+        ? 'applications'
+        : n.event_key.startsWith('agreement:')
+          ? 'agreements'
+          : 'system';
   const items = query.data?.filter((n) => filter === 'all' || category(n) === filter);
   const relative = (value: string) => {
     const seconds = (new Date(value).getTime() - Date.now()) / 1000;
@@ -53,20 +63,29 @@ export function NotificationInbox({ token, accountID }: { token: string; account
   }
   return (
     <>
-      <WorkspacePageHeading>
-        <h1>Notifikasi</h1>
-        <p>Pantau pengajuan, kesepakatan, stok, dan setoran usaha Anda.</p>
-      </WorkspacePageHeading>
+      {!investor && (
+        <WorkspacePageHeading>
+          <h1>Notifikasi</h1>
+          <p>Pantau pengajuan, kesepakatan, stok, dan setoran usaha Anda.</p>
+        </WorkspacePageHeading>
+      )}
       <nav
         className="partner-notification-tabs"
         aria-label="Jenis notifikasi"
       >
-        {[
-          ['all', 'Semua'],
-          ['applications', 'Pengajuan'],
-          ['agreements', 'Kesepakatan'],
-          ['system', 'Sistem'],
-        ].map(([id, label]) => (
+        {(investor
+          ? [
+              ['all', 'Semua'],
+              ['discussions', 'Diskusi'],
+              ['system', 'Sistem'],
+            ]
+          : [
+              ['all', 'Semua'],
+              ['applications', 'Pengajuan'],
+              ['agreements', 'Kesepakatan'],
+              ['system', 'Sistem'],
+            ]
+        ).map(([id, label]) => (
           <button
             type="button"
             aria-pressed={id === filter}
@@ -106,15 +125,17 @@ export function NotificationInbox({ token, accountID }: { token: string; account
                       ? Clock3
                       : Bell;
             const detail =
-              key === 'application'
-                ? 'Lihat pengajuan dan tanggapan calon mitra.'
-                : key === 'agreement'
-                  ? 'Tinjau ketentuan dan persetujuan kerja sama.'
-                  : key === 'invoice' || key === 'payment'
-                    ? 'Periksa tagihan dan perkembangan setoran.'
-                    : key.startsWith('expiry')
-                      ? 'Periksa tanggal kedaluwarsa dan stok tersisa.'
-                      : 'Buka untuk melihat perkembangan terbaru.';
+              key === 'discussion'
+                ? 'Buka percakapan untuk melihat pesan terbaru dari UMKM.'
+                : key === 'application'
+                  ? 'Lihat pengajuan dan tanggapan calon mitra.'
+                  : key === 'agreement'
+                    ? 'Tinjau ketentuan dan persetujuan kerja sama.'
+                    : key === 'invoice' || key === 'payment'
+                      ? 'Periksa tagihan dan perkembangan setoran.'
+                      : key.startsWith('expiry')
+                        ? 'Periksa tanggal kedaluwarsa dan stok tersisa.'
+                        : 'Buka untuk melihat perkembangan terbaru.';
             return (
               <article
                 key={n.event_key}
@@ -128,7 +149,11 @@ export function NotificationInbox({ token, accountID }: { token: string; account
                   <Icon size={17} />
                 </span>
                 <Link
-                  to={n.target}
+                  to={
+                    investor && n.target.startsWith('/diskusi/')
+                      ? '/mitra-modal' + n.target
+                      : n.target
+                  }
                   onClick={() => void mark(n)}
                 >
                   <h2>{n.title}</h2>

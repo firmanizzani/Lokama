@@ -436,6 +436,7 @@ export function CapitalArea() {
       'riwayat',
       'bantuan',
       'pengaturan',
+      'notifikasi',
     ].includes(section)
   )
     return (

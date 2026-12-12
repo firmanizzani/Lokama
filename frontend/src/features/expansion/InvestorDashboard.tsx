@@ -1,4 +1,5 @@
-import { InvestorFrame, investorNavigation as navigation } from './InvestorFrame';
+import { InvestorFrame } from './InvestorFrame';
+import { NotificationInbox } from '../platform/NotificationInbox';
 import { lazy, Suspense, type ReactNode, useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -406,8 +407,6 @@ export function InvestorDashboard({
     queryFn: ({ signal }) =>
       api<WatchedPlan[]>('/expansion/plans', { signal }).then((response) => response.data),
   });
-  const active =
-    navigation.find(([path]) => path === (sectionName ? '/' + sectionName : '')) ?? navigation[0];
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [meetingDay, setMeetingDay] = useState('');
@@ -421,9 +420,6 @@ export function InvestorDashboard({
     accountID,
     sectionName !== 'pengaturan',
   );
-  const notifications = usePrivate<
-    { event_key: string; title: string; target: string; read_at?: string }[]
-  >('/notifications', token, accountID);
   useEffect(() => {
     setQuery('');
     setFilter('all');
@@ -588,17 +584,12 @@ export function InvestorDashboard({
       displayName={displayName}
       query={query}
       setQuery={setQuery}
-      notifications={notifications.data}
+      onSignOut={() => void signOut()}
+      leaving={leaving}
     >
       {error && <Notice error>{error}</Notice>}
       {room ? (
         <>
-          <div className="investor-intro">
-            <div>
-              <h1>Ruang Diskusi</h1>
-              <p>Berdiskusi langsung dengan UMKM terkait rencana kemitraan.</p>
-            </div>
-          </div>
           <div className="investor-inbox">
             <Panel title="Percakapan">
               <label className="investor-inbox-search">
@@ -634,27 +625,13 @@ export function InvestorDashboard({
         </>
       ) : (
         <>
-          <div className="investor-intro">
-            <div>
-              <h1>
-                {sectionName
-                  ? active[1]
-                  : 'Selamat datang kembali, ' +
-                    (displayName.includes('@') ? 'Investor' : displayName.split(' ')[0]) +
-                    '!'}
-              </h1>
-              <p>
-                {!sectionName
-                  ? 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM di sini.'
-                  : sectionName === 'pantauan'
-                    ? 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.'
-                    : sectionName === 'bantuan'
-                      ? 'Ajukan tiket bantuan ke admin atau laporkan profil UMKM yang bermasalah.'
-                      : 'Ruang penjajakan kemitraan Lokama.'}
-              </p>
-            </div>
-          </div>
-          {sectionName === 'bantuan' ? (
+          {sectionName === 'notifikasi' ? (
+            <NotificationInbox
+              token={token}
+              accountID={accountID}
+              investor
+            />
+          ) : sectionName === 'bantuan' ? (
             <Suspense fallback={<Notice>Memuat pusat bantuan…</Notice>}>
               <SupportCenter
                 token={token}

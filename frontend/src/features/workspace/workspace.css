@@ -1989,6 +1989,12 @@ button:disabled {
     flex-basis: 64px;
   }
 }
+/* Admin and investor keep their desktop navigation open; mobile retains the menu control. */
+@media (min-width: 761px) {
+  :is(.admin-dashboard, .investor-dashboard) .umkm-dashboard-header .umkm-menu-toggle {
+    display: none;
+  }
+}
 /* The UMKM workspace follows the Lokama investor shell while keeping its own navigation and data. */
 .workspace-pages:has(> .umkm-dashboard) {
   display: flow-root;

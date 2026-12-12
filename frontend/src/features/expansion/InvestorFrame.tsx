@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode } from 'react';
+﻿import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Bell,
   Bookmark,
@@ -10,18 +10,22 @@ import {
   HelpCircle,
   History,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   UserRound,
 } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { BrandIcon } from '../../shared/components/BrandIcon';
 import './investor.css';
 
 const base = '/mitra-modal';
+const mobile = () => window.matchMedia('(max-width: 760px)').matches;
 export const investorNavigation = [
-  ['', 'Ringkasan', LayoutDashboard],
+  ['', 'Dashboard', LayoutDashboard],
   ['/pantauan', 'Daftar Pantauan', Bookmark],
   ['/minat', 'Minat Kemitraan', Handshake],
   ['/laporan', 'Akses Laporan', FileText],
@@ -31,42 +35,222 @@ export const investorNavigation = [
   ['/bantuan', 'Bantuan', HelpCircle],
   ['/pengaturan', 'Pengaturan', Settings],
 ] as const;
-
+const descriptions: Record<string, string> = {
+  '': 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM.',
+  pantauan: 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.',
+  minat: 'Kelola minat kemitraan dan perkembangan penjajakan dengan UMKM.',
+  laporan: 'Lihat permintaan dan akses laporan yang dibagikan oleh UMKM.',
+  diskusi: 'Berdiskusi langsung dengan UMKM terkait rencana kemitraan.',
+  pertemuan: 'Pantau jadwal pertemuan dengan calon mitra UMKM.',
+  riwayat: 'Tinjau hasil dan riwayat penjajakan kemitraan Anda.',
+  bantuan: 'Ajukan bantuan ke admin atau laporkan profil UMKM yang bermasalah.',
+  pengaturan: 'Kelola informasi profil dan keamanan akun Anda.',
+  notifikasi: 'Pantau pesan dan perkembangan penjajakan kemitraan Anda.',
+};
 export function InvestorFrame({
   sectionName,
   displayName = 'Investor',
   query = '',
   setQuery = () => {},
-  notifications = [],
+  onSignOut,
+  leaving,
   children,
 }: {
   sectionName: string;
   displayName?: string;
   query?: string;
   setQuery?: (value: string) => void;
-  notifications?: { event_key: string; title: string; target: string; read_at?: string }[];
+  onSignOut?: () => void;
+  leaving?: boolean;
   children: ReactNode;
 }) {
-  const navigation = investorNavigation;
+  const [open, setOpen] = useState(() => !mobile());
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 760px)');
+    const sync = () => setOpen(!viewport.matches);
+    viewport.addEventListener('change', sync);
+    return () => viewport.removeEventListener('change', sync);
+  }, []);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const accountMenu = useRef<HTMLDetailsElement>(null);
+  const location = useLocation();
+  useEffect(() => {
+    if (mobile()) setOpen(false);
+    accountMenu.current?.removeAttribute('open');
+  }, [location.pathname]);
+  function toggleSidebar() {
+    if (mobile()) setOpen((value) => !value);
+  }
+  const title =
+    sectionName === 'notifikasi'
+      ? 'Notifikasi'
+      : (investorNavigation.find(([path]) => path === '/' + sectionName)?.[1] ?? 'Dashboard');
+  const groups = [
+    { title: 'Utama', items: investorNavigation.slice(0, 2) },
+    { title: 'Penjajakan', items: investorNavigation.slice(2, 7) },
+    { title: 'Akun', items: investorNavigation.slice(7) },
+  ];
   return (
-    <div className="investor-shell">
-      <header className="investor-header">
-        <Link
-          to={base}
-          className="brand investor-mobile-brand"
-          aria-label="Lokama, Ringkasan investor"
+    <section
+      className={
+        'workspace simple-workspace umkm-dashboard investor-dashboard' +
+        (open ? ' drawer-open' : '')
+      }
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          if (mobile() && open) {
+            setOpen(false);
+            toggle.current?.focus();
+          }
+          accountMenu.current?.removeAttribute('open');
+        }
+      }}
+    >
+      <header className="umkm-dashboard-header">
+        <button
+          ref={toggle}
+          type="button"
+          className="icon-button umkm-menu-toggle"
+          aria-expanded={open}
+          aria-controls="investor-links"
+          aria-label={open ? 'Tutup menu' : 'Buka menu'}
+          onClick={toggleSidebar}
         >
-          <BrandIcon />
-          Lokama
-        </Link>
-        {sectionName !== 'pengaturan' && (
+          {open ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+        </button>
+        <div className="umkm-header-heading">
+          <h1>{title}</h1>
+          <p>{descriptions[sectionName] ?? descriptions.diskusi}</p>
+        </div>
+        <div className="umkm-header-utilities">
+          <Link
+            className="icon-button workspace-bell"
+            to={base + '/diskusi'}
+            aria-label="Ruang Diskusi"
+            title="Ruang Diskusi"
+          >
+            <MessageSquare size={19} />
+          </Link>
+          <Link
+            className="icon-button workspace-bell"
+            to={base + '/notifikasi'}
+            aria-label="Notifikasi"
+            title="Notifikasi"
+            aria-current={sectionName === 'notifikasi' ? 'page' : undefined}
+          >
+            <Bell
+              size={19}
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+      </header>
+      <div
+        className="umkm-drawer-backdrop"
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+      />
+      <aside
+        className="workspace-nav"
+        id="investor-links"
+        aria-label="Navigasi investor"
+      >
+        <div className="umkm-dashboard-brand">
+          <div className="umkm-brand-row">
+            <Link
+              to="/"
+              className="brand"
+              aria-label="Lokama, beranda"
+            >
+              <BrandIcon />
+              <span>Lokama</span>
+            </Link>
+          </div>
+          <span>
+            <BriefcaseBusiness size={11} />
+            Dashboard Investor
+          </span>
+        </div>
+        <div className="workspace-links">
+          <nav aria-label="Menu investor">
+            {groups.map((group) => (
+              <div
+                className="simple-nav-group"
+                role="group"
+                aria-label={group.title}
+                key={group.title}
+              >
+                <p
+                  className="simple-nav-label"
+                  aria-hidden="true"
+                >
+                  {group.title}
+                </p>
+                {group.items.map(([path, label, Icon]) => (
+                  <NavLink
+                    key={path}
+                    className="workspace-nav-entry"
+                    end={!path}
+                    to={base + path}
+                    aria-label={label}
+                    title={!open ? label : undefined}
+                  >
+                    <Icon
+                      size={17}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="umkm-sidebar-footer">
+          <details
+            className="investor-profile-menu umkm-sidebar-account"
+            ref={accountMenu}
+          >
+            <summary>
+              <span className="workspace-account-initial">
+                <UserRound size={20} />
+              </span>
+              <span className="workspace-account-label">
+                <strong className="workspace-account-name">{displayName}</strong>
+                <small className="workspace-account-role">Investor</small>
+              </span>
+              <ChevronDown size={14} />
+            </summary>
+            <div>
+              <Link to={base + '/pengaturan'}>
+                <Settings size={16} />
+                Pengaturan akun
+              </Link>
+              <button
+                type="button"
+                disabled={leaving}
+                onClick={onSignOut}
+              >
+                <LogOut size={16} />
+                {leaving ? 'Sedang keluar…' : 'Keluar'}
+              </button>
+            </div>
+          </details>
+        </div>
+      </aside>
+      <div
+        className="workspace-main investor-content"
+        id="investor-content"
+        tabIndex={-1}
+      >
+        {!['pengaturan', 'bantuan', 'diskusi', 'notifikasi'].includes(sectionName) && (
           <form
-            className="investor-search"
+            className="investor-search investor-page-search"
             role="search"
-            onSubmit={(event: FormEvent) => event.preventDefault()}
+            onSubmit={(event) => event.preventDefault()}
           >
             <Search
-              size={17}
+              size={18}
               aria-hidden="true"
             />
             <input
@@ -78,104 +262,8 @@ export function InvestorFrame({
             />
           </form>
         )}
-        <div className="investor-header-actions">
-          <details className="investor-notifications">
-            <summary aria-label="Notifikasi investor">
-              <Bell size={18} />
-              {notifications?.some((item) => !item.read_at) && <i />}
-            </summary>
-            <div>
-              <strong>Notifikasi</strong>
-              {notifications?.length ? (
-                notifications.slice(0, 5).map((item) => (
-                  <Link
-                    key={item.event_key}
-                    to={item.target}
-                  >
-                    {item.title}
-                  </Link>
-                ))
-              ) : (
-                <p>Belum ada notifikasi.</p>
-              )}
-            </div>
-          </details>
-          <Link
-            className="investor-account"
-            to={base + '/pengaturan'}
-          >
-            <i>
-              <UserRound size={17} />
-            </i>
-            <span>
-              <strong>{displayName}</strong>
-              <small>Investor</small>
-            </span>
-            <ChevronDown size={14} />
-          </Link>
-        </div>
-      </header>
-      <aside className="investor-sidebar">
-        <div className="investor-sidebar-identity">
-          <Link
-            to={base}
-            className="brand"
-            aria-label="Lokama, ringkasan investor"
-          >
-            <BrandIcon />
-            Lokama
-          </Link>
-          <span>
-            <BriefcaseBusiness
-              size={13}
-              aria-hidden="true"
-            />
-            Dashboard Investor
-          </span>
-        </div>
-        <nav aria-label="Menu investor">
-          <span className="investor-nav-label">Utama</span>
-          {navigation.slice(0, 2).map(([path, label, Icon]) => (
-            <NavLink
-              key={path}
-              end
-              to={base + path}
-            >
-              <Icon size={17} />
-              {label}
-            </NavLink>
-          ))}
-          <span className="investor-nav-label">Penjajakan</span>
-          {navigation.slice(2, -2).map(([path, label, Icon]) => (
-            <NavLink
-              key={path}
-              to={base + path}
-            >
-              <Icon size={17} />
-              {label}
-            </NavLink>
-          ))}
-          <span className="investor-nav-label">Aktivitas</span>
-          <NavLink to={base + '/riwayat'}>
-            <History size={17} />
-            Riwayat Penjajakan
-          </NavLink>
-          <NavLink
-            className="investor-settings-link"
-            to={base + '/pengaturan'}
-          >
-            <Settings size={17} />
-            Pengaturan
-          </NavLink>
-        </nav>
-      </aside>
-      <div
-        className="investor-content"
-        id="investor-content"
-        tabIndex={-1}
-      >
         {children}
       </div>
-    </div>
+    </section>
   );
 }

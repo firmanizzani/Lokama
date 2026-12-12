@@ -1861,3 +1861,171 @@
   padding: 9px 12px;
   border-radius: 12px;
 }
+/* Investor content uses the shared UMKM shell and component scale. */
+.investor-dashboard {
+  --inv-ink: #211b48;
+  --inv-muted: #5f5978;
+  --inv-line: #dedaf2;
+  --inv-accent: #5340bd;
+}
+.investor-dashboard .investor-content {
+  width: 100%;
+  margin: 0;
+  max-width: none;
+  gap: 16px;
+}
+.investor-dashboard .investor-page-search {
+  flex: none;
+  width: 100%;
+  padding: 0 14px;
+  border-color: #cfc2ed;
+  border-radius: 11px;
+  background: #ffffffd9;
+}
+.investor-dashboard .workspace-main .investor-page-search input {
+  min-height: 44px;
+  font-size: 0.875rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.investor-dashboard .investor-panel,
+.investor-dashboard .investor-watch-card {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #fff;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(145deg, #fdfcffed, #eeecfcf2);
+  box-shadow:
+    0 1px 2px #41367d28,
+    0 3px 8px #5844a710,
+    inset 0 0 0 1px #e2def7a8;
+}
+.investor-dashboard .investor-panel {
+  width: 100%;
+}
+.investor-dashboard .investor-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+.investor-dashboard .investor-panel-heading {
+  padding: 16px 18px;
+}
+.investor-dashboard .investor-panel-heading h2 {
+  font-size: 1rem;
+}
+.investor-dashboard .investor-table th {
+  background: #eee5fa;
+  color: #382858;
+  font-size: 0.8125rem;
+}
+.investor-dashboard .investor-table td,
+.investor-dashboard .investor-table th {
+  padding: 12px 14px;
+}
+.investor-dashboard .investor-table {
+  font-size: 0.875rem;
+}
+.investor-dashboard .investor-table .investor-link {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid #cdd0fa;
+  border-radius: 10px;
+  background: #fff;
+  color: #211b48;
+  font-size: 0.8125rem;
+}
+.investor-dashboard .investor-filters button {
+  min-height: var(--navigation-tab-height);
+  padding: 8px var(--navigation-tab-padding-inline);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--navigation-tab-ink);
+  font-size: var(--navigation-tab-font-size);
+  font-weight: 760;
+  line-height: 22px;
+}
+.investor-dashboard .investor-filters button:hover {
+  background: var(--navigation-tab-hover);
+}
+.investor-dashboard .investor-filters button[aria-pressed='true'] {
+  background: var(--navigation-tab-active);
+  color: #fff;
+  box-shadow: 0 2px 5px #5432b326;
+}
+.investor-dashboard .investor-metrics {
+  gap: 12px;
+  margin: 0;
+}
+.investor-dashboard .investor-metrics > div > a {
+  min-height: 92px;
+  padding: 14px 16px;
+}
+.investor-dashboard .investor-metrics > div > a span {
+  font-size: 0.8125rem;
+}
+.investor-dashboard .investor-metrics strong {
+  font-size: 1.65rem;
+}
+.investor-profile-menu {
+  position: relative;
+}
+.investor-profile-menu summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+}
+.investor-profile-menu summary::-webkit-details-marker {
+  display: none;
+}
+.investor-profile-menu .workspace-account-initial {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #ffffff24;
+}
+.investor-profile-menu > div {
+  position: absolute;
+  inset: auto 0 calc(100% + 8px);
+  padding: 6px;
+  background: #faf8ff;
+  border: 1px solid #ddd4f2;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #24184130;
+}
+.investor-profile-menu > div > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #382858;
+  font-size: 0.8125rem;
+}
+.investor-profile-menu > div > :is(a, button):hover {
+  background: #eee5fa;
+}
+@media (max-width: 760px) {
+  .investor-dashboard .investor-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .investor-dashboard .investor-metrics > div > a {
+    min-height: 80px;
+    padding: 10px;
+    gap: 8px;
+  }
+  .investor-dashboard .investor-panel-heading {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .investor-dashboard .investor-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
