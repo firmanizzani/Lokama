@@ -1,0 +1,87 @@
+:root {
+  --navigation-tab-height: 38px;
+  --navigation-tab-font-size: 0.8125rem;
+  --navigation-tab-padding-inline: 12px;
+  --navigation-tab-ink: #382858;
+  --navigation-tab-hover: #eee5fa;
+  --navigation-tab-active: linear-gradient(130deg, #8058ef, #613cda);
+}
+
+html
+  body
+  :is(
+    .report-tabs,
+    .workspace-section-nav,
+    .partnership-navigation,
+    .business-expansion-tabs,
+    .inventory-navigation,
+    .inventory-detail-tabs,
+    .partner-detail-tabs,
+    .settlement-tabs,
+    .cashier-catalog-tabs,
+    .support-tabs,
+    .partner-notification-tabs,
+    .admin-settings-tabs,
+    .public-listing-tabs,
+    .directory-positions,
+    .browse-roles
+  )[class] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+
+  & > :is(a, button) {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-sizing: border-box;
+    min-height: var(--navigation-tab-height);
+    margin: 0;
+    padding: 8px var(--navigation-tab-padding-inline);
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--navigation-tab-ink);
+    font-family: inherit;
+    font-size: var(--navigation-tab-font-size);
+    font-weight: 760;
+    line-height: 22px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+
+    & > svg {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover {
+      color: var(--navigation-tab-ink);
+      background: var(--navigation-tab-hover);
+    }
+
+    &:is([aria-current='page'], [aria-selected='true'], [aria-pressed='true'], .active) {
+      color: #fff;
+      background: var(--navigation-tab-active);
+      box-shadow: 0 2px 5px #693ec640;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6840ca;
+      outline-offset: 3px;
+    }
+  }
+}

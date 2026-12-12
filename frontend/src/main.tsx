@@ -6,6 +6,7 @@ import { Providers } from './app/Providers';
 import './styles/base.css';
 import './features/workspace/workspace.css';
 import './styles/public.css';
+import './styles/navigation-tabs.css';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
