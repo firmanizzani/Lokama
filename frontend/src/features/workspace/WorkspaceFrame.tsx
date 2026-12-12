@@ -378,19 +378,8 @@ export function preloadWorkspaceData(
   }
 }
 
-const SIDEBAR_STORAGE_KEY = 'lokama.umkm.sidebar';
-
 function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches;
-}
-
-function readSidebarPreference() {
-  if (typeof window === 'undefined' || isMobileViewport()) return false;
-  try {
-    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'open';
-  } catch {
-    return false;
-  }
 }
 
 export function WorkspaceFrame({
@@ -415,19 +404,15 @@ export function WorkspaceFrame({
   const [assistantMounted, setAssistantMounted] = useState(false);
   const [headingTarget, setHeadingTarget] = useState<HTMLDivElement | null>(null);
   const [headerActionsTarget, setHeaderActionsTarget] = useState<HTMLDivElement | null>(null);
-  const [open, setOpen] = useState(readSidebarPreference);
+  const [open, setOpen] = useState(() => !isMobileViewport());
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 760px)');
+    const sync = () => setOpen(!viewport.matches);
+    viewport.addEventListener('change', sync);
+    return () => viewport.removeEventListener('change', sync);
+  }, []);
   function toggleSidebar() {
-    setOpen((prev) => {
-      const next = !prev;
-      if (!isMobileViewport()) {
-        try {
-          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? 'open' : 'closed');
-        } catch {
-          // ignore storage errors
-        }
-      }
-      return next;
-    });
+    if (isMobileViewport()) setOpen((value) => !value);
   }
   function closeOnMobile() {
     if (isMobileViewport()) setOpen(false);
@@ -456,7 +441,12 @@ export function WorkspaceFrame({
           : 'workspace simple-workspace umkm-dashboard'
       }
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open && !assistantDialog.current?.open) {
+        if (
+          event.key === 'Escape' &&
+          open &&
+          isMobileViewport() &&
+          !assistantDialog.current?.open
+        ) {
           setOpen(false);
           menu.current?.focus();
         }
@@ -538,13 +528,6 @@ export function WorkspaceFrame({
               <span>Lokama</span>
             </Link>
           </div>
-          <span>
-            <LayoutDashboard
-              size={11}
-              aria-hidden="true"
-            />
-            Dashboard UMKM
-          </span>
         </div>
         <div className="workspace-links">
           <nav aria-label="Menu usaha">

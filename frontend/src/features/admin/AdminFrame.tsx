@@ -338,13 +338,6 @@ export function AdminFrame({
               <span>Lokama</span>
             </Link>
           </div>
-          <span>
-            <LayoutDashboard
-              size={11}
-              aria-hidden="true"
-            />
-            Dashboard Admin
-          </span>
         </div>
 
         <div className="workspace-links">

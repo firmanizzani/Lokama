@@ -175,12 +175,14 @@ export function ConsignmentDialog({
   title,
   drawer = false,
   busy = false,
+  className = '',
   onClose,
   children,
 }: {
   title: string;
   drawer?: boolean;
   busy?: boolean;
+  className?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -192,7 +194,11 @@ export function ConsignmentDialog({
   return createPortal(
     <dialog
       ref={dialog}
-      className={drawer ? 'consignment-dialog consignment-drawer' : 'consignment-dialog'}
+      className={
+        'consignment-dialog' +
+        (drawer ? ' consignment-drawer' : '') +
+        (className ? ' ' + className : '')
+      }
       aria-labelledby={heading}
       onClose={onClose}
       onCancel={(event) => {

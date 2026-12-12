@@ -27,6 +27,7 @@ func TestAdminRoutesRequireAuth(t *testing.T) {
 		{http.MethodPost, "/api/v1/admin/expansions/10000000-0000-4000-8000-000000000001/moderate"},
 		{http.MethodGet, "/api/v1/support/tickets"},
 		{http.MethodPost, "/api/v1/support/tickets"},
+		{http.MethodGet, "/api/v1/moderation/reports/me"},
 		{http.MethodGet, "/api/v1/admin/tickets"},
 		{http.MethodPost, "/api/v1/admin/tickets/10000000-0000-4000-8000-000000000001/reply"},
 		{http.MethodGet, "/api/v1/admin/activity-logs"},

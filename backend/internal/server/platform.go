@@ -13,6 +13,7 @@ func (a api) registerPlatform(v1 fiber.Router) {
 	v1.Get("/notifications", a.authorize, a.notifications)
 	v1.Post("/notifications/read", a.authorize, a.markNotification)
 	v1.Post("/moderation/reports", a.authorize, a.fileReport)
+	v1.Get("/moderation/reports/me", a.authorize, a.userReports)
 	v1.Get("/admin/reports", a.authorize, a.adminReports)
 	v1.Post("/admin/reports/:id/actions", a.authorize, a.moderate)
 }
@@ -91,22 +92,47 @@ func (a api) markNotification(c fiber.Ctx) error {
 	return respond(c, 200, fiber.Map{"status": "read"}, "")
 }
 
+func (a api) userReports(c fiber.Ctx) error {
+	user := c.Locals("account").(account)
+	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
+ SELECT r.id,r.reason,r.category,r.status,r.created_at,b.name AS business_name,b.slug AS business_slug,
+  (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',v.id,'action',v.action,'note',v.note,'created_at',v.created_at) ORDER BY v.created_at),'[]'::jsonb)
+   FROM lokama.moderation_actions v WHERE v.report_id=r.id) AS actions
+ FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id
+ WHERE r.reporter_id=$1::uuid ORDER BY r.created_at DESC,r.id DESC LIMIT 100) x`, user.ID))
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func validReportCategory(category string) bool {
+	return category == "Konten Menyesatkan" || category == "Spam" || category == "Penyalahgunaan Akun" || category == "Lainnya"
+}
+
 func (a api) fileReport(c fiber.Ctx) error {
 	user := c.Locals("account").(account)
 	if user.Role == "admin" {
 		return fail(c, 403, "FORBIDDEN", "Kirim laporan melalui akun pengguna.")
 	}
 	var in struct {
-		Slug   string `json:"business_slug"`
-		Reason string `json:"reason"`
+		Slug     string `json:"business_slug"`
+		Reason   string `json:"reason"`
+		Category string `json:"category"`
 	}
 	if !decodeJSON(c, &in) || len(in.Slug) > 100 || !slugPattern.MatchString(in.Slug) || !validLength(strings.TrimSpace(in.Reason), 10, 700) {
 		return fail(c, 422, "VALIDATION_FAILED", "Jelaskan alasan laporan minimal 10 karakter.")
 	}
+	if in.Category == "" {
+		in.Category = "Konten Menyesatkan"
+	}
+	if !validReportCategory(in.Category) {
+		return fail(c, 422, "VALIDATION_FAILED", "Pilih alasan laporan yang tersedia.")
+	}
 	return a.mutateAs(c, tradeActor{UserID: user.ID}, "moderation.report", in, 201, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
-		return readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.moderation_reports AS r (reporter_id,business_id,reason)
-   SELECT $1::uuid,id,$3 FROM lokama.businesses WHERE slug=$2 AND visibility='public' AND owner_id<>$1::uuid
-   RETURNING jsonb_build_object('id',r.id,'status',r.status)`, actor.UserID, in.Slug, strings.TrimSpace(in.Reason)))
+		return readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.moderation_reports AS r (reporter_id,business_id,reason,category,has_evidence)
+   SELECT $1::uuid,id,$3,$4,false FROM lokama.businesses WHERE slug=$2 AND visibility='public' AND owner_id<>$1::uuid
+   RETURNING jsonb_build_object('id',r.id,'status',r.status)`, actor.UserID, in.Slug, strings.TrimSpace(in.Reason), in.Category))
 	})
 }
 

@@ -1989,9 +1989,9 @@ button:disabled {
     flex-basis: 64px;
   }
 }
-/* Admin and investor keep their desktop navigation open; mobile retains the menu control. */
+/* Desktop navigation stays open; mobile retains the menu control. */
 @media (min-width: 761px) {
-  :is(.admin-dashboard, .investor-dashboard) .umkm-dashboard-header .umkm-menu-toggle {
+  .umkm-dashboard .umkm-dashboard-header .umkm-menu-toggle {
     display: none;
   }
 }
@@ -2160,7 +2160,7 @@ button:disabled {
   pointer-events: auto;
 }
 .umkm-dashboard-brand {
-  padding: 5px 4px 9px;
+  padding: 5px 4px 16px;
 }
 .umkm-brand-row {
   display: flex;
@@ -2194,20 +2194,6 @@ button:disabled {
   border-radius: 8px;
   background: white;
   object-fit: contain;
-}
-.umkm-dashboard-brand > span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  width: max-content;
-  padding: 3px 6px;
-  border: 1px solid #ffffff24;
-  border-radius: 14px;
-  background: #ffffff20;
-  color: #fff;
-  font-size: 0.61rem;
-  font-weight: 750;
 }
 .umkm-dashboard .umkm-menu-controls {
   display: none;

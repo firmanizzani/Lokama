@@ -2,7 +2,6 @@
 import {
   Bell,
   Bookmark,
-  BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
   FileText,
@@ -166,10 +165,6 @@ export function InvestorFrame({
               <span>Lokama</span>
             </Link>
           </div>
-          <span>
-            <BriefcaseBusiness size={11} />
-            Dashboard Investor
-          </span>
         </div>
         <div className="workspace-links">
           <nav aria-label="Menu investor">

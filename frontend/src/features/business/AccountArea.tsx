@@ -825,7 +825,7 @@ export function AccountArea({
         <>
           <div className="workspace-page-header">
             <WorkspacePageHeading>
-              <h1>Pusat Bantuan & Laporan</h1>
+              <h1>Pusat Bantuan</h1>
               <p>Ajukan tiket bantuan ke admin atau laporkan pelanggaran profil UMKM.</p>
             </WorkspacePageHeading>
           </div>
