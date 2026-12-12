@@ -9,12 +9,13 @@ import {
   Handshake,
   MapPin,
   PackageOpen,
+  ClipboardCheck,
+  ReceiptText,
   Play,
   Plus,
   Rocket,
   Search,
   ShoppingBag,
-  ShoppingCart,
   Sparkles,
   Store,
   Warehouse,
@@ -23,6 +24,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
 import { useDiscoveryStats } from './useDiscoveryStats';
 import { LandingGuidance } from './LandingGuidance';
+import './landing-page.css';
 
 function ReceiptDemo() {
   const [quantity, setQuantity] = useState(1);
@@ -103,17 +105,10 @@ function LandingOpportunities() {
     queryFn: ({ signal }) =>
       api<LandingOpportunity[]>('/opportunities', { signal }).then((r) => r.data.slice(0, 3)),
   });
-  if (!list.data?.length)
-    return (
-      <div className="actions">
-        <Link
-          className="button outline"
-          to="/kemitraan/peluang"
-        >
-          Buka peluang kemitraan <ArrowRight size={17} />
-        </Link>
-      </div>
-    );
+  if (list.isPending) return <p role="status">Memuat peluang kemitraan…</p>;
+  if (list.isError)
+    return <p>Peluang belum bisa dimuat. Buka daftar lengkap untuk mencoba lagi.</p>;
+  if (!list.data?.length) return <p>Belum ada peluang titip jual yang tersedia.</p>;
   return (
     <div className="opportunity-preview">
       {list.data.map((item) => (
@@ -132,51 +127,18 @@ function LandingOpportunities() {
   );
 }
 
-const heroFeatures = [
-  { title: 'Konsinyasi', detail: '& titipan produk', icon: PackageOpen, href: '/cara-kerja' },
-  { title: 'Kasir campuran', detail: 'Sendiri & titipan', icon: ShoppingCart, href: '#demo-kasir' },
-  { title: 'AI Pencatatan', detail: 'Draf stok awal', icon: Sparkles, href: '/app/ai?mode=record' },
-  {
-    title: 'AI Analis',
-    detail: 'Kinerja & produk',
-    icon: ChartNoAxesColumnIncreasing,
-    href: '/app/ai',
-  },
-  {
-    title: 'Permintaan pasokan',
-    detail: 'Ajukan stok tambahan',
-    icon: Boxes,
-    href: '/app/pasokan',
-  },
-  { title: 'Ekspansi', detail: '& pertumbuhan', icon: Rocket, href: '/ekspansi' },
-];
-
 const landingFeatures = [
-  {
-    title: 'Peluang Kemitraan',
-    description: 'Temukan usaha yang sedang mencari produk atau toko.',
-    action: 'Jelajahi kemitraan',
-    icon: Handshake,
-    href: '/kemitraan/peluang',
-  },
-  {
-    title: 'Kasir Campuran',
-    description: 'Jual produk sendiri dan titipan dalam satu struk.',
-    action: 'Lihat demo kasir',
-    icon: ShoppingCart,
-    href: '#demo-kasir',
-  },
   {
     title: 'AI Pencatatan',
     description: 'Ubah catatan stok awal menjadi draf untuk ditinjau.',
-    action: 'Buka pencatatan',
+    action: 'Buka pencatatan UMKM',
     icon: Sparkles,
     href: '/app/ai?mode=record',
   },
   {
     title: 'AI Analis',
     description: 'Lihat ringkasan kinerja dari laporan penjualanmu.',
-    action: 'Buka analisis',
+    action: 'Buka analisis UMKM',
     icon: ChartNoAxesColumnIncreasing,
     href: '/app/ai',
   },
@@ -190,20 +152,21 @@ const landingFeatures = [
   {
     title: 'Stok & Persediaan',
     description: 'Pantau batch, mutasi, dan produk mendekati kedaluwarsa.',
-    action: 'Buka persediaan',
+    action: 'Buka persediaan UMKM',
     icon: Warehouse,
     href: '/app/stok',
   },
   {
     title: 'Permintaan Pasokan',
     description: 'Catat kebutuhan stok dan ajukan pasokan tambahan.',
-    action: 'Buka permintaan',
+    action: 'Buka permintaan pasokan',
     icon: Boxes,
     href: '/app/pasokan',
   },
   {
     title: 'Ekspansi Usaha',
-    description: 'Susun rencana dan simulasikan proyeksi usaha.',
+    description:
+      'Susun rencana pengembangan usaha dan jajaki minat calon investor dalam mode simulasi.',
     action: 'Lihat peluang ekspansi',
     icon: Rocket,
     href: '/ekspansi',
@@ -225,32 +188,11 @@ export function Landing() {
         <section className="lokama-hero">
           <div className="container lokama-hero-grid">
             <div className="lokama-hero-copy">
-              <h1>Ekosistem kemitraan dan operasional UMKM</h1>
+              <h1>Temukan mitra, kelola titip jual</h1>
               <p>
-                Temukan mitra titip jual, kelola stok dan setoran, serta catat penjualan produk
-                sendiri dan titipan dalam satu kasir.
+                Lokama membantu produsen dan toko menemukan mitra, mencatat penjualan produk sendiri
+                dan titipan dalam satu kasir, serta mengelola stok dan setoran.
               </p>
-              <form
-                className="hero-search lokama-hero-search"
-                onSubmit={search}
-                role="search"
-                aria-label="Cari mitra usaha"
-              >
-                <label htmlFor="hero-search">
-                  <Search
-                    size={20}
-                    aria-hidden="true"
-                  />
-                  <span className="sr-only">Cari UMKM, produk, atau kota</span>
-                </label>
-                <input
-                  id="hero-search"
-                  name="q"
-                  maxLength={100}
-                  placeholder="Cari UMKM, produk, atau kota"
-                />
-                <button type="submit">Jelajahi</button>
-              </form>
               <div className="lokama-hero-actions">
                 <Link
                   className="button primary"
@@ -270,7 +212,7 @@ export function Landing() {
                     size={16}
                     aria-hidden="true"
                   />{' '}
-                  Lihat demo
+                  Coba demo kasir
                 </a>
               </div>
             </div>
@@ -325,157 +267,92 @@ export function Landing() {
         </div>
       </div>
       <section
-        className="container lokama-section"
-        aria-labelledby="join-title"
+        className="demo-section"
+        id="demo-kasir"
+        aria-labelledby="demo-title"
+        tabIndex={-1}
       >
-        <div className="lokama-section-heading landing-centered">
-          <h2 id="join-title">Bergabung dan tumbuh bersama Lokama</h2>
-          <p>Pilih akun yang sesuai dengan kebutuhan Anda.</p>
-        </div>
-        <div className="lokama-paths">
-          <article className="lokama-path">
+        <div className="container demo-grid">
+          <div className="demo-copy">
+            <h2 id="demo-title">Produk sendiri dan titipan dalam satu struk</h2>
+            <p>
+              Kedai Sore menjual kopi sendiri dan brownies titipan Bu Rina. Ubah jumlah brownies
+              untuk melihat hitungan bagian tiap pihak.
+            </p>
             <img
-              src={publicImages.market}
+              className="demo-editorial-photo"
+              src={publicImages.consignment}
               width={760}
               height={504}
               loading="lazy"
-              alt="Toko UMKM lokal dengan etalase produk dan kanopi biru."
+              alt="Penyerahan paket titipan di meja toko."
             />
-            <div>
-              <h3>Punya usaha?</h3>
-              <p>
-                Kelola operasional, perluas jaringan kemitraan, dan temukan peluang pertumbuhan
-                usaha Anda.
-              </p>
-              <Link
-                className="button primary"
-                to="/daftar/umkm"
-              >
-                Daftar UMKM{' '}
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
-          </article>
-          <article className="lokama-path">
-            <img
-              src="/images/lokama-investor-discussion.png"
-              width={1536}
-              height={1024}
-              loading="lazy"
-              alt="Pemilik UMKM dan calon investor berdiskusi sambil meninjau laporan usaha di laptop dalam toko."
-            />
-            <div>
-              <h3>Ingin dukung UMKM?</h3>
-              <p>
-                Temukan UMKM potensial, tinjau kinerja usaha, dan jajaki peluang kemitraan sebagai
-                investor.
-              </p>
-              <Link
-                className="button primary"
-                to="/daftar/investor"
-              >
-                Daftar investor{' '}
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
-          </article>
+          </div>
+          <ReceiptDemo />
         </div>
       </section>
       <section
-        className="lokama-platform-section"
-        aria-labelledby="platform-title"
+        className="container lokama-section landing-workflow"
+        aria-labelledby="workflow-title"
       >
-        <div className="container">
-          <div className="lokama-section-heading landing-centered">
-            <h2 id="platform-title">Kelola kerja sama dalam satu tempat</h2>
-            <p>Dari titipan produk sampai penjualan dan pertumbuhan usaha.</p>
-          </div>
-          <div className="lokama-hero-visual lokama-platform-visual">
-            <div className="laptop-scene">
-              <picture>
-                <source
-                  media="(max-width: 620px)"
-                  srcSet={publicImages.platformSmall}
-                />
-                <img
-                  src={publicImages.platform}
-                  width={1280}
-                  height={853}
-                  loading="lazy"
-                  alt="Laptop memperlihatkan tangkapan layar Ringkasan UMKM Lokama dengan data demo."
-                />
-              </picture>
-              <svg
-                className="laptop-screen"
-                viewBox="0 0 1280 853"
-                aria-hidden="true"
-              >
-                <foreignObject
-                  x="0"
-                  y="0"
-                  width="1280"
-                  height="853"
-                >
-                  <img
-                    className="laptop-dashboard"
-                    src={publicImages.dashboardPreview}
-                    width={1400}
-                    height={920}
-                    alt=""
-                  />
-                </foreignObject>
-              </svg>
-            </div>
-            <div
-              className="hero-feature-links"
-              aria-label="Fitur Lokama"
-            >
-              {heroFeatures.map(({ title, detail, href, icon: Icon }) => {
-                const content = (
-                  <>
-                    <Icon
-                      size={23}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong>{title}</strong>
-                      <small>{detail}</small>
-                    </span>
-                  </>
-                );
-                const props = { className: 'hero-feature' };
-                return href.startsWith('#') ? (
-                  <a
-                    {...props}
-                    key={href}
-                    href={href}
-                  >
-                    {content}
-                  </a>
-                ) : (
-                  <Link
-                    {...props}
-                    key={href}
-                    to={href}
-                  >
-                    {content}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
+        <div className="lokama-section-heading">
+          <h2 id="workflow-title">Cara kerja titip jual</h2>
+          <p>
+            Produsen menitipkan produk di toko mitra. Toko menjualnya dan menyetor bagian produsen
+            sesuai kesepakatan.
+          </p>
         </div>
+        <ol>
+          <li>
+            <Search aria-hidden="true" />
+            <div>
+              <h3>Temukan mitra</h3>
+              <p>
+                Produsen bisa mencari toko yang menerima titipan. Toko bisa mencari produk yang
+                cocok untuk dijual.
+              </p>
+            </div>
+          </li>
+          <li>
+            <ClipboardCheck aria-hidden="true" />
+            <div>
+              <h3>Sepakati titipan</h3>
+              <p>
+                Tetapkan harga jual, bagian toko, jadwal setoran, dan ketentuan retur sebelum produk
+                dikirim.
+              </p>
+            </div>
+          </li>
+          <li>
+            <ReceiptText aria-hidden="true" />
+            <div>
+              <h3>Catat penjualan dan setoran</h3>
+              <p>
+                Saat produk terjual di kasir, stok berkurang dan bagian produsen tercatat. Riwayat
+                setoran bisa ditinjau oleh kedua mitra.
+              </p>
+            </div>
+          </li>
+        </ol>
+        <Link
+          className="text-link"
+          to="/cara-kerja"
+        >
+          Pelajari alur lengkap{' '}
+          <ArrowRight
+            size={17}
+            aria-hidden="true"
+          />
+        </Link>
       </section>
       <section className="lokama-tools-section">
         <div className="container lokama-section">
           <div className="lokama-section-heading landing-centered">
-            <h2>Fitur untuk kemitraan dan operasional</h2>
+            <h2>Yang bisa Anda kelola di Lokama</h2>
+            <p>
+              Setelah kerja sama berjalan, gunakan fitur ini untuk kegiatan harian dan rencana
+              pengembangan usaha.
+            </p>
           </div>
           <div className="lokama-feature-grid">
             {landingFeatures.map(({ title, description, action, icon: Icon, href }) => {
@@ -498,14 +375,7 @@ export function Landing() {
                   </span>
                 </>
               );
-              return href.startsWith('#') ? (
-                <a
-                  key={href}
-                  href={href}
-                >
-                  {content}
-                </a>
-              ) : (
+              return (
                 <Link
                   key={href}
                   to={href}
@@ -518,49 +388,116 @@ export function Landing() {
         </div>
       </section>
       <section
-        className="demo-section"
-        id="demo-kasir"
-        aria-labelledby="demo-title"
-        tabIndex={-1}
+        className="container lokama-section lokama-opportunities landing-discovery"
+        aria-labelledby="discovery-title"
       >
-        <div className="container demo-grid">
-          <div className="demo-copy">
-            <h2 id="demo-title">Produk sendiri dan titipan dalam satu struk</h2>
-            <p>
-              Kedai Sore menjual kopi sendiri dan brownies titipan Bu Rina. Ubah jumlah brownies
-              untuk melihat hitungan bagian tiap pihak.
-            </p>
-            <Link
-              className="text-link"
-              to="/cara-kerja"
-            >
-              Pelajari alur titip jual{' '}
-              <ArrowRight
-                size={17}
-                aria-hidden="true"
-              />
-            </Link>
-            <img
-              className="demo-editorial-photo"
-              src={publicImages.consignment}
-              width={760}
-              height={504}
-              loading="lazy"
-              alt="Penyerahan paket titipan di meja toko."
-            />
-          </div>
-          <ReceiptDemo />
-        </div>
-      </section>
-      <section className="container lokama-section lokama-opportunities">
         <div className="lokama-section-heading">
-          <h2>Peluang kemitraan</h2>
+          <h2 id="discovery-title">Jelajahi UMKM dan peluang kemitraan</h2>
+          <p>Cari usaha, produk, atau kota di direktori Lokama.</p>
+        </div>
+        <form
+          className="hero-search lokama-hero-search landing-discovery-search"
+          onSubmit={search}
+          role="search"
+          aria-label="Cari mitra usaha"
+        >
+          <label htmlFor="landing-directory-search">
+            <Search
+              size={20}
+              aria-hidden="true"
+            />
+            <span className="sr-only">Cari UMKM, produk, atau kota</span>
+          </label>
+          <input
+            id="landing-directory-search"
+            name="q"
+            maxLength={100}
+            placeholder="Cari UMKM, produk, atau kota"
+          />
+          <button type="submit">Cari</button>
+        </form>
+        <div className="lokama-section-heading">
+          <h3>Peluang titip jual</h3>
           <p>Lihat produk dan toko yang sedang dicari pelaku usaha.</p>
         </div>
         <LandingOpportunities />
+        <Link
+          className="text-link landing-opportunity-link"
+          to="/kemitraan/peluang"
+        >
+          Lihat semua peluang kemitraan{' '}
+          <ArrowRight
+            size={17}
+            aria-hidden="true"
+          />
+        </Link>
+      </section>
+      <section
+        className="container lokama-section"
+        aria-labelledby="join-title"
+      >
+        <div className="lokama-section-heading landing-centered">
+          <h2 id="join-title">Pilih akun Lokama</h2>
+          <p>Kelola usaha Anda atau jajaki peluang ekspansi sebagai investor simulasi.</p>
+        </div>
+        <div className="lokama-paths">
+          <article className="lokama-path">
+            <img
+              src={publicImages.market}
+              width={760}
+              height={504}
+              loading="lazy"
+              alt="Toko UMKM lokal dengan etalase produk dan kanopi biru."
+            />
+            <div>
+              <h3>Untuk UMKM</h3>
+              <p>
+                Buat profil sebagai produsen atau toko. Temukan mitra, kelola produk sendiri dan
+                titipan, serta pantau stok, penjualan, dan setoran.
+              </p>
+              <Link
+                className="button primary"
+                to="/daftar/umkm"
+              >
+                Daftar UMKM{' '}
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          </article>
+          <article className="lokama-path">
+            <img
+              src="/images/lokama-investor-discussion.png"
+              width={1536}
+              height={1024}
+              loading="lazy"
+              alt="Pemilik UMKM dan calon investor berdiskusi sambil meninjau laporan usaha di laptop dalam toko."
+            />
+            <div>
+              <h3>Untuk investor simulasi</h3>
+              <p>
+                Jelajahi rencana ekspansi yang terbit, mulai diskusi dengan UMKM, dan minta akses
+                laporan jika diperlukan. Penjajakan berjalan dalam mode simulasi, tanpa transaksi
+                investasi.
+              </p>
+              <Link
+                className="button primary"
+                to="/daftar/investor"
+              >
+                Daftar investor{' '}
+                <ArrowRight
+                  size={16}
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          </article>
+        </div>
       </section>
       <LandingGuidance />
-      <section className="container section final-cta">
+      <section className="container section final-cta landing-final-cta">
         <h2>Daftarkan usahamu di Lokama</h2>
         <Link
           className="button light"
