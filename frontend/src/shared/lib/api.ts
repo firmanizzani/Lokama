@@ -51,6 +51,7 @@ type ApiOptions = {
   token?: string;
   key?: string;
   signal?: AbortSignal;
+  timeoutMs?: number;
 };
 export class ApiError extends Error {
   constructor(
@@ -67,7 +68,7 @@ export function apiURL(path: string) {
 
 export async function api<T>(
   path: string,
-  { method = 'GET', body, token, key, signal }: ApiOptions = {},
+  { method = 'GET', body, token, key, signal, timeoutMs }: ApiOptions = {},
 ) {
   const headers = new Headers({ Accept: 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -75,7 +76,9 @@ export async function api<T>(
   const raw = body instanceof FormData || body instanceof Blob;
   if (body !== undefined && !raw) headers.set('Content-Type', 'application/json');
 
-  const deadline = method === 'GET' ? AbortSignal.timeout(8_000) : undefined;
+  const resolvedTimeout =
+    timeoutMs ?? (method === 'GET' ? 8_000 : path.startsWith('/ai/') ? 18_000 : undefined);
+  const deadline = resolvedTimeout ? AbortSignal.timeout(resolvedTimeout) : undefined;
   const requestSignal =
     deadline && signal ? AbortSignal.any([signal, deadline]) : (deadline ?? signal);
   let response: Response;

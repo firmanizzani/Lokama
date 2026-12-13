@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   ChevronDown,
@@ -36,7 +37,8 @@ import {
   Clock3,
   CircleX,
   ArrowUp,
-  PackageSearch,
+  Pencil,
+  RotateCcw,
   Trash2,
   BarChart3,
   Download,
@@ -138,21 +140,53 @@ type Shipment = {
   producer_id: string;
   viewer_id: string;
 };
-type Analysis = {
-  mode: 'model' | 'report_fallback';
-  finding: string;
-  next_action: string;
-  limitation: string;
-  metrics: Report;
-  source_path: string;
-};
-type Draft = {
+type AssistantFact = { label: string; value: string; note?: string };
+type AssistantDetail = { label: string; value: string; meta?: string };
+type AssistantPeriod = { start: string; end: string; label: string };
+type AssistantSource = { label: string; path: string };
+type AssistantOption = { kind: string; id: string; label: string; meta?: string };
+type AssistantDraft = {
   id: string;
+  product_id: string;
   product_name: string;
+  unit?: string;
   quantity: number;
   lot_code: string;
   expires_on?: string;
   expires_at: string;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'expired';
+  confirmed_batch_id?: string;
+};
+type AssistantReply = {
+  conversation_id?: string;
+  kind: 'answer' | 'clarification' | 'draft' | 'saved' | 'error';
+  mode?: string;
+  title?: string;
+  message: string;
+  facts?: AssistantFact[];
+  details?: AssistantDetail[];
+  period?: AssistantPeriod;
+  comparison?: {
+    previous_period: AssistantPeriod;
+    hypotheses?: string[];
+  };
+  limitation?: string;
+  sources?: AssistantSource[];
+  options?: AssistantOption[];
+  draft?: AssistantDraft;
+  actions?: string[];
+  data_empty?: boolean;
+};
+type StoredAssistantMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  payload?: AssistantReply;
+  created_at: string;
+};
+type StoredConversation = {
+  id: string;
+  messages: StoredAssistantMessage[];
 };
 const errText = (error: unknown) =>
   error instanceof Error ? error.message : 'Permintaan gagal. Coba lagi.';
@@ -166,65 +200,6 @@ const moneyMetrics: [keyof Report, string][] = [
   ['posted_correction_gross', 'Koreksi penjualan toko'],
   ['producer_rights_corrections', 'Koreksi hak usaha sebagai produsen'],
 ];
-
-function ReportCards({ report }: { report: Report }) {
-  return (
-    <>
-      <OperationsSummary
-        items={[
-          {
-            label: 'Penjualan bruto',
-            value: money.format(report.own_sales + report.consignment_gross),
-            icon: BarChart3,
-          },
-          {
-            label: 'Bagian toko dari titipan',
-            value: money.format(report.retailer_share),
-            icon: NotebookPen,
-            tone: 'green',
-          },
-          {
-            label: 'Kewajiban ke produsen',
-            value: money.format(report.owed_to_producers),
-            icon: TriangleAlert,
-            tone: 'orange',
-          },
-          { label: 'Transaksi toko', value: integer.format(report.sales_count), icon: BarChart3 },
-        ]}
-      />
-      {report.daily_sales && (
-        <div className="report-analytics">
-          <section className="overview-panel">
-            <h2>Tren penjualan bruto</h2>
-            <SalesTrend sales={report.daily_sales} />
-          </section>
-          <section className="overview-panel">
-            <h2>Komposisi penjualan</h2>
-            <SalesComposition
-              own={report.own_sales}
-              consignment={report.consignment_gross}
-            />
-          </section>
-        </div>
-      )}
-      <details className="editor report-breakdown">
-        <summary>Rincian nilai penjualan dan koreksi</summary>
-        <div className="insight-metrics">
-          {moneyMetrics.map(([key, label]) => (
-            <div key={key}>
-              <span>{label}</span>
-              <strong>{money.format(Number(report[key]))}</strong>
-            </div>
-          ))}
-        </div>
-      </details>
-      <p className="muted-note">
-        Periode {report.period_start} sampai {report.period_end}. Nilai bruto dan koreksi
-        ditampilkan terpisah.
-      </p>
-    </>
-  );
-}
 
 const reportingTabs = [
   ['', 'Ringkasan'],
@@ -1647,107 +1622,337 @@ function SupplySpace({ token, accountID }: Props) {
 type AssistantEntry = {
   id: string;
   text: string;
-  reply?:
-    | { kind: 'analysis'; data: Analysis }
-    | { kind: 'draft'; data: Draft; saved?: boolean }
-    | { kind: 'stock'; data: { name: string; quantity: number; unit: string }[] }
-    | { kind: 'error'; message: string };
+  request?: {
+    periodStart?: string;
+    periodEnd?: string;
+    selection?: AssistantOption;
+  };
+  reply?: AssistantReply;
 };
+
 const assistantPrompts = [
-  { title: 'Ringkas penjualan', text: 'Ringkas penjualan 30 hari terakhir', icon: BarChart3 },
-  { title: 'Cek stok menipis', text: 'Produk apa yang stoknya menipis?', icon: PackageSearch },
-  { title: 'Siapkan draf stok', text: 'Catat stok awal ', icon: NotebookPen },
+  {
+    title: 'Ringkas penjualan 7 hari terakhir',
+    text: 'Ringkas penjualan 7 hari terakhir',
+    icon: BarChart3,
+    sendImmediately: true,
+  },
+  {
+    title: 'Produk paling laris bulan ini',
+    text: 'Produk paling laris bulan ini apa?',
+    icon: Trophy,
+    sendImmediately: true,
+  },
+  {
+    title: 'Barang hampir kedaluwarsa',
+    text: 'Barang yang hampir kedaluwarsa apa saja?',
+    icon: Clock3,
+    sendImmediately: true,
+  },
+  {
+    title: 'Tagihan mitra belum lunas',
+    text: 'Tagihan ke mitra mana yang belum lunas?',
+    icon: Wallet,
+    sendImmediately: true,
+  },
+  {
+    title: 'Siapkan draf stok awal',
+    text: 'Catat stok awal ',
+    icon: NotebookPen,
+    sendImmediately: false,
+  },
 ];
+
+function hydrateConversation(messages: StoredAssistantMessage[]): AssistantEntry[] {
+  const turns: AssistantEntry[] = [];
+  for (const msg of messages) {
+    if (msg.role === 'user') {
+      turns.push({ id: msg.id, text: msg.content });
+    } else if (msg.role === 'assistant') {
+      const reply: AssistantReply = msg.payload ?? {
+        kind: 'answer',
+        message: msg.content,
+      };
+      const last = turns[turns.length - 1];
+      if (last && !last.reply) {
+        last.reply = reply;
+      } else {
+        turns.push({ id: msg.id, text: '', reply });
+      }
+    }
+  }
+  return turns;
+}
 
 export function Assistant({
   token,
+  accountID,
   inPanel = false,
-}: Pick<Props, 'token'> & { inPanel?: boolean }) {
+}: Props & { inPanel?: boolean }) {
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const [input, setInput] = useState(() =>
     params.get('mode') === 'record' ? 'Catat stok awal ' : '',
   );
   const [entries, setEntries] = useState<AssistantEntry[]>([]);
+  const [conversationID, setConversationID] = useState('');
   const [busy, setBusy] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
+  const [periodStart, setPeriodStart] = useState('');
+  const [periodEnd, setPeriodEnd] = useState('');
+  const [editingDraftID, setEditingDraftID] = useState('');
+  const [editQty, setEditQty] = useState('');
+  const [editLot, setEditLot] = useState('');
+  const [editExpires, setEditExpires] = useState('');
+  const [draftBusy, setDraftBusy] = useState('');
+  const [draftError, setDraftError] = useState('');
+  const hydratedRef = useRef('');
+  const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const action = useTradeAction(token);
 
+  const historyQuery = usePrivate<StoredConversation>(
+    '/ai/conversations/current',
+    token,
+    accountID,
+    Boolean(token && accountID),
+  );
+
+  // Reset local state strictly when account changes so history never leaks across accounts.
+  useEffect(() => {
+    abortRef.current?.abort();
+    hydratedRef.current = '';
+    setEntries([]);
+    setConversationID('');
+    setEditingDraftID('');
+    setDraftError('');
+  }, [accountID]);
+
+  useEffect(() => {
+    const data = historyQuery.data;
+    if (!data) return;
+    const signature = accountID + ':' + (data.id || 'empty') + ':' + data.messages.length;
+    if (hydratedRef.current === signature || busy) return;
+    hydratedRef.current = signature;
+    setConversationID(data.id || '');
+    setEntries(hydrateConversation(data.messages || []));
+  }, [accountID, busy, historyQuery.data]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   useEffect(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [entries, busy]);
+  }, [entries, busy, editingDraftID]);
+
   useEffect(() => {
     if (params.get('mode') === 'record') setInput((current) => current || 'Catat stok awal ');
   }, [params]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = input.trim();
-    if (busy || action.pending || text.length < 3 || text.length > 500) return;
-    const form = new FormData(event.currentTarget);
-    const id = crypto.randomUUID();
-    setEntries((current) => [...current, { id, text }]);
-    setInput('');
-    setBusy(true);
-    let reply: NonNullable<AssistantEntry['reply']>;
-    try {
-      if (
-        /\b(?:stok awal|saldo awal|catat(?:kan)? stok|tambah(?:kan)? stok|buat draf|buat batch)\b/i.test(
-          text,
-        )
-      ) {
-        const result = await api<Draft>('/ai/record/parse', {
-          method: 'POST',
-          token,
-          body: { text },
-        });
-        reply = { kind: 'draft', data: result.data };
-      } else if (/\b(?:stok\w*|persediaan)\b/i.test(text)) {
-        const result = await api<{
-          own: { product_name: string; available_quantity: number; unit: string }[];
-        }>('/inventory/balances', { token });
-        const grouped = new Map<string, { name: string; quantity: number; unit: string }>();
-        for (const batch of result.data.own) {
-          const key = batch.product_name + '|' + batch.unit;
-          const current = grouped.get(key);
-          grouped.set(key, {
-            name: batch.product_name,
-            unit: batch.unit,
-            quantity: (current?.quantity ?? 0) + batch.available_quantity,
-          });
-        }
-        const phrase = text
-          .match(/^(?:cek|lihat|berapa)\s+(?:stok|persediaan)\s+(.+?)[?.!]?$/i)?.[1]
-          ?.trim()
-          .toLowerCase();
-        const data = [...grouped.values()].filter((item) =>
-          /menipis|rendah|habis/i.test(text)
-            ? item.quantity <= 5
-            : !phrase || item.name.toLowerCase().includes(phrase),
-        );
-        reply = { kind: 'stock', data: data.slice(0, 12) };
-      } else {
-        const result = await api<Analysis>('/ai/analyze', {
-          method: 'POST',
-          token,
-          body: {
-            question: text,
-            period_start: form.get('start') || '',
-            period_end: form.get('end') || '',
+  function updateDraftInEntries(draftID: string, updater: (draft: AssistantDraft) => AssistantDraft, saved = false) {
+    setEntries((current) =>
+      current.map((entry) => {
+        if (!entry.reply?.draft || entry.reply.draft.id !== draftID) return entry;
+        const nextDraft = updater(entry.reply.draft);
+        return {
+          ...entry,
+          reply: {
+            ...entry.reply,
+            kind: saved ? 'saved' : entry.reply.kind,
+            message: saved
+              ? `Stok awal ${nextDraft.product_name} (${integer.format(nextDraft.quantity)} ${nextDraft.unit || 'unit'}, batch ${nextDraft.lot_code}) berhasil disimpan ke persediaan.`
+              : entry.reply.message,
+            draft: nextDraft,
+            actions: nextDraft.status === 'pending' ? entry.reply.actions : undefined,
           },
-        });
-        reply = { kind: 'analysis', data: result.data };
+        };
+      }),
+    );
+  }
+
+  async function sendTurn(options: {
+    text: string;
+    selection?: AssistantOption;
+    start?: string;
+    end?: string;
+    retryEntryID?: string;
+  }) {
+    const text = options.text.trim();
+    if (busy || action.pending || draftBusy || text.length < 1 || text.length > 500) return;
+
+    const reqStart = options.start ?? periodStart;
+    const reqEnd = options.end ?? periodEnd;
+    const id = options.retryEntryID || crypto.randomUUID();
+
+    if (options.retryEntryID) {
+      setEntries((current) =>
+        current.map((entry) => (entry.id === id ? { ...entry, reply: undefined } : entry)),
+      );
+    } else {
+      setEntries((current) => [
+        ...current,
+        {
+          id,
+          text,
+          request: {
+            periodStart: reqStart || undefined,
+            periodEnd: reqEnd || undefined,
+            selection: options.selection,
+          },
+        },
+      ]);
+      if (!options.selection) setInput('');
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setDraftError('');
+
+    let reply: AssistantReply;
+    try {
+      const result = await api<AssistantReply>('/ai/chat', {
+        method: 'POST',
+        token,
+        signal: controller.signal,
+        body: {
+          message: text,
+          conversation_id: conversationID || '',
+          period_start: reqStart || '',
+          period_end: reqEnd || '',
+          selection: options.selection ?? null,
+        },
+      });
+      reply = result.data;
+      if (reply.conversation_id) {
+        setConversationID(reply.conversation_id);
       }
+      void queryClient.invalidateQueries({
+        queryKey: ['trade', accountID, '/ai/conversations/current'],
+      });
     } catch (error) {
-      reply = { kind: 'error', message: errText(error) };
+      if (controller.signal.aborted) {
+        setBusy(false);
+        return;
+      }
+      reply = {
+        kind: 'error',
+        message: errText(error),
+      };
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setBusy(false);
     }
+
     setEntries((current) =>
       current.map((entry) => (entry.id === id ? { ...entry, reply } : entry)),
     );
     inputRef.current?.focus({ preventScroll: true });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendTurn({ text: input });
+  }
+
+  async function clearConversation() {
+    if (busy || action.pending || draftBusy) return;
+    abortRef.current?.abort();
+    setDraftError('');
+    setEditingDraftID('');
+    try {
+      await api('/ai/conversations/current', { method: 'DELETE', token });
+    } catch {
+      // Clear local thread even if no persisted conversation exists yet.
+    }
+    hydratedRef.current = '';
+    setConversationID('');
+    setEntries([]);
+    void queryClient.invalidateQueries({
+      queryKey: ['trade', accountID, '/ai/conversations/current'],
+    });
+    inputRef.current?.focus();
+  }
+
+  function beginEditDraft(draft: AssistantDraft) {
+    setDraftError('');
+    setEditingDraftID(draft.id);
+    setEditQty(String(draft.quantity));
+    setEditLot(draft.lot_code);
+    setEditExpires(draft.expires_on || '');
+  }
+
+  async function saveDraftEdit(event: FormEvent<HTMLFormElement>, draft: AssistantDraft) {
+    event.preventDefault();
+    if (draftBusy || busy || action.pending) return;
+    const qty = Number(editQty);
+    const lot = editLot.trim().toUpperCase();
+    const exp = editExpires.trim();
+    if (!Number.isInteger(qty) || qty < 1 || qty > 1_000_000 || !lot) {
+      setDraftError('Isi jumlah (minimal 1) dan kode batch yang valid.');
+      return;
+    }
+    setDraftBusy(draft.id);
+    setDraftError('');
+    try {
+      const result = await api<AssistantDraft>('/ai/record/drafts/' + draft.id, {
+        method: 'PATCH',
+        token,
+        body: {
+          product_id: draft.product_id,
+          quantity: qty,
+          lot_code: lot,
+          expires_on: exp,
+        },
+      });
+      updateDraftInEntries(draft.id, () => result.data, false);
+      setEditingDraftID('');
+      void queryClient.invalidateQueries({
+        queryKey: ['trade', accountID, '/ai/conversations/current'],
+      });
+    } catch (error) {
+      setDraftError(errText(error));
+    } finally {
+      setDraftBusy('');
+    }
+  }
+
+  async function cancelDraft(draft: AssistantDraft) {
+    if (draftBusy || busy || action.pending) return;
+    setDraftBusy(draft.id);
+    setDraftError('');
+    try {
+      const result = await api<AssistantDraft>('/ai/record/drafts/' + draft.id + '/cancel', {
+        method: 'POST',
+        token,
+      });
+      updateDraftInEntries(draft.id, () => result.data, false);
+      if (editingDraftID === draft.id) setEditingDraftID('');
+      void queryClient.invalidateQueries({
+        queryKey: ['trade', accountID, '/ai/conversations/current'],
+      });
+    } catch (error) {
+      setDraftError(errText(error));
+    } finally {
+      setDraftBusy('');
+    }
+  }
+
+  async function confirmDraft(draft: AssistantDraft) {
+    if (draftBusy || busy || action.pending) return;
+    setDraftError('');
+    const ok = await action.send(
+      '/ai/record/drafts/' + draft.id + '/confirm',
+      { confirm: true },
+      'Draf disimpan sebagai stok awal.',
+    );
+    if (ok) {
+      if (editingDraftID === draft.id) setEditingDraftID('');
+      updateDraftInEntries(draft.id, (current) => ({ ...current, status: 'confirmed' }), true);
+    }
   }
 
   return (
@@ -1757,12 +1962,12 @@ export function Assistant({
           {inPanel ? (
             <>
               <h2>Asisten Lokama</h2>
-              <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+              <p>Tanya data usaha, analisis laporan, atau siapkan draf stok awal di satu percakapan.</p>
             </>
           ) : (
             <WorkspacePageHeading>
               <h1>Asisten Lokama</h1>
-              <p>Tanya tentang penjualan, cek persediaan, atau siapkan draf stok.</p>
+              <p>Tanya data usaha, analisis laporan, atau siapkan draf stok awal di satu percakapan.</p>
             </WorkspacePageHeading>
           )}
         </div>
@@ -1770,11 +1975,8 @@ export function Assistant({
           <button
             type="button"
             className="button ghost"
-            disabled={busy || Boolean(action.pending)}
-            onClick={() => {
-              setEntries([]);
-              inputRef.current?.focus();
-            }}
+            disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+            onClick={() => void clearConversation()}
           >
             <Trash2
               size={16}
@@ -1793,15 +1995,23 @@ export function Assistant({
         {!entries.length && (
           <div className="lokama-assistant-welcome">
             <h2>Apa yang bisa saya bantu?</h2>
-            <p>Pilih contoh atau ketik pesan Anda sendiri.</p>
+            <p>
+              Tanyakan penjualan, produk terlaris, stok & kedaluwarsa, kemitraan, tagihan, atau
+              siapkan draf stok awal.
+            </p>
             <div className="lokama-assistant-prompts">
-              {assistantPrompts.map(({ title, text, icon: Icon }) => (
+              {assistantPrompts.map(({ title, text, icon: Icon, sendImmediately }) => (
                 <button
                   type="button"
                   key={title}
+                  disabled={busy}
                   onClick={() => {
-                    setInput(text);
-                    inputRef.current?.focus();
+                    if (sendImmediately) {
+                      void sendTurn({ text });
+                    } else {
+                      setInput(text);
+                      inputRef.current?.focus();
+                    }
                   }}
                 >
                   <Icon
@@ -1823,99 +2033,300 @@ export function Assistant({
             className="lokama-assistant-turn"
             key={entry.id}
           >
-            <p className="lokama-user-message">{entry.text}</p>
+            {entry.text && <p className="lokama-user-message">{entry.text}</p>}
             {entry.reply && (
               <div className="lokama-assistant-reply">
-                {entry.reply.kind === 'error' && <Notice error>{entry.reply.message}</Notice>}
-                {entry.reply.kind === 'analysis' && (
+                {entry.reply.kind === 'error' ? (
+                  <div className="lokama-assistant-error">
+                    <Notice error>{entry.reply.message}</Notice>
+                    {entry.text && (
+                      <button
+                        type="button"
+                        className="button outline lokama-assistant-retry"
+                        disabled={busy}
+                        onClick={() =>
+                          void sendTurn({
+                            text: entry.text,
+                            selection: entry.request?.selection,
+                            start: entry.request?.periodStart,
+                            end: entry.request?.periodEnd,
+                            retryEntryID: entry.id,
+                          })
+                        }
+                      >
+                        <RotateCcw
+                          size={15}
+                          aria-hidden="true"
+                        />{' '}
+                        Coba lagi
+                      </button>
+                    )}
+                  </div>
+                ) : (
                   <>
-                    <h2>{entry.reply.data.finding}</h2>
-                    <p>{entry.reply.data.next_action}</p>
-                    <p className="muted-note">{entry.reply.data.limitation}</p>
-                    <Link
-                      className="text-link"
-                      to={entry.reply.data.source_path}
-                    >
-                      Buka sumber laporan <ArrowRight size={16} />
-                    </Link>
-                    <details className="lokama-assistant-details">
-                      <summary>Lihat angka laporan</summary>
-                      <ReportCards report={entry.reply.data.metrics} />
-                    </details>
-                  </>
-                )}
-                {entry.reply.kind === 'stock' && (
-                  <>
-                    <h2>Stok produk sendiri</h2>
-                    {entry.reply.data.length ? (
-                      <dl className="lokama-assistant-stock">
-                        {entry.reply.data.map((item) => (
-                          <div key={item.name + '|' + item.unit}>
-                            <dt>{item.name}</dt>
-                            <dd>
-                              {integer.format(item.quantity)} {item.unit}
-                            </dd>
+                    {entry.reply.title && <h2>{entry.reply.title}</h2>}
+                    {entry.reply.period && (
+                      <p className="lokama-assistant-period">
+                        <CalendarDays
+                          size={14}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          Periode: {entry.reply.period.start} s.d. {entry.reply.period.end} (
+                          {entry.reply.period.label})
+                        </span>
+                      </p>
+                    )}
+                    <p>{entry.reply.message}</p>
+
+                    {entry.reply.facts && entry.reply.facts.length > 0 && (
+                      <dl className="lokama-assistant-facts">
+                        {entry.reply.facts.map((fact) => (
+                          <div key={fact.label}>
+                            <dt>{fact.label}</dt>
+                            <dd>{fact.value}</dd>
+                            {fact.note && <small>{fact.note}</small>}
                           </div>
                         ))}
                       </dl>
-                    ) : (
-                      <p>Tidak ada stok yang cocok.</p>
                     )}
-                    <Link
-                      className="text-link"
-                      to="/app/stok"
-                    >
-                      Buka Persediaan
-                    </Link>
+
+                    {entry.reply.details && entry.reply.details.length > 0 && (
+                      <dl className="lokama-assistant-stock">
+                        {entry.reply.details.map((item, idx) => (
+                          <div key={item.label + '|' + idx}>
+                            <dt>
+                              <span>{item.label}</span>
+                              {item.meta && <small>{item.meta}</small>}
+                            </dt>
+                            <dd>{item.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+
+                    {entry.reply.comparison?.hypotheses &&
+                      entry.reply.comparison.hypotheses.length > 0 && (
+                        <div className="lokama-assistant-hypotheses">
+                          <strong>Dugaan yang perlu diperiksa</strong>
+                          <ul>
+                            {entry.reply.comparison.hypotheses.map((item, idx) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                    {entry.reply.options && entry.reply.options.length > 0 && (
+                      <div
+                        className="lokama-assistant-options"
+                        role="group"
+                        aria-label="Pilihan klarifikasi"
+                      >
+                        {entry.reply.options.map((opt) => (
+                          <button
+                            type="button"
+                            key={opt.kind + ':' + opt.id}
+                            className="button outline"
+                            disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+                            onClick={() =>
+                              void sendTurn({
+                                text: opt.label,
+                                selection: opt,
+                              })
+                            }
+                          >
+                            <span>{opt.label}</span>
+                            {opt.meta && <small>{opt.meta}</small>}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {entry.reply.draft &&
+                      (() => {
+                        const draft = entry.reply.draft;
+                        const isPending = draft.status === 'pending';
+                        const isConfirmed = draft.status === 'confirmed';
+                        const isCancelled = draft.status === 'cancelled';
+                        const isExpired = draft.status === 'expired';
+                        const isEditing = editingDraftID === draft.id && isPending;
+
+                        return (
+                          <div className="lokama-assistant-draft">
+                            <dl className="lokama-assistant-draft-fields">
+                              <div>
+                                <dt>Produk</dt>
+                                <dd>{draft.product_name}</dd>
+                              </div>
+                              <div>
+                                <dt>Jumlah</dt>
+                                <dd>
+                                  {integer.format(draft.quantity)} {draft.unit || 'unit'}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Kode batch</dt>
+                                <dd>{draft.lot_code}</dd>
+                              </div>
+                              <div>
+                                <dt>Kedaluwarsa</dt>
+                                <dd>{draft.expires_on || 'Tidak dicatat'}</dd>
+                              </div>
+                            </dl>
+
+                            {isPending && (
+                              <p className="muted-note">
+                                Draf berlaku sampai{' '}
+                                {new Date(draft.expires_at).toLocaleTimeString('id-ID')}.
+                              </p>
+                            )}
+                            {isConfirmed && (
+                              <p className="lokama-assistant-status saved">
+                                <CircleCheck
+                                  size={16}
+                                  aria-hidden="true"
+                                />{' '}
+                                Stok awal sudah tersimpan ke persediaan.
+                              </p>
+                            )}
+                            {isCancelled && (
+                              <p className="lokama-assistant-status cancelled">
+                                <CircleX
+                                  size={16}
+                                  aria-hidden="true"
+                                />{' '}
+                                Draf dibatalkan.
+                              </p>
+                            )}
+                            {isExpired && (
+                              <p className="lokama-assistant-status cancelled">
+                                <Clock3
+                                  size={16}
+                                  aria-hidden="true"
+                                />{' '}
+                                Draf sudah kedaluwarsa. Siapkan draf baru bila diperlukan.
+                              </p>
+                            )}
+
+                            {isEditing && (
+                              <form
+                                className="lokama-assistant-draft-edit"
+                                onSubmit={(e) => void saveDraftEdit(e, draft)}
+                              >
+                                <div className="form-grid">
+                                  <label>
+                                    Jumlah ({draft.unit || 'unit'})
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={1000000}
+                                      value={editQty}
+                                      onChange={(e) => setEditQty(e.target.value)}
+                                      required
+                                    />
+                                  </label>
+                                  <label>
+                                    Kode batch
+                                    <input
+                                      type="text"
+                                      maxLength={40}
+                                      value={editLot}
+                                      onChange={(e) => setEditLot(e.target.value)}
+                                      required
+                                    />
+                                  </label>
+                                  <label>
+                                    Kedaluwarsa (opsional)
+                                    <input
+                                      type="date"
+                                      value={editExpires}
+                                      onChange={(e) => setEditExpires(e.target.value)}
+                                    />
+                                  </label>
+                                </div>
+                                {draftError && <Notice error>{draftError}</Notice>}
+                                <div className="lokama-assistant-draft-actions">
+                                  <button
+                                    type="submit"
+                                    className="button primary"
+                                    disabled={Boolean(draftBusy)}
+                                  >
+                                    Simpan perubahan
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="button ghost"
+                                    disabled={Boolean(draftBusy)}
+                                    onClick={() => {
+                                      setEditingDraftID('');
+                                      setDraftError('');
+                                    }}
+                                  >
+                                    Tutup
+                                  </button>
+                                </div>
+                              </form>
+                            )}
+
+                            {!isEditing && isPending && (
+                              <div className="lokama-assistant-draft-actions">
+                                <button
+                                  type="button"
+                                  className="button primary"
+                                  disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+                                  onClick={() => void confirmDraft(draft)}
+                                >
+                                  Konfirmasi
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button outline"
+                                  disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+                                  onClick={() => beginEditDraft(draft)}
+                                >
+                                  <Pencil
+                                    size={14}
+                                    aria-hidden="true"
+                                  />{' '}
+                                  Ubah
+                                </button>
+                                <button
+                                  type="button"
+                                  className="button ghost"
+                                  disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+                                  onClick={() => void cancelDraft(draft)}
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            )}
+                            {!isEditing && draftError && isPending && (
+                              <Notice error>{draftError}</Notice>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                    {entry.reply.limitation && (
+                      <p className="muted-note">{entry.reply.limitation}</p>
+                    )}
+
+                    {entry.reply.sources && entry.reply.sources.length > 0 && (
+                      <div className="lokama-assistant-sources">
+                        {entry.reply.sources.map((src) => (
+                          <Link
+                            className="text-link"
+                            key={src.path + src.label}
+                            to={src.path}
+                          >
+                            {src.label} <ArrowRight size={15} />
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </>
                 )}
-                {entry.reply.kind === 'draft' &&
-                  (() => {
-                    const draft = entry.reply.data;
-                    const saved = entry.reply.saved;
-                    return (
-                      <>
-                        <h2>Pratinjau stok awal</h2>
-                        <p>
-                          {draft.product_name} · {draft.quantity} unit
-                        </p>
-                        <p>
-                          Batch {draft.lot_code} · Kedaluwarsa {draft.expires_on || 'tidak dicatat'}
-                        </p>
-                        {!saved && (
-                          <p className="muted-note">
-                            Draf berlaku sampai{' '}
-                            {new Date(draft.expires_at).toLocaleTimeString('id-ID')}.
-                          </p>
-                        )}
-                        <button
-                          type="button"
-                          className="button primary"
-                          disabled={busy || saved || Boolean(action.pending)}
-                          onClick={() =>
-                            void action
-                              .send(
-                                '/ai/record/drafts/' + draft.id + '/confirm',
-                                { confirm: true },
-                                'Draf disimpan sebagai stok awal.',
-                              )
-                              .then((ok) => {
-                                if (ok)
-                                  setEntries((current) =>
-                                    current.map((item) =>
-                                      item.id === entry.id && item.reply?.kind === 'draft'
-                                        ? { ...item, reply: { ...item.reply, saved: true } }
-                                        : item,
-                                    ),
-                                  );
-                              })
-                          }
-                        >
-                          {saved ? 'Stok tersimpan' : 'Konfirmasi stok awal'}
-                        </button>
-                      </>
-                    );
-                  })()}
               </div>
             )}
           </div>
@@ -1948,7 +2359,7 @@ export function Assistant({
             onChange={(event) => setInput(event.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Ketik pertanyaan atau catatan stok…"
+            placeholder="Ketik pertanyaan usaha atau catatan stok awal…"
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -1959,7 +2370,7 @@ export function Assistant({
           <button
             type="submit"
             className="button primary"
-            disabled={busy || Boolean(action.pending) || input.trim().length < 3}
+            disabled={busy || Boolean(action.pending) || Boolean(draftBusy) || input.trim().length < 1}
             aria-label="Kirim pesan"
           >
             <ArrowUp size={19} />
@@ -1972,7 +2383,9 @@ export function Assistant({
             aria-expanded={periodOpen}
             onClick={() => setPeriodOpen(!periodOpen)}
           >
-            Periode laporan
+            {periodStart && periodEnd
+              ? `Periode: ${periodStart} s.d. ${periodEnd}`
+              : 'Periode khusus (opsional)'}
           </button>
           <span>{input.length}/500</span>
         </div>
@@ -1985,6 +2398,8 @@ export function Assistant({
             <input
               name="start"
               type="date"
+              value={periodStart}
+              onChange={(e) => setPeriodStart(e.target.value)}
             />
           </label>
           <label>
@@ -1992,8 +2407,22 @@ export function Assistant({
             <input
               name="end"
               type="date"
+              value={periodEnd}
+              onChange={(e) => setPeriodEnd(e.target.value)}
             />
           </label>
+          {(periodStart || periodEnd) && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setPeriodStart('');
+                setPeriodEnd('');
+              }}
+            >
+              Reset periode
+            </button>
+          )}
         </div>
       </form>
     </section>

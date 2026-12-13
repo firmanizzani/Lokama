@@ -29,6 +29,9 @@ type api struct {
 	auth           authenticator
 	store          store
 	assistant      assistantProvider
+	aiStore        assistantDataStore
+	accountLookup  func(context.Context, identity, bool) (account, error)
+	nowFunc        func() time.Time
 	recordEnabled  bool
 	analyzeEnabled bool
 }
@@ -66,8 +69,23 @@ func FromEnvironment() (*fiber.App, error) {
 }
 
 func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
-	a := api{auth: auth, store: store{pool}, assistant: configuredAssistant(), storage: configuredStorage(), sandboxEnabled: os.Getenv("EXPANSION_SANDBOX") == "true", recordEnabled: os.Getenv("AI_RECORD_ENABLED") == "true", analyzeEnabled: os.Getenv("AI_ANALYZE_ENABLED") == "true"}
-	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadTimeout: 8 * time.Second, WriteTimeout: 10 * time.Second,
+	a := api{
+		auth:           auth,
+		store:          store{pool},
+		assistant:      configuredAssistant(),
+		storage:        configuredStorage(),
+		sandboxEnabled: os.Getenv("EXPANSION_SANDBOX") == "true",
+		recordEnabled:  os.Getenv("AI_RECORD_ENABLED") == "true",
+		analyzeEnabled: os.Getenv("AI_ANALYZE_ENABLED") == "true",
+	}
+	if pool != nil {
+		a.aiStore = pgAssistantStore{pool: pool}
+	}
+	return newAppWithAPI(a)
+}
+
+func newAppWithAPI(a api) *fiber.App {
+	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadTimeout: 8 * time.Second, WriteTimeout: 20 * time.Second,
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			var httpError *fiber.Error
 			if errors.As(err, &httpError) {
@@ -84,7 +102,11 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	})
 	app.Use(requestid.New())
 	app.Use(func(c fiber.Ctx) error {
-		ctx, cancel := context.WithTimeout(c.Context(), 6*time.Second)
+		timeout := 6 * time.Second
+		if strings.HasPrefix(c.Path(), "/api/v1/ai/") {
+			timeout = 15 * time.Second
+		}
+		ctx, cancel := context.WithTimeout(c.Context(), timeout)
 		defer cancel()
 		c.SetContext(ctx)
 		c.Set("Cache-Control", "no-store")
@@ -94,7 +116,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 	v1 := app.Group("/api/v1")
 	v1.Get("/health", func(c fiber.Ctx) error { return respond(c, 200, fiber.Map{"status": "ok"}, "") })
 	v1.Get("/ready", func(c fiber.Ctx) error {
-		if pool == nil || pool.Ping(c.Context()) != nil {
+		if a.store.pool == nil || a.store.pool.Ping(c.Context()) != nil {
 			return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Database belum siap.")
 		}
 		return respond(c, 200, fiber.Map{"status": "ready"}, "")
@@ -122,10 +144,14 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 
 func httpCode(status int) string {
 	switch status {
+	case 403:
+		return "FORBIDDEN"
 	case 404:
 		return "NOT_FOUND"
 	case 413:
 		return "PAYLOAD_TOO_LARGE"
+	case 429:
+		return "RATE_LIMITED"
 	default:
 		return "INVALID_REQUEST"
 	}
@@ -151,10 +177,14 @@ func (a api) authorize(c fiber.Ctx) error {
 	if errors.Is(err, errUnauthenticated) {
 		return fail(c, 401, "UNAUTHENTICATED", "Silakan masuk kembali.")
 	}
-	if err != nil || a.store.pool == nil {
+	if err != nil || (a.store.pool == nil && a.accountLookup == nil) {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Layanan akun belum tersedia.")
 	}
-	session, err := a.store.account(c.Context(), user, a.sandboxEnabled)
+	lookup := a.store.account
+	if a.accountLookup != nil {
+		lookup = a.accountLookup
+	}
+	session, err := lookup(c.Context(), user, a.sandboxEnabled)
 	if errors.Is(err, errInvestorSignupUnavailable) {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Pendaftaran investor simulasi belum tersedia.")
 	}

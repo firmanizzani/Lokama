@@ -3297,19 +3297,183 @@ button:disabled {
 .lokama-assistant-stock {
   display: grid;
   gap: 6px;
-  margin: 0 0 8px;
+  margin: 8px 0;
 }
 .lokama-assistant-stock > div {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
   border-bottom: 1px solid #e5d9f1;
-  padding-bottom: 4px;
+  padding-bottom: 5px;
+}
+.lokama-assistant-stock dt {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.lokama-assistant-stock dt small {
+  color: #695b85;
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 .lokama-assistant-stock dd {
   margin: 0;
   color: #3d2b69;
   font-weight: 750;
+  text-align: right;
+  white-space: nowrap;
+}
+.lokama-assistant-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eae0fb;
+  color: #462a8a;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.lokama-assistant-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.lokama-assistant-facts > div {
+  padding: 9px 10px;
+  border: 1px solid #e4d8f8;
+  border-radius: 10px;
+  background: #fdfbff;
+}
+.lokama-assistant-facts dt {
+  color: #61537d;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+.lokama-assistant-facts dd {
+  margin: 2px 0 0;
+  color: #211547;
+  font-size: 0.96rem;
+  font-weight: 850;
+}
+.lokama-assistant-facts small {
+  display: block;
+  margin-top: 2px;
+  color: #6e6188;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+.lokama-assistant-hypotheses {
+  margin: 8px 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #e6dbf8;
+  background: #faf6ff;
+}
+.lokama-assistant-hypotheses strong {
+  display: block;
+  font-size: 0.78rem;
+  color: #472b8c;
+  margin-bottom: 4px;
+}
+.lokama-assistant-hypotheses ul {
+  margin: 0;
+  padding-left: 17px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.81rem;
+  color: #463a61;
+}
+.lokama-assistant-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.lokama-assistant-options .button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  gap: 6px;
+}
+.lokama-assistant-options .button small {
+  color: #6b5e87;
+  font-weight: 600;
+}
+.lokama-assistant-draft {
+  margin: 8px 0;
+  padding: 11px 12px;
+  border: 1px solid #d9c8f6;
+  border-radius: 12px;
+  background: #ffffff;
+  display: grid;
+  gap: 8px;
+}
+.lokama-assistant-draft-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+.lokama-assistant-draft-fields dt {
+  color: #665884;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.lokama-assistant-draft-fields dd {
+  margin: 2px 0 0;
+  color: #201345;
+  font-size: 0.88rem;
+  font-weight: 780;
+}
+.lokama-assistant-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lokama-assistant-draft-actions .button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+.lokama-assistant-draft-edit {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #ece3fa;
+}
+.lokama-assistant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+.lokama-assistant-status.saved {
+  color: #166534;
+}
+.lokama-assistant-status.cancelled {
+  color: #6c5d86;
+}
+.lokama-assistant-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 6px;
+}
+.lokama-assistant-error {
+  display: grid;
+  gap: 8px;
+}
+.lokama-assistant-retry {
+  justify-self: start;
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 0.81rem;
 }
 .lokama-assistant-working {
   margin: 0;
@@ -3352,6 +3516,14 @@ button:disabled {
   display: none;
 }
 @media (max-width: 620px) {
+  .umkm-assistant-dialog {
+    inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
+    width: auto;
+    max-height: calc(100dvh - 16px);
+  }
+  .umkm-assistant-dialog .lokama-assistant {
+    height: min(82dvh, calc(100dvh - 20px));
+  }
   .lokama-assistant {
     grid-template-rows: auto minmax(260px, 47vh) auto;
     border-radius: 15px;
@@ -3364,6 +3536,9 @@ button:disabled {
   }
   .lokama-assistant-thread {
     padding: 9px;
+  }
+  .lokama-assistant-draft-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
   .lokama-assistant-compose {
     padding: 8px;

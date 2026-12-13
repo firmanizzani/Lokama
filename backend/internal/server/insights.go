@@ -20,9 +20,14 @@ func (a api) registerInsights(v1 fiber.Router) {
 	v1.Post("/supply-requests", a.authorize, a.createSupply)
 	v1.Post("/supply-requests/:id/decision", a.authorize, a.decideSupply)
 	v1.Post("/supply-requests/:id/fulfillments", a.authorize, a.fulfillSupply)
+	v1.Post("/ai/chat", a.authorize, a.assistantChat)
+	v1.Get("/ai/conversations/current", a.authorize, a.getAssistantConversation)
+	v1.Delete("/ai/conversations/current", a.authorize, a.clearAssistantConversation)
 	v1.Post("/ai/analyze", a.authorize, a.analyze)
 	v1.Post("/ai/record/parse", a.authorize, a.parseRecord)
+	v1.Patch("/ai/record/drafts/:id", a.authorize, a.updateRecordDraft)
 	v1.Post("/ai/record/drafts/:id/confirm", a.authorize, a.confirmRecord)
+	v1.Post("/ai/record/drafts/:id/cancel", a.authorize, a.cancelRecordDraft)
 }
 
 type reportFilter struct {

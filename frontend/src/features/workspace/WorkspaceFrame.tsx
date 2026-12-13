@@ -418,6 +418,10 @@ export function WorkspaceFrame({
     if (isMobileViewport()) setOpen(false);
   }
   useEffect(() => {
+    setAssistantMounted(false);
+    assistantDialog.current?.close();
+  }, [session?.user.id]);
+  useEffect(() => {
     if (isMobileViewport()) setOpen(false);
     assistantDialog.current?.close();
   }, [location.pathname, location.search, location.hash]);
@@ -691,7 +695,9 @@ export function WorkspaceFrame({
             {assistantMounted && (
               <Suspense fallback={<Notice>Memuat Asisten AI…</Notice>}>
                 <WorkspaceAssistant
+                  key={session.user.id}
                   token={session.access_token}
+                  accountID={session.user.id}
                   inPanel
                 />
               </Suspense>
