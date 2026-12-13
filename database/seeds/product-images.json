@@ -1,0 +1,3738 @@
+{
+  "version": 1,
+  "verified_on": "2026-12-13",
+  "bucket": "lokama-images",
+  "database_column": "lokama.products.image_id",
+  "generator": "Built-in Codex imagegen for generated entries",
+  "style": "Everyday Indonesian UMKM product photography with simple backgrounds and distinct shop presentations",
+  "summary": {
+    "products": 372,
+    "businesses": 65,
+    "generated": 294,
+    "preserved": 78,
+    "verified_objects": 372,
+    "distinct_file_hashes": 372
+  },
+  "products": [
+    {
+      "product_id": "827900c6-ed12-b0db-e120-1fde57d39c4f",
+      "business": "Anyaman Fikri Padang",
+      "name": "Gantungan Kunci Makrame",
+      "image_id": "d3a0f070f5d7d8fceec8289db4beecaf",
+      "object_key": "product/d3a0f070f5d7d8fceec8289db4beecaf",
+      "sha256": "8772f30385b7d73d9a95a1d7f4a0dd157286ca53a2a7d7542e1f19472369e977",
+      "size_bytes": 34814,
+      "source": "generated"
+    },
+    {
+      "product_id": "7b0f6c98-fc23-9aac-a782-c4c1d550f1d5",
+      "business": "Anyaman Fikri Padang",
+      "name": "Keranjang Buah Pandan",
+      "image_id": "d3a0f070581b2a981fc2d23218e55545",
+      "object_key": "product/d3a0f070581b2a981fc2d23218e55545",
+      "sha256": "97bde50effea585653b0165cb87b129f644db9390b52075fcb9ea185df02c605",
+      "size_bytes": 20642,
+      "source": "preserved"
+    },
+    {
+      "product_id": "bb1982b1-2271-bd27-cf4a-208b5b9384f2",
+      "business": "Anyaman Fikri Padang",
+      "name": "Keranjang Serbaguna",
+      "image_id": "d3a0f0705b4333979f576b0d43daa32d",
+      "object_key": "product/d3a0f0705b4333979f576b0d43daa32d",
+      "sha256": "45f5d06d9b90266c8e786174413cb0fb7c65c073544178271cd88b4e58447c8e",
+      "size_bytes": 36111,
+      "source": "generated"
+    },
+    {
+      "product_id": "486a4bad-8f86-906f-7249-e183d021c593",
+      "business": "Anyaman Fikri Padang",
+      "name": "Pot Anyaman Mini",
+      "image_id": "d3a0f07082e6235659c4c1df53895e1e",
+      "object_key": "product/d3a0f07082e6235659c4c1df53895e1e",
+      "sha256": "6fe2f7584f86df78623df1fab4eeb814ea2110a9a4b4508e3e3d65dd97576969",
+      "size_bytes": 28965,
+      "source": "generated"
+    },
+    {
+      "product_id": "b4bfdceb-9c84-ae31-c75a-d0142bd004f9",
+      "business": "Anyaman Fikri Padang",
+      "name": "Tas Anyaman Pandan",
+      "image_id": "d3a0f07020ca519e7892ffdeec947600",
+      "object_key": "product/d3a0f07020ca519e7892ffdeec947600",
+      "sha256": "881f86dc78d2d557bf2fda5afb6cce5dbfe51ec3dc11717f08df12f921c4f949",
+      "size_bytes": 32120,
+      "source": "generated"
+    },
+    {
+      "product_id": "1d269bed-f931-a24d-6630-ce05f3f4c1a9",
+      "business": "Anyaman Fikri Padang",
+      "name": "Tatakan Gelas Rotan",
+      "image_id": "d3a0f0700b30dc85c289822828cd867c",
+      "object_key": "product/d3a0f0700b30dc85c289822828cd867c",
+      "sha256": "0bcc31450b0cf1593114f6cf168399d07756aa6b79339924e061e7e949f2f4d2",
+      "size_bytes": 35481,
+      "source": "generated"
+    },
+    {
+      "product_id": "75c30a22-f35f-7e71-46bd-592c523ea3c1",
+      "business": "Aroma Rumah Reza",
+      "name": "Lilin Aroma Jeruk dan Cengkih",
+      "image_id": "d3a0f070250772dda2883c2071a29d61",
+      "object_key": "product/d3a0f070250772dda2883c2071a29d61",
+      "sha256": "be8f924850ed7194ff289071dbb583350d63fe26627dbf9284f91090ffc76ddc",
+      "size_bytes": 14692,
+      "source": "preserved"
+    },
+    {
+      "product_id": "7b587cb9-ae41-8adf-18b0-0156b83cadc4",
+      "business": "Aroma Rumah Reza",
+      "name": "Lilin Aroma Kopi",
+      "image_id": "d3a0f070ed37e568eae9e268179607ae",
+      "object_key": "product/d3a0f070ed37e568eae9e268179607ae",
+      "sha256": "9074a800f036f291c695c34c319c9f1a5c364c7e51a824610617f80f096efcdf",
+      "size_bytes": 22109,
+      "source": "generated"
+    },
+    {
+      "product_id": "2c8bd3d6-13cb-d735-ec8f-2a79ae492d35",
+      "business": "Aroma Rumah Reza",
+      "name": "Lilin Aroma Sereh",
+      "image_id": "d3a0f0703b4df76672a47ed29ed5e639",
+      "object_key": "product/d3a0f0703b4df76672a47ed29ed5e639",
+      "sha256": "1ac78aeda96bdbe019a696daadcb7453cb4afe62732604bc097d72ed282a6079",
+      "size_bytes": 19600,
+      "source": "generated"
+    },
+    {
+      "product_id": "b69ec5d6-ba53-d6cd-bd23-875cb01fb737",
+      "business": "Aroma Rumah Reza",
+      "name": "Pengharum Lemari Lavender",
+      "image_id": "d3a0f070c8d057bdfb8bada38211ad32",
+      "object_key": "product/d3a0f070c8d057bdfb8bada38211ad32",
+      "sha256": "f68ba6178213e463cf221db01d00103990acd64aa4167dcfbdd4bf273ce23377",
+      "size_bytes": 30574,
+      "source": "generated"
+    },
+    {
+      "product_id": "c3f087a2-f4f0-371e-1a5c-7b95399711f7",
+      "business": "Aroma Rumah Reza",
+      "name": "Reed Diffuser Melati",
+      "image_id": "d3a0f07053d744d710397e0382f02d22",
+      "object_key": "product/d3a0f07053d744d710397e0382f02d22",
+      "sha256": "53036ce13d39d56c53deed37d075217bc9c73fe2a68afb172b9fce29abe4ab82",
+      "size_bytes": 22810,
+      "source": "generated"
+    },
+    {
+      "product_id": "3aab9a17-0082-b55f-6e05-faf32dbbedf9",
+      "business": "Aroma Rumah Reza",
+      "name": "Sachet Aroma Kayu Manis",
+      "image_id": "d3a0f0700542f03a1508b926a7e8e663",
+      "object_key": "product/d3a0f0700542f03a1508b926a7e8e663",
+      "sha256": "fa39c5bc25c789d9be7b71bd6bd0c9cdd61de2c4e3ab2f3ebff02ec790ae82cd",
+      "size_bytes": 30163,
+      "source": "generated"
+    },
+    {
+      "product_id": "f0da7bd8-dd20-43bb-a593-721a754f5cd5",
+      "business": "Batik Indah Cirebon",
+      "name": "Ikat Rambut Batik",
+      "image_id": "d3a0f0700f6179d22a2c5c1180700f96",
+      "object_key": "product/d3a0f0700f6179d22a2c5c1180700f96",
+      "sha256": "5add5062b5cbfe43e31f088f43fc9e51d52d3b497cb8566a02d809ce631447c1",
+      "size_bytes": 35908,
+      "source": "generated"
+    },
+    {
+      "product_id": "57b79832-164d-e526-7243-7df28188c719",
+      "business": "Batik Indah Cirebon",
+      "name": "Kemeja Batik Katun",
+      "image_id": "d3a0f0707c3b9f4e303d16410e884ccb",
+      "object_key": "product/d3a0f0707c3b9f4e303d16410e884ccb",
+      "sha256": "d93cd01dba4ab438b6257bc52790b85152e3371f1641975fe3cf6b63dc8c4c7f",
+      "size_bytes": 44837,
+      "source": "generated"
+    },
+    {
+      "product_id": "d999c76d-9e66-e4e6-973f-371756c22beb",
+      "business": "Batik Indah Cirebon",
+      "name": "Pouch Batik",
+      "image_id": "d3a0f07079899408117da1901756033d",
+      "object_key": "product/d3a0f07079899408117da1901756033d",
+      "sha256": "23da83a0c042d5709fc9be43787a03423d1ee1c1416206ff82ebd9e22fe8f2ab",
+      "size_bytes": 35210,
+      "source": "generated"
+    },
+    {
+      "product_id": "da1fa28f-5738-49d9-4320-44f37b674e72",
+      "business": "Batik Indah Cirebon",
+      "name": "Selendang Batik Cap",
+      "image_id": "d3a0f070ee1b8b051fa9e4862b52a090",
+      "object_key": "product/d3a0f070ee1b8b051fa9e4862b52a090",
+      "sha256": "a72a0c0de348f1fc306b5b794afa2f368bb2cf6ed4be7597c40fa619934b31a4",
+      "size_bytes": 39871,
+      "source": "generated"
+    },
+    {
+      "product_id": "15b4b35b-9524-7ca2-b5e9-7c85550dea6a",
+      "business": "Batik Indah Cirebon",
+      "name": "Syal Batik Mega Mendung",
+      "image_id": "d3a0f070b514e92b0faeb7b6da41bb9d",
+      "object_key": "product/d3a0f070b514e92b0faeb7b6da41bb9d",
+      "sha256": "75d1f5cc7b581b0368596e83fc8e9c621f28d471bd4a45f0dbbe545eb02e6dc2",
+      "size_bytes": 26492,
+      "source": "preserved"
+    },
+    {
+      "product_id": "d40c294f-39d5-3cab-e9e9-6d77334c84a1",
+      "business": "Batik Indah Cirebon",
+      "name": "Tote Bag Batik",
+      "image_id": "d3a0f0703ab78a6a352562069d61867e",
+      "object_key": "product/d3a0f0703ab78a6a352562069d61867e",
+      "sha256": "c8321d8c0bcf133e1077945a59de35f90734254486acecf82c2339bdae22d745",
+      "size_bytes": 42112,
+      "source": "generated"
+    },
+    {
+      "product_id": "0179a2cc-555f-e6a3-ac00-d3d5da9f6005",
+      "business": "Batik Safira Jambi",
+      "name": "Ikat Rambut Batik",
+      "image_id": "d3a0f070806dd508a9d74463b0fe596b",
+      "object_key": "product/d3a0f070806dd508a9d74463b0fe596b",
+      "sha256": "614cf67df8d92268df80ff8484d87284c8ee8d11f3a87b82fe5ae7527a48bdde",
+      "size_bytes": 25136,
+      "source": "generated"
+    },
+    {
+      "product_id": "49d808f3-ada9-b69b-4468-67304990bfb6",
+      "business": "Batik Safira Jambi",
+      "name": "Kemeja Batik Katun",
+      "image_id": "d3a0f070f65085c8358d09d7249ddcc0",
+      "object_key": "product/d3a0f070f65085c8358d09d7249ddcc0",
+      "sha256": "dde9b0dd83394436d6abd633be5547b3c2722a23afba6b4984e40c147ac4ce0e",
+      "size_bytes": 40183,
+      "source": "generated"
+    },
+    {
+      "product_id": "c41265e3-e66f-fe3f-d83b-57f65611775e",
+      "business": "Batik Safira Jambi",
+      "name": "Pouch Batik",
+      "image_id": "d3a0f0702a63ad4eebf80a65ae6d91bf",
+      "object_key": "product/d3a0f0702a63ad4eebf80a65ae6d91bf",
+      "sha256": "448358de622dfa057badc1dc2c135f489d33fa944d5f245782387cf698410e3c",
+      "size_bytes": 28737,
+      "source": "generated"
+    },
+    {
+      "product_id": "25843b9f-ed7e-5469-fe04-c6c4c326dc44",
+      "business": "Batik Safira Jambi",
+      "name": "Selendang Batik Cap",
+      "image_id": "d3a0f0701156576a0656d08c61047f4e",
+      "object_key": "product/d3a0f0701156576a0656d08c61047f4e",
+      "sha256": "4aff3fbea27cc788290d4af6d1c31f736e717cd43b2e17c7bfd7fa34663bfb9d",
+      "size_bytes": 33534,
+      "source": "generated"
+    },
+    {
+      "product_id": "2a27158d-c5e9-3dec-4c21-d9a70bd87cc5",
+      "business": "Batik Safira Jambi",
+      "name": "Syal Batik Motif Angso Duo",
+      "image_id": "d3a0f0708c94935e0a2031a496cd5d2c",
+      "object_key": "product/d3a0f0708c94935e0a2031a496cd5d2c",
+      "sha256": "e2e1eec69582b2779216e5db221efa0979271ffcd19ce065346d07e8b29403ec",
+      "size_bytes": 29030,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e4579190-fb5c-62fa-8541-55fb220a14fd",
+      "business": "Batik Safira Jambi",
+      "name": "Tote Bag Batik",
+      "image_id": "d3a0f07008f7e9ca3edcd160ad4c54e4",
+      "object_key": "product/d3a0f07008f7e9ca3edcd160ad4c54e4",
+      "sha256": "26498defbafc9c4a094c3b05071d168f2fa203007c5e02bb51a2abfede0d0415",
+      "size_bytes": 30637,
+      "source": "generated"
+    },
+    {
+      "product_id": "a7e124f5-b51b-dcc1-308c-45607bf913e6",
+      "business": "Batik Sekar Solo",
+      "name": "Ikat Rambut Batik",
+      "image_id": "d3a0f0703f57ace1d5a78589d6e79370",
+      "object_key": "product/d3a0f0703f57ace1d5a78589d6e79370",
+      "sha256": "fb4458ad860a1ab2f74efe52954b9b5d8bc09d40adf2c40652bc574878e14d01",
+      "size_bytes": 31249,
+      "source": "generated"
+    },
+    {
+      "product_id": "0068b336-0922-96de-c286-6105bf4c9439",
+      "business": "Batik Sekar Solo",
+      "name": "Kemeja Batik Katun",
+      "image_id": "d3a0f07021a0f3e1dbb3ef59028a57b6",
+      "object_key": "product/d3a0f07021a0f3e1dbb3ef59028a57b6",
+      "sha256": "67d9eefec8f577e60209b56c017861c92c0bc6b76047f3c0b015b746db41d305",
+      "size_bytes": 37543,
+      "source": "generated"
+    },
+    {
+      "product_id": "f120491a-fcf3-e418-c21d-80402416f18d",
+      "business": "Batik Sekar Solo",
+      "name": "Pouch Batik",
+      "image_id": "d3a0f070ce3b2df7b5cd166340e79c1c",
+      "object_key": "product/d3a0f070ce3b2df7b5cd166340e79c1c",
+      "sha256": "72a47e3ee3634ad8204138491b96b1992280d9467eea89d2d1abf5b7e51cbdc0",
+      "size_bytes": 32590,
+      "source": "generated"
+    },
+    {
+      "product_id": "3ed38e45-6816-5a36-9fc6-734344413460",
+      "business": "Batik Sekar Solo",
+      "name": "Selendang Batik Cap",
+      "image_id": "d3a0f070e9c9576be67d6727d89a014f",
+      "object_key": "product/d3a0f070e9c9576be67d6727d89a014f",
+      "sha256": "1f716c100ea4f1995557491ea301f66576b8d4b5bb538bce15c5fe5c94a3b8b1",
+      "size_bytes": 36107,
+      "source": "generated"
+    },
+    {
+      "product_id": "7d51c10f-323a-9779-e87c-feed549cdd08",
+      "business": "Batik Sekar Solo",
+      "name": "Tote Bag Batik",
+      "image_id": "d3a0f070dd4763fe76691c75b0659887",
+      "object_key": "product/d3a0f070dd4763fe76691c75b0659887",
+      "sha256": "aa7b2e2e593da75767fdf7758beafeabb1834f4efdbc4f177d3fe5f71f53a986",
+      "size_bytes": 31816,
+      "source": "generated"
+    },
+    {
+      "product_id": "1bfeeb13-eb04-2445-f3a4-49cfc5b93a56",
+      "business": "Batik Sekar Solo",
+      "name": "Tote Batik Motif Kawung",
+      "image_id": "d3a0f070a9d54c46687f27a9db543114",
+      "object_key": "product/d3a0f070a9d54c46687f27a9db543114",
+      "sha256": "7181690487d2c23f560f1734b12464e4eef8388c573a3d825c82cf6811b64348",
+      "size_bytes": 20570,
+      "source": "preserved"
+    },
+    {
+      "product_id": "4bf760f0-46e9-512e-e27d-e0fb4a4c0336",
+      "business": "Bersih Irfan Pekanbaru",
+      "name": "Paket Kantong Sampah Pilah",
+      "image_id": "d3a0f07058b2ee8abefebd7ba0068068",
+      "object_key": "product/d3a0f07058b2ee8abefebd7ba0068068",
+      "sha256": "19e8755069865bde2b5473c3934d3d921c1aca3c6e22749f5f5b264ad94ba569",
+      "size_bytes": 29409,
+      "source": "generated"
+    },
+    {
+      "product_id": "d8224a46-4972-c9b0-0d0b-051752f72eb8",
+      "business": "Bersih Irfan Pekanbaru",
+      "name": "Paket Lap Mikrofiber",
+      "image_id": "d3a0f070e92b7f74a16dde9a01eca235",
+      "object_key": "product/d3a0f070e92b7f74a16dde9a01eca235",
+      "sha256": "054f0d7bffed6d852ae08bdac2d6c6aaf17425e922c3b4aa8cb31ebf170f1e7b",
+      "size_bytes": 31868,
+      "source": "generated"
+    },
+    {
+      "product_id": "702542dd-a1e8-499d-e857-342d0a9578ba",
+      "business": "Bersih Irfan Pekanbaru",
+      "name": "Sapu Serat Alami",
+      "image_id": "d3a0f070dd12de43f798465f2008c2af",
+      "object_key": "product/d3a0f070dd12de43f798465f2008c2af",
+      "sha256": "06dc26daedc4f260537d8f0918e5cd675a3c1585767d7886f666fd008ba7b508",
+      "size_bytes": 32513,
+      "source": "generated"
+    },
+    {
+      "product_id": "7cba8163-187d-3359-5ca4-149f68b6abca",
+      "business": "Bersih Irfan Pekanbaru",
+      "name": "Sikat Botol Sabut Kelapa",
+      "image_id": "d3a0f0706b72229ff7bfac5ff78f45e2",
+      "object_key": "product/d3a0f0706b72229ff7bfac5ff78f45e2",
+      "sha256": "623cafa7d187d496ccc5f6b2f11dc6672184525a5ff53386f54653b97bc3165c",
+      "size_bytes": 23268,
+      "source": "preserved"
+    },
+    {
+      "product_id": "2c48303f-00b7-7da0-624a-8a1a366bad4e",
+      "business": "Bersih Irfan Pekanbaru",
+      "name": "Sikat Serat Kelapa",
+      "image_id": "d3a0f070e9bf56c566ff5e852602c4e2",
+      "object_key": "product/d3a0f070e9bf56c566ff5e852602c4e2",
+      "sha256": "a99b6645806568ae12693d3c0c21634be57d8ba10b0a6fa1760c69023acfacbd",
+      "size_bytes": 33977,
+      "source": "generated"
+    },
+    {
+      "product_id": "8c89b4e0-2ca0-0549-9585-d7c6bf862f93",
+      "business": "Bersih Irfan Pekanbaru",
+      "name": "Spons Cuci Ramah Lingkungan",
+      "image_id": "d3a0f070891a32ba8ae7a3032fb5e5a3",
+      "object_key": "product/d3a0f070891a32ba8ae7a3032fb5e5a3",
+      "sha256": "c56b52f6475bbdc95e689ef6460775e9a9437711804e98623c9c80e64daaaaf0",
+      "size_bytes": 31850,
+      "source": "generated"
+    },
+    {
+      "product_id": "90c73e04-78ec-a62e-d62a-a582953599bf",
+      "business": "Bersih Surya Surabaya",
+      "name": "Paket Kantong Sampah Pilah",
+      "image_id": "d3a0f0702397727c9ef67c2dcfd47600",
+      "object_key": "product/d3a0f0702397727c9ef67c2dcfd47600",
+      "sha256": "6008c57f01f6714c5f0837369f1b7745b451a5b6494e3b695b79ba1987213b28",
+      "size_bytes": 21674,
+      "source": "generated"
+    },
+    {
+      "product_id": "24d67ca4-1ef7-90a9-01dd-0052837cb365",
+      "business": "Bersih Surya Surabaya",
+      "name": "Paket Lap Mikrofiber",
+      "image_id": "d3a0f070958a7b75a436cc218dacd15e",
+      "object_key": "product/d3a0f070958a7b75a436cc218dacd15e",
+      "sha256": "5ba1e1578b21c2264064c9eb64cec5e52fd7bdee008c566b6367dced4a546f0e",
+      "size_bytes": 26032,
+      "source": "generated"
+    },
+    {
+      "product_id": "097ed4a7-3b33-a4a8-002c-5468eb4a8303",
+      "business": "Bersih Surya Surabaya",
+      "name": "Sapu Serat Alami",
+      "image_id": "d3a0f07002119219d20e11fcc46fafe8",
+      "object_key": "product/d3a0f07002119219d20e11fcc46fafe8",
+      "sha256": "b7d369a3773ffc15e1c860474df481ff716c0220eff72e5c49c1962c8222839d",
+      "size_bytes": 26072,
+      "source": "generated"
+    },
+    {
+      "product_id": "04b4920f-83b1-f4cf-679a-21b7e337d4ac",
+      "business": "Bersih Surya Surabaya",
+      "name": "Sikat Piring Bambu",
+      "image_id": "d3a0f070bbead8b2f5ed6ce8ec004999",
+      "object_key": "product/d3a0f070bbead8b2f5ed6ce8ec004999",
+      "sha256": "8a6d6eb63da0ed7588b20e05f4ae8e30756135980508229041179cc108e9b6e4",
+      "size_bytes": 22046,
+      "source": "preserved"
+    },
+    {
+      "product_id": "c8375818-6704-bdf0-7116-68bfd04f1e97",
+      "business": "Bersih Surya Surabaya",
+      "name": "Sikat Serat Kelapa",
+      "image_id": "d3a0f07041d6eb789b4db88cf093629e",
+      "object_key": "product/d3a0f07041d6eb789b4db88cf093629e",
+      "sha256": "37f3e13ef5aaa9d5b866185b061b48441c899ad338b4530c582c762078d68250",
+      "size_bytes": 25583,
+      "source": "generated"
+    },
+    {
+      "product_id": "66b662cf-bf4b-e131-ea46-1e93cc3a7f09",
+      "business": "Bersih Surya Surabaya",
+      "name": "Spons Cuci Ramah Lingkungan",
+      "image_id": "d3a0f070c0b1f055a663c362e7272593",
+      "object_key": "product/d3a0f070c0b1f055a663c362e7272593",
+      "sha256": "33a448c7850ff0dfacc3f17bbcbef825af1d0807be7b30f2af793c340c12162a",
+      "size_bytes": 24437,
+      "source": "generated"
+    },
+    {
+      "product_id": "89099d5b-2be7-7aac-eef6-5c9020ed9984",
+      "business": "Bordir Cut Rina",
+      "name": "Dompet Bordir",
+      "image_id": "d3a0f0705cb02500447efc1ff8fc7899",
+      "object_key": "product/d3a0f0705cb02500447efc1ff8fc7899",
+      "sha256": "685478d35498fa9fddc1beae216c42f2ecd35ae27f0e642354f04b3e2e577cc1",
+      "size_bytes": 34896,
+      "source": "generated"
+    },
+    {
+      "product_id": "4e7e0af8-7bc9-0222-5f56-6d0ce51869ed",
+      "business": "Bordir Cut Rina",
+      "name": "Pouch Motif Pinto",
+      "image_id": "d3a0f070ddb21a6732eefc070eb81f7b",
+      "object_key": "product/d3a0f070ddb21a6732eefc070eb81f7b",
+      "sha256": "59cb6a884b3afedf2a4a1c67fed3555f77a1b19601e94db223835b390416456f",
+      "size_bytes": 35843,
+      "source": "generated"
+    },
+    {
+      "product_id": "231c49c6-9ce2-9406-9abe-8ca9c78b7ee7",
+      "business": "Bordir Cut Rina",
+      "name": "Sarung Bantal Bordir",
+      "image_id": "d3a0f07066f62c5bf85f70172b2502c9",
+      "object_key": "product/d3a0f07066f62c5bf85f70172b2502c9",
+      "sha256": "db5603c2c0cb45ec13ba47a06e972cd46e08174d011f7bff76aa48ec635d4375",
+      "size_bytes": 32660,
+      "source": "generated"
+    },
+    {
+      "product_id": "134536e0-e06b-9350-abfc-1c89024a829d",
+      "business": "Bordir Cut Rina",
+      "name": "Selendang Bordir",
+      "image_id": "d3a0f070c00bbc6de4d97d84f61bfd5d",
+      "object_key": "product/d3a0f070c00bbc6de4d97d84f61bfd5d",
+      "sha256": "2d679fb44c96b002dda3fc86058583971467b32b6515de47350bf00e18fe405b",
+      "size_bytes": 37998,
+      "source": "generated"
+    },
+    {
+      "product_id": "61843e4e-55ba-17be-7846-a049b3f612eb",
+      "business": "Bordir Cut Rina",
+      "name": "Tas Bordir Motif Aceh",
+      "image_id": "d3a0f070b53c8d405b7b5a91f7455b29",
+      "object_key": "product/d3a0f070b53c8d405b7b5a91f7455b29",
+      "sha256": "0df8a6372d7f1570653ca91ae7320f25c105f6e8432e99086537e2d67500014d",
+      "size_bytes": 32499,
+      "source": "generated"
+    },
+    {
+      "product_id": "ef0906bc-4304-ba6b-9d64-63aa6d23c4b7",
+      "business": "Bordir Cut Rina",
+      "name": "Tas Jinjing Bordir Pucuk Rebung",
+      "image_id": "d3a0f0706bdec89121a7bd0aeefec38f",
+      "object_key": "product/d3a0f0706bdec89121a7bd0aeefec38f",
+      "sha256": "464bcbb55e7de961263204e4643e2b7ad3d5e4650ac38ecc3045983e985d5408",
+      "size_bytes": 23162,
+      "source": "preserved"
+    },
+    {
+      "product_id": "f289aa8f-f1a0-836c-0209-dd7ed0dec77e",
+      "business": "Brownies Bu Rina",
+      "name": "Bolu Pisang",
+      "image_id": "d3a0f070181022d8cd8c17568894e5d9",
+      "object_key": "product/d3a0f070181022d8cd8c17568894e5d9",
+      "sha256": "459d2f23ce7769956732278a92cc0367381d485481d43daf2931698033c93a15",
+      "size_bytes": 43012,
+      "source": "preserved"
+    },
+    {
+      "product_id": "50a164e4-7bb6-6e51-7470-e1be074b479a",
+      "business": "Brownies Bu Rina",
+      "name": "Brownies Cokelat",
+      "image_id": "d3a0f070695082e477fe6f0c0e7fbd80",
+      "object_key": "product/d3a0f070695082e477fe6f0c0e7fbd80",
+      "sha256": "72bc893f06f2d2b583eb24733886e0c5c4d706843b11a830fa78f7d76862615d",
+      "size_bytes": 40082,
+      "source": "preserved"
+    },
+    {
+      "product_id": "090cee2a-8b3a-95c8-72a0-70f5686b7e3e",
+      "business": "Brownies Bu Rina",
+      "name": "Kukis Choco Chip",
+      "image_id": "d3a0f0708af40be24735bb721b8a1d47",
+      "object_key": "product/d3a0f0708af40be24735bb721b8a1d47",
+      "sha256": "eac89d4783e8a3f8014908f37521baa67d68db3d4bb0840f9892a9cb4fe0e0eb",
+      "size_bytes": 37904,
+      "source": "preserved"
+    },
+    {
+      "product_id": "ad0046c8-359b-a3b6-4d87-2338931b37ff",
+      "business": "Camilan Amanda Beji",
+      "name": "Basreng Daun Jeruk",
+      "image_id": "d3a0f07031c331d41a890cb4fcca0f78",
+      "object_key": "product/d3a0f07031c331d41a890cb4fcca0f78",
+      "sha256": "ee476a74ea81bc85f9b1dc2cb2cc7161aca0d3796e46d0b330162596ceb42dbc",
+      "size_bytes": 30132,
+      "source": "generated"
+    },
+    {
+      "product_id": "21aab001-3788-e55b-a264-b22119aac9b2",
+      "business": "Camilan Amanda Beji",
+      "name": "Kacang Bawang",
+      "image_id": "d3a0f070362a47872d6e8fa6ee5d2da5",
+      "object_key": "product/d3a0f070362a47872d6e8fa6ee5d2da5",
+      "sha256": "9352f11efe49cd4ec8a57016c52373322073a1ce7e8a1b1647555fdc18183385",
+      "size_bytes": 29557,
+      "source": "generated"
+    },
+    {
+      "product_id": "30e7de8d-c660-c8b5-3151-92b981cdcf9e",
+      "business": "Camilan Amanda Beji",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f070f02b39e08d46a65f48e3e181",
+      "object_key": "product/d3a0f070f02b39e08d46a65f48e3e181",
+      "sha256": "2ee88f9069226fd9b5d49b806b56fca58ac52465ba71ddf165015bb3a882c922",
+      "size_bytes": 30726,
+      "source": "generated"
+    },
+    {
+      "product_id": "8e6f8ef7-d787-343c-bf18-b2a330d5175f",
+      "business": "Camilan Amanda Beji",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f0700d1c3c59716db91866f0c0a3",
+      "object_key": "product/d3a0f0700d1c3c59716db91866f0c0a3",
+      "sha256": "958c091f26314a4a9d55c263cea67a2fd017daf71056365ce7c8d0b66b130715",
+      "size_bytes": 30209,
+      "source": "generated"
+    },
+    {
+      "product_id": "7de455d3-9f72-f2df-a170-1932c5f4ef86",
+      "business": "Camilan Amanda Beji",
+      "name": "Kerupuk Bawang Pelangi",
+      "image_id": "d3a0f070bfd4c53e48edb125ad486ac8",
+      "object_key": "product/d3a0f070bfd4c53e48edb125ad486ac8",
+      "sha256": "735b2fef6eb5d2056775a1a1848d2c9528a87ae67b96623da847f6c9f6cbdd6d",
+      "size_bytes": 20832,
+      "source": "preserved"
+    },
+    {
+      "product_id": "98c4c08c-8785-eefa-ae63-2a21735c4e19",
+      "business": "Camilan Amanda Beji",
+      "name": "Makaroni Pedas",
+      "image_id": "d3a0f0703985231d426f6601fd210d5b",
+      "object_key": "product/d3a0f0703985231d426f6601fd210d5b",
+      "sha256": "66e771a329eed49155ab655a13aac65e0ea03bc938566a4330a5d9eabcc3d18f",
+      "size_bytes": 31245,
+      "source": "generated"
+    },
+    {
+      "product_id": "70a790b0-a3dc-a62a-af6d-87f7d87d990b",
+      "business": "Camilan Aulia Rawamangun",
+      "name": "Basreng Daun Jeruk",
+      "image_id": "d3a0f070133c603c4fb0d3c0fb3e58fc",
+      "object_key": "product/d3a0f070133c603c4fb0d3c0fb3e58fc",
+      "sha256": "ceeb81db92e9ae912378edd0690a52a33447bb3c1bddacf149fd9313883c04e3",
+      "size_bytes": 33726,
+      "source": "generated"
+    },
+    {
+      "product_id": "de79ca28-b4e4-e8d5-6ee5-9444caa98541",
+      "business": "Camilan Aulia Rawamangun",
+      "name": "Kacang Bawang",
+      "image_id": "d3a0f070650683c76db4d3ccfc7baba1",
+      "object_key": "product/d3a0f070650683c76db4d3ccfc7baba1",
+      "sha256": "38beaf4cfb7ebe323c5359e2e77819a9cb6902c3fa129457c20dcdcc4ba7794a",
+      "size_bytes": 36215,
+      "source": "generated"
+    },
+    {
+      "product_id": "8b99914b-f3be-b4ad-fcff-617f2ac7aac4",
+      "business": "Camilan Aulia Rawamangun",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f070e48c50adffbda45b11321b08",
+      "object_key": "product/d3a0f070e48c50adffbda45b11321b08",
+      "sha256": "4fe725078d5317cd866617882d2591e2f8d0c6fc714fe57df3224f2cc7f9a552",
+      "size_bytes": 35941,
+      "source": "generated"
+    },
+    {
+      "product_id": "4a23f1ae-aaa7-40e1-e527-a57aca239a2a",
+      "business": "Camilan Aulia Rawamangun",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f0700bb8fae18d190b050ec350d9",
+      "object_key": "product/d3a0f0700bb8fae18d190b050ec350d9",
+      "sha256": "41d7bcb5399fe9f3cf8715aed3429f2300781b515a5b649111ade26fb432279f",
+      "size_bytes": 35093,
+      "source": "generated"
+    },
+    {
+      "product_id": "41860ed9-6dff-6fb2-d7e8-95d08fed046a",
+      "business": "Camilan Aulia Rawamangun",
+      "name": "Keripik Tempe Daun Jeruk",
+      "image_id": "d3a0f07036acc4c45ee8d9c833d93f7a",
+      "object_key": "product/d3a0f07036acc4c45ee8d9c833d93f7a",
+      "sha256": "306d88663afad15f5d330bb1dce006e3f80880bcdb269a2abd7457b4023940d5",
+      "size_bytes": 33332,
+      "source": "preserved"
+    },
+    {
+      "product_id": "4b3e6f9d-2628-752c-4122-97c17c04db8a",
+      "business": "Camilan Aulia Rawamangun",
+      "name": "Makaroni Pedas",
+      "image_id": "d3a0f07049e0945a7040a5b35a415c71",
+      "object_key": "product/d3a0f07049e0945a7040a5b35a415c71",
+      "sha256": "8cb8982eb97a7f3156ef9c2f5d27640af8a3fc0b459985bd5f7c8c2cd06f4964",
+      "size_bytes": 35407,
+      "source": "generated"
+    },
+    {
+      "product_id": "b2d67a63-7184-134f-5865-1a5b41ff588a",
+      "business": "Camilan Bayu Banyumas",
+      "name": "Basreng Daun Jeruk",
+      "image_id": "d3a0f0704c0e54b0d17c7de2b0612b0b",
+      "object_key": "product/d3a0f0704c0e54b0d17c7de2b0612b0b",
+      "sha256": "71cd2ac77b0f7a50cd668a99ff1b34b54c75d67e68ca1ec2d9d585e845e678bb",
+      "size_bytes": 34889,
+      "source": "generated"
+    },
+    {
+      "product_id": "d2f12d28-6e78-f3f3-cd85-131f04780af1",
+      "business": "Camilan Bayu Banyumas",
+      "name": "Kacang Bawang",
+      "image_id": "d3a0f0700f42e0d0f9e884810694e3a1",
+      "object_key": "product/d3a0f0700f42e0d0f9e884810694e3a1",
+      "sha256": "2ef4abdd175baa98a7fddd3e162807ee36916f588908f6bba565bbf486f6e3dd",
+      "size_bytes": 33655,
+      "source": "generated"
+    },
+    {
+      "product_id": "f03c3847-50a1-f476-c0f4-74a721d83606",
+      "business": "Camilan Bayu Banyumas",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f07061a25b8c23b6bad6572828d9",
+      "object_key": "product/d3a0f07061a25b8c23b6bad6572828d9",
+      "sha256": "21bb3da7fa0fe46c4fe4fa6374ae691c54c6f900c0f8b72d0a9d726a2b5e9749",
+      "size_bytes": 35937,
+      "source": "generated"
+    },
+    {
+      "product_id": "e4e25998-ddc0-1dc1-fc24-51cf832664d6",
+      "business": "Camilan Bayu Banyumas",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f0705286b0c08863511d4d5c3ea3",
+      "object_key": "product/d3a0f0705286b0c08863511d4d5c3ea3",
+      "sha256": "07bf2fe9e49b631ba4ff7f0ca6104bace24dec16fbfe4b207fd69762922b80f0",
+      "size_bytes": 35196,
+      "source": "generated"
+    },
+    {
+      "product_id": "203ff93b-3917-596b-dcd7-3d74abd0f729",
+      "business": "Camilan Bayu Banyumas",
+      "name": "Keripik Tempe Banyumas",
+      "image_id": "d3a0f0703d1d5a03d3fb94fa23c2b3b4",
+      "object_key": "product/d3a0f0703d1d5a03d3fb94fa23c2b3b4",
+      "sha256": "9eaf889189dc6bc6571d274eef47d7da007d091ed009329a4c03e166ba48b5c1",
+      "size_bytes": 34044,
+      "source": "preserved"
+    },
+    {
+      "product_id": "a5cef32b-5a04-4f13-dff0-d3c86aba2539",
+      "business": "Camilan Bayu Banyumas",
+      "name": "Makaroni Pedas",
+      "image_id": "d3a0f070c42776c3260c199049fed15e",
+      "object_key": "product/d3a0f070c42776c3260c199049fed15e",
+      "sha256": "d7cc6fb5f2168fd04674cd7c6fbdaa5d2cc3a91ceaf4a668786339d07dd4ec3c",
+      "size_bytes": 34913,
+      "source": "generated"
+    },
+    {
+      "product_id": "43414ee5-9dfb-983d-e365-0334b18e4e21",
+      "business": "Camilan Doni Lampung",
+      "name": "Basreng Daun Jeruk",
+      "image_id": "d3a0f0704039453d5ac045ad06279da8",
+      "object_key": "product/d3a0f0704039453d5ac045ad06279da8",
+      "sha256": "296456e90ec4213f694b52e610e99e97517375f3802ae9ed4c3918f62ecbb65e",
+      "size_bytes": 25989,
+      "source": "generated"
+    },
+    {
+      "product_id": "d34d03ea-7403-5cdf-739c-549e88c5133d",
+      "business": "Camilan Doni Lampung",
+      "name": "Kacang Bawang",
+      "image_id": "d3a0f07024dafdee8052f89443eec2fa",
+      "object_key": "product/d3a0f07024dafdee8052f89443eec2fa",
+      "sha256": "280a7aa487d0b2524acb403ab52514cd74b0a420b411940c3fcf5401f4481153",
+      "size_bytes": 26097,
+      "source": "generated"
+    },
+    {
+      "product_id": "e04df27d-3c34-173a-f93e-ff1439f64e56",
+      "business": "Camilan Doni Lampung",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f07035be3c7d9f8635f0625466db",
+      "object_key": "product/d3a0f07035be3c7d9f8635f0625466db",
+      "sha256": "bd89765c6c420e8d9874a5834775e1abe7ed5234f99864c50671a0f9c544cf45",
+      "size_bytes": 25145,
+      "source": "generated"
+    },
+    {
+      "product_id": "03e4d973-1fa7-9d00-5d93-7ed7486ffd6e",
+      "business": "Camilan Doni Lampung",
+      "name": "Keripik Pisang Manis Lampung",
+      "image_id": "d3a0f070e5c972a09c051079188a3dec",
+      "object_key": "product/d3a0f070e5c972a09c051079188a3dec",
+      "sha256": "6ba96e93b596696d1c62f3801564258389c15e3f8792b4192fb94a5a94a69eb2",
+      "size_bytes": 21750,
+      "source": "preserved"
+    },
+    {
+      "product_id": "ffd671a8-a390-4fdb-9bf5-394f7544203a",
+      "business": "Camilan Doni Lampung",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f0706ce4da15fa454b054bf362f7",
+      "object_key": "product/d3a0f0706ce4da15fa454b054bf362f7",
+      "sha256": "c3e8f182c55564bb3f8275fa27ce9d4a65444224b991ce98ffdd2f888f2fba91",
+      "size_bytes": 26648,
+      "source": "generated"
+    },
+    {
+      "product_id": "065a8ac9-1681-81f3-7dcb-754e347a617c",
+      "business": "Camilan Doni Lampung",
+      "name": "Makaroni Pedas",
+      "image_id": "d3a0f0707b9ac1f205601819cebbd684",
+      "object_key": "product/d3a0f0707b9ac1f205601819cebbd684",
+      "sha256": "d8e8417d4a1ac8986d5db1827048718786403e07753d923f4bfd355978657b47",
+      "size_bytes": 26165,
+      "source": "generated"
+    },
+    {
+      "product_id": "96df21a6-40b2-11fc-db65-74bbcf51d95c",
+      "business": "Camilan Intan Cibinong",
+      "name": "Basreng Daun Jeruk",
+      "image_id": "d3a0f0702b848a1a850c1e1a24883a18",
+      "object_key": "product/d3a0f0702b848a1a850c1e1a24883a18",
+      "sha256": "df618ecc237dd216496f424c59fec63c828f18dced9da255645ff3177894aeaa",
+      "size_bytes": 31749,
+      "source": "generated"
+    },
+    {
+      "product_id": "450630b1-70dc-2d68-f43c-e6f530b8ed17",
+      "business": "Camilan Intan Cibinong",
+      "name": "Kacang Bawang",
+      "image_id": "d3a0f070fd61151ad259600c6fa11167",
+      "object_key": "product/d3a0f070fd61151ad259600c6fa11167",
+      "sha256": "13b142e192b2bb72599f407bf6e69effde909f31633053ed47345d7dd34322aa",
+      "size_bytes": 26643,
+      "source": "generated"
+    },
+    {
+      "product_id": "0254c0db-57cf-e0ad-59b6-1fcce4bbaf27",
+      "business": "Camilan Intan Cibinong",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f0705f4e2ab4d7fbaf1e04330a24",
+      "object_key": "product/d3a0f0705f4e2ab4d7fbaf1e04330a24",
+      "sha256": "9641bdd22f34aacf6cc795b8de265dbe21fe0c083c4df8c1bf3ceb60d4e44564",
+      "size_bytes": 32222,
+      "source": "generated"
+    },
+    {
+      "product_id": "dc1d1f57-2d32-dde9-b893-057a295afb48",
+      "business": "Camilan Intan Cibinong",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f070a7e3e1dd583d7ddeb9680b4b",
+      "object_key": "product/d3a0f070a7e3e1dd583d7ddeb9680b4b",
+      "sha256": "8930cb893726d8ff5ec18bd00c572c430b644639e0307ccfe3f28f65d1c27353",
+      "size_bytes": 31299,
+      "source": "generated"
+    },
+    {
+      "product_id": "2ed08362-28f7-2978-9b62-7e192ba496fb",
+      "business": "Camilan Intan Cibinong",
+      "name": "Keripik Talas Balado",
+      "image_id": "d3a0f07087311405b656ea06b1d7a8e6",
+      "object_key": "product/d3a0f07087311405b656ea06b1d7a8e6",
+      "sha256": "8bfb17d59c467c16b5708026b26de4ddc7df33df3692b315a5f5b64aa50c5388",
+      "size_bytes": 30442,
+      "source": "preserved"
+    },
+    {
+      "product_id": "17e5f302-94e0-c217-88f8-e4ebb01e4b3b",
+      "business": "Camilan Intan Cibinong",
+      "name": "Makaroni Pedas",
+      "image_id": "d3a0f0705cc9d8cd3c05183e67ca5cf3",
+      "object_key": "product/d3a0f0705cc9d8cd3c05183e67ca5cf3",
+      "sha256": "9a0bc5bd0a58c9d1fdb075da8d97ac03cfa0d817b9295f971e7fc12d203bbba1",
+      "size_bytes": 28658,
+      "source": "generated"
+    },
+    {
+      "product_id": "55e88884-5d59-0a42-168e-c7e005abefa3",
+      "business": "Camilan Salma Kelapa Dua",
+      "name": "Basreng Daun Jeruk",
+      "image_id": "d3a0f070b5ca1f9b0a1b73f5facec85f",
+      "object_key": "product/d3a0f070b5ca1f9b0a1b73f5facec85f",
+      "sha256": "9644eb4183feb90d3a6e9d32613c879b6a212e0126ed80bae50e4169dc589f86",
+      "size_bytes": 29756,
+      "source": "generated"
+    },
+    {
+      "product_id": "23653e4c-01a7-63c8-6058-a06ad523f49a",
+      "business": "Camilan Salma Kelapa Dua",
+      "name": "Kacang Bawang",
+      "image_id": "d3a0f070e7a4d28f44328fc07f46ab4a",
+      "object_key": "product/d3a0f070e7a4d28f44328fc07f46ab4a",
+      "sha256": "b3b3fead7a306cada3b3e5c7092a5eaeed9607d75a97ddfc56fb5e063ca1e952",
+      "size_bytes": 28918,
+      "source": "generated"
+    },
+    {
+      "product_id": "007ab1f5-faef-52e6-c843-e85f0f3d736f",
+      "business": "Camilan Salma Kelapa Dua",
+      "name": "Kacang Oven Daun Jeruk",
+      "image_id": "d3a0f0709abde0149f27ad1766fb60c6",
+      "object_key": "product/d3a0f0709abde0149f27ad1766fb60c6",
+      "sha256": "fee2ee818e8d35b19276aa19795d65014d59486c7406a22a628bfd3f93ba73ad",
+      "size_bytes": 35412,
+      "source": "preserved"
+    },
+    {
+      "product_id": "077a1017-ab43-e78a-f259-57d1c04275a6",
+      "business": "Camilan Salma Kelapa Dua",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f070cc88bd2736c9a4a7521d5b00",
+      "object_key": "product/d3a0f070cc88bd2736c9a4a7521d5b00",
+      "sha256": "e10f5fa83dabc4d89aa7bee687aa827b30e674b2d6b0fdf521c74f5b1508e834",
+      "size_bytes": 28376,
+      "source": "generated"
+    },
+    {
+      "product_id": "72cf4447-5acc-4164-8f1d-bb76b2f79e3f",
+      "business": "Camilan Salma Kelapa Dua",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f0700001df0bdc945650e88d18cd",
+      "object_key": "product/d3a0f0700001df0bdc945650e88d18cd",
+      "sha256": "e9ce1674b061a53b0df9b686d45765cb0c3393457a3bef2ac82781fba1409754",
+      "size_bytes": 28965,
+      "source": "generated"
+    },
+    {
+      "product_id": "3bdcaaf9-0ea9-7574-0d9d-2455a07beffb",
+      "business": "Camilan Salma Kelapa Dua",
+      "name": "Makaroni Pedas",
+      "image_id": "d3a0f070c7b089f98fe8a3244e5c3df2",
+      "object_key": "product/d3a0f070c7b089f98fe8a3244e5c3df2",
+      "sha256": "2dc9cf9515eed5ea23e04c01fb568d8648302fd28c8573a554244b5c9066b41c",
+      "size_bytes": 28990,
+      "source": "generated"
+    },
+    {
+      "product_id": "e3ef149a-45e6-e536-b37d-4e6501611499",
+      "business": "Camilan Zainal Lombok",
+      "name": "Kacang Bawang Pedas",
+      "image_id": "d3a0f070bb5666b3303fbcbbc3e58721",
+      "object_key": "product/d3a0f070bb5666b3303fbcbbc3e58721",
+      "sha256": "d4d4ec0bcdbd6b7b3d8f2bf71f29a4030fc777b9875c723588d44c4a1f35f6c4",
+      "size_bytes": 31364,
+      "source": "generated"
+    },
+    {
+      "product_id": "33d6b0f1-d4b3-7409-771c-1b4cab0b4c07",
+      "business": "Camilan Zainal Lombok",
+      "name": "Kacang Mete Panggang",
+      "image_id": "d3a0f07085971e3fb6df1098fc11aa95",
+      "object_key": "product/d3a0f07085971e3fb6df1098fc11aa95",
+      "sha256": "c6bd802733a3aa7efab8b25bd3c35d6c3f37f2e07e879c875a080ebbfc0b9bd6",
+      "size_bytes": 28975,
+      "source": "generated"
+    },
+    {
+      "product_id": "281571b2-a9d5-0167-90ad-640dcf9e12a2",
+      "business": "Camilan Zainal Lombok",
+      "name": "Keripik Pelecing Lombok",
+      "image_id": "d3a0f0706135ccfade2a38abdcfa2024",
+      "object_key": "product/d3a0f0706135ccfade2a38abdcfa2024",
+      "sha256": "753441ae6810b4b202857c08e6c3a2b0d995166b83135aa946e9395bcb47e5e0",
+      "size_bytes": 33730,
+      "source": "preserved"
+    },
+    {
+      "product_id": "f1687c3c-1ef3-dcc9-8230-8101af38a93c",
+      "business": "Camilan Zainal Lombok",
+      "name": "Keripik Rumput Laut",
+      "image_id": "d3a0f070f64064d052640d7978c56f0c",
+      "object_key": "product/d3a0f070f64064d052640d7978c56f0c",
+      "sha256": "4cc5a9bb84bef897687810761203a9d1e969e3c8da80bf51f412b424dd630c06",
+      "size_bytes": 31381,
+      "source": "generated"
+    },
+    {
+      "product_id": "b78b17f9-8a59-582b-0045-a6c578553364",
+      "business": "Camilan Zainal Lombok",
+      "name": "Kue Kering Wijen",
+      "image_id": "d3a0f070337c813d72d67d2bc6b7b0e0",
+      "object_key": "product/d3a0f070337c813d72d67d2bc6b7b0e0",
+      "sha256": "5e6f03edbbd9e250f4e032945f94ebb8d25b81d4325e2e715f51f272c11edf37",
+      "size_bytes": 30554,
+      "source": "generated"
+    },
+    {
+      "product_id": "a463a4b5-05c2-c991-7c14-d5edc54a1559",
+      "business": "Camilan Zainal Lombok",
+      "name": "Stik Ubi Ungu",
+      "image_id": "d3a0f0703b5e4585d99c86fb82700521",
+      "object_key": "product/d3a0f0703b5e4585d99c86fb82700521",
+      "sha256": "b5aa6b2608bba7090cefb6663eccb7d536061a13b1884413caf846f5a594c3c8",
+      "size_bytes": 29184,
+      "source": "generated"
+    },
+    {
+      "product_id": "0fc6d576-bbf7-add5-6ff4-8b6900e1c721",
+      "business": "Dapur Bagas Pamulang",
+      "name": "Nasi Ayam Sambal Matah",
+      "image_id": "d3a0f070273b159bfe571d60571de383",
+      "object_key": "product/d3a0f070273b159bfe571d60571de383",
+      "sha256": "16f75b1e848163144633f0da779ae3953b13a9aea89534b629d435a042e5e2ca",
+      "size_bytes": 28995,
+      "source": "generated"
+    },
+    {
+      "product_id": "a87b2e69-4899-db4f-157c-3ed7c3a294fd",
+      "business": "Dapur Bagas Pamulang",
+      "name": "Nasi Ayam Teriyaki",
+      "image_id": "d3a0f070abf6f713361e90905005aebb",
+      "object_key": "product/d3a0f070abf6f713361e90905005aebb",
+      "sha256": "26202979f8f0210143f00e46486d5bd026a3cbb529754c63e5d14abcf9251a11",
+      "size_bytes": 31062,
+      "source": "generated"
+    },
+    {
+      "product_id": "5db13d4f-b6b3-297f-7597-d88aab9542b1",
+      "business": "Dapur Bagas Pamulang",
+      "name": "Nasi Cumi Cabe Ijo",
+      "image_id": "d3a0f070fa0e3d2e06a2b1937653681d",
+      "object_key": "product/d3a0f070fa0e3d2e06a2b1937653681d",
+      "sha256": "b73680cd195485cddff8063b698d08cb769cb7c40043366fadee7c8037b8c3b7",
+      "size_bytes": 28807,
+      "source": "generated"
+    },
+    {
+      "product_id": "6b63e9ab-a6af-492c-2f7f-cc5b461d0f85",
+      "business": "Dapur Bagas Pamulang",
+      "name": "Nasi Jamur Crispy",
+      "image_id": "d3a0f070f15fb1b160a733f0d4cf4f63",
+      "object_key": "product/d3a0f070f15fb1b160a733f0d4cf4f63",
+      "sha256": "d38542219c0e2317d72e11a85774de2cf3b2e85b69d09965e0bbecdb19adcd2c",
+      "size_bytes": 28562,
+      "source": "generated"
+    },
+    {
+      "product_id": "94124f50-f9ed-358c-df37-08cb15b652f1",
+      "business": "Dapur Bagas Pamulang",
+      "name": "Nasi Tongkol Suwir Pamulang",
+      "image_id": "d3a0f070df69cf2b0ed40cecadf8d079",
+      "object_key": "product/d3a0f070df69cf2b0ed40cecadf8d079",
+      "sha256": "16056f4c5b7d8fefd8b52d88f390f914b678d021b1457643737911501d399f9d",
+      "size_bytes": 34918,
+      "source": "preserved"
+    },
+    {
+      "product_id": "f90203a0-6356-a47c-1455-3f3e7a528aed",
+      "business": "Dapur Bagas Pamulang",
+      "name": "Paket Lauk Rumahan",
+      "image_id": "d3a0f070b199c1b17828978da58a62ea",
+      "object_key": "product/d3a0f070b199c1b17828978da58a62ea",
+      "sha256": "2f9a1ac2beda375b5b3491712bdabba42482a33773329a0b34dc7b77650342f0",
+      "size_bytes": 30342,
+      "source": "generated"
+    },
+    {
+      "product_id": "04b4dbd3-4428-5db9-f9d8-a74a8abf6306",
+      "business": "Dapur Mbak Sari",
+      "name": "Kacang Bawang Renyah",
+      "image_id": "d3a0f070f277a3be0f55fff0c27f563d",
+      "object_key": "product/d3a0f070f277a3be0f55fff0c27f563d",
+      "sha256": "3fd41dc28a51a55cd179261daadc913fe73d777b665f1012420f4d38d0f3672b",
+      "size_bytes": 47056,
+      "source": "preserved"
+    },
+    {
+      "product_id": "f5bf0f86-19ba-0edd-92f1-00b55c26cc34",
+      "business": "Dapur Mbak Sari",
+      "name": "Keripik Pisang Cokelat",
+      "image_id": "d3a0f07019dd93f229f58f6a9ef1c1e1",
+      "object_key": "product/d3a0f07019dd93f229f58f6a9ef1c1e1",
+      "sha256": "e7e6a2cbd41f7cad30049a3d48980cb031c4c99529b769ed748682b3aaab4d69",
+      "size_bytes": 45394,
+      "source": "preserved"
+    },
+    {
+      "product_id": "9f9b19a5-ef70-3497-dccf-fa9575ed5969",
+      "business": "Dapur Mbak Sari",
+      "name": "Keripik Singkong Balado",
+      "image_id": "d3a0f070901ffb2ddcf545be9844779f",
+      "object_key": "product/d3a0f070901ffb2ddcf545be9844779f",
+      "sha256": "19f5dbe5ae60f033682978ef05d6c86cb55e45fa1b610970328f558b74df9441",
+      "size_bytes": 45684,
+      "source": "preserved"
+    },
+    {
+      "product_id": "13e4f603-b3f2-fb31-a347-1908adead5ff",
+      "business": "Dapur Nabila Tebet",
+      "name": "Nasi Ayam Kemangi Tebet",
+      "image_id": "d3a0f07075d1e3e6c138fa44e93d6ab6",
+      "object_key": "product/d3a0f07075d1e3e6c138fa44e93d6ab6",
+      "sha256": "2c5bdb63913dc0e2fbd062964407d1ca783fbda1870e0706ee045c57d0e1f940",
+      "size_bytes": 29054,
+      "source": "preserved"
+    },
+    {
+      "product_id": "26029d63-1e2a-d91f-aaa4-69155a8783d0",
+      "business": "Dapur Nabila Tebet",
+      "name": "Nasi Ayam Sambal Matah",
+      "image_id": "d3a0f070baa0fe073944f9b506c351cf",
+      "object_key": "product/d3a0f070baa0fe073944f9b506c351cf",
+      "sha256": "2462d2a4aa5769cda79f9934d598f0deacaa22593eb6bb045e947e3c7c2dc2eb",
+      "size_bytes": 29119,
+      "source": "generated"
+    },
+    {
+      "product_id": "be5916bc-b2b1-a3a4-f824-ca2b4e3c1a29",
+      "business": "Dapur Nabila Tebet",
+      "name": "Nasi Ayam Teriyaki",
+      "image_id": "d3a0f070190e8f80eac1f6d8254a17f9",
+      "object_key": "product/d3a0f070190e8f80eac1f6d8254a17f9",
+      "sha256": "377b0156c1ac0dff8d612567c49fe51b7376563cd763c6e48002a52f9bc6686d",
+      "size_bytes": 27107,
+      "source": "generated"
+    },
+    {
+      "product_id": "44f18e42-806f-b95d-08ff-717ef604bf57",
+      "business": "Dapur Nabila Tebet",
+      "name": "Nasi Cumi Cabe Ijo",
+      "image_id": "d3a0f070e93c2e0c168855cfc5c6295c",
+      "object_key": "product/d3a0f070e93c2e0c168855cfc5c6295c",
+      "sha256": "e94f7029ca2f76d75e64f0e4afe4ad52a4fcb38ffea0c9870066fbdb17578b71",
+      "size_bytes": 28152,
+      "source": "generated"
+    },
+    {
+      "product_id": "d5cdee75-e290-1184-1dbe-886b1a4ac254",
+      "business": "Dapur Nabila Tebet",
+      "name": "Nasi Jamur Crispy",
+      "image_id": "d3a0f07061dba99ac5d0e9dff4397777",
+      "object_key": "product/d3a0f07061dba99ac5d0e9dff4397777",
+      "sha256": "dd8823d8ceb182549f22660665fca3e1afe1e16242f644239444a45af391b9c0",
+      "size_bytes": 28579,
+      "source": "generated"
+    },
+    {
+      "product_id": "496a91f1-a03b-c0de-dcbb-3ef3c6a2fd1f",
+      "business": "Dapur Nabila Tebet",
+      "name": "Paket Lauk Rumahan",
+      "image_id": "d3a0f07030161bcb60425356b5ef65d4",
+      "object_key": "product/d3a0f07030161bcb60425356b5ef65d4",
+      "sha256": "f7a7b49e32f6dcf01088b0e2c51bb5a6668d2b84325d179aeb8925da0aff6db8",
+      "size_bytes": 29522,
+      "source": "generated"
+    },
+    {
+      "product_id": "11efbd62-7da2-12b5-22b4-9ee0c232b9e9",
+      "business": "Dapur Putri Kebon Jeruk",
+      "name": "Nasi Ayam Sambal Matah",
+      "image_id": "d3a0f070ed64b7b2f33cce7c613cd7de",
+      "object_key": "product/d3a0f070ed64b7b2f33cce7c613cd7de",
+      "sha256": "f9c78a734d3016b45baeb0cb3b55f0b1dcb2c90012e58331364603384f74bcd2",
+      "size_bytes": 28092,
+      "source": "generated"
+    },
+    {
+      "product_id": "f51af4f6-bfe5-5e97-dae3-611f122ebeac",
+      "business": "Dapur Putri Kebon Jeruk",
+      "name": "Nasi Ayam Suwir Kecombrang",
+      "image_id": "d3a0f07028306c086b94ed9e9ccd3125",
+      "object_key": "product/d3a0f07028306c086b94ed9e9ccd3125",
+      "sha256": "94fb12a5df649246e84b6ee3244f20592dc4f3ed2a67c22dc3c5bcc4fff1b5c8",
+      "size_bytes": 29496,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e7b0fe7e-a513-f287-b76a-aa1cd615dea9",
+      "business": "Dapur Putri Kebon Jeruk",
+      "name": "Nasi Ayam Teriyaki",
+      "image_id": "d3a0f07070efdd010b568c06189f3da2",
+      "object_key": "product/d3a0f07070efdd010b568c06189f3da2",
+      "sha256": "4f8b8eae457924eddadadad25754459ba94a38201923c1b4d3a29f2ead4eee9e",
+      "size_bytes": 28039,
+      "source": "generated"
+    },
+    {
+      "product_id": "3db0d92c-0c34-3249-11ed-5c5938215c3f",
+      "business": "Dapur Putri Kebon Jeruk",
+      "name": "Nasi Cumi Cabe Ijo",
+      "image_id": "d3a0f0703db8717845efcd80e314f37a",
+      "object_key": "product/d3a0f0703db8717845efcd80e314f37a",
+      "sha256": "afebe897c1a03b83f552d1408930bf5c1382e1735a9712e5235089a38b1d2ed6",
+      "size_bytes": 26770,
+      "source": "generated"
+    },
+    {
+      "product_id": "8ae1a6df-b389-c088-87b1-b0bb2792f83c",
+      "business": "Dapur Putri Kebon Jeruk",
+      "name": "Nasi Jamur Crispy",
+      "image_id": "d3a0f07092a2cf74c0fb5fe74805943c",
+      "object_key": "product/d3a0f07092a2cf74c0fb5fe74805943c",
+      "sha256": "62e0c9bf33d31b5f3d4c51bda5c23bd53266f54844c3cc68d5dbafee15a76a89",
+      "size_bytes": 27899,
+      "source": "generated"
+    },
+    {
+      "product_id": "cfe972e6-0e86-e89b-b68a-f8843b3875e0",
+      "business": "Dapur Putri Kebon Jeruk",
+      "name": "Paket Lauk Rumahan",
+      "image_id": "d3a0f0705e8d439d80041b1138be81b7",
+      "object_key": "product/d3a0f0705e8d439d80041b1138be81b7",
+      "sha256": "ff51e59a1373549d5d0614303d174a949c08d8959e9709f0de7481807ee95d65",
+      "size_bytes": 26679,
+      "source": "generated"
+    },
+    {
+      "product_id": "81adfb2a-2d54-1095-41d8-94b94e288595",
+      "business": "Dapur Rehan Pekayon",
+      "name": "Nasi Ayam Sambal Matah",
+      "image_id": "d3a0f070dc7f317c7d289a16df7a0ee0",
+      "object_key": "product/d3a0f070dc7f317c7d289a16df7a0ee0",
+      "sha256": "515e0394f17144c7a36ff68fc908b65380ad3da17ea87e7d1659e4ec6fc2a7a4",
+      "size_bytes": 27165,
+      "source": "generated"
+    },
+    {
+      "product_id": "7b4be869-e2a6-3c60-ad78-ae3183d9396b",
+      "business": "Dapur Rehan Pekayon",
+      "name": "Nasi Ayam Serundeng Pekayon",
+      "image_id": "d3a0f0708f1123861f7ebd11a2074125",
+      "object_key": "product/d3a0f0708f1123861f7ebd11a2074125",
+      "sha256": "d2727a4616f1baa088948144c9dc8ffbbb115ca5c172491381d55e0e886f6d84",
+      "size_bytes": 26388,
+      "source": "preserved"
+    },
+    {
+      "product_id": "a4e24072-0061-6cb1-1275-ca30d8b46cd7",
+      "business": "Dapur Rehan Pekayon",
+      "name": "Nasi Ayam Teriyaki",
+      "image_id": "d3a0f070618df7a12308da3990242970",
+      "object_key": "product/d3a0f070618df7a12308da3990242970",
+      "sha256": "113a0d1a1d923e951f11953b813e88b0c48a919217d6dfa69b3ddab6d480b65e",
+      "size_bytes": 29006,
+      "source": "generated"
+    },
+    {
+      "product_id": "304283a0-4c92-fc0c-c7d5-9eb661c3b0fb",
+      "business": "Dapur Rehan Pekayon",
+      "name": "Nasi Cumi Cabe Ijo",
+      "image_id": "d3a0f070b0aec2a1f10c442b4a34a179",
+      "object_key": "product/d3a0f070b0aec2a1f10c442b4a34a179",
+      "sha256": "314171fff13ebec02e0fa9bbc5cabaf35fbcb409495a369a2ea2ecb15323fffd",
+      "size_bytes": 27859,
+      "source": "generated"
+    },
+    {
+      "product_id": "73e71ff5-fcda-881a-649a-006c5a78e5a4",
+      "business": "Dapur Rehan Pekayon",
+      "name": "Nasi Jamur Crispy",
+      "image_id": "d3a0f070512009de23bf00da7e8c84e3",
+      "object_key": "product/d3a0f070512009de23bf00da7e8c84e3",
+      "sha256": "e56f8d71d71c012e0ff98d28b216fa193f20bf320aef3499db7f56742ffd45ca",
+      "size_bytes": 28472,
+      "source": "generated"
+    },
+    {
+      "product_id": "cee90373-87de-c201-1d05-b794c973edee",
+      "business": "Dapur Rehan Pekayon",
+      "name": "Paket Lauk Rumahan",
+      "image_id": "d3a0f070aaddd4762900b2b63ccbd6a9",
+      "object_key": "product/d3a0f070aaddd4762900b2b63ccbd6a9",
+      "sha256": "7b679360d91cffcc0028319295431ccdd7dd9079aba83c993f942e15b3834d57",
+      "size_bytes": 28377,
+      "source": "generated"
+    },
+    {
+      "product_id": "c05c6c5e-01df-c43c-81fb-1d99414f518e",
+      "business": "Dapur Ridwan Medan",
+      "name": "Bika Ambon Mini",
+      "image_id": "d3a0f070b7802103b6fbdd123afb388b",
+      "object_key": "product/d3a0f070b7802103b6fbdd123afb388b",
+      "sha256": "817ba1840167baf9454ef5eaa6601f7fbda95d6536b067f7cf33c809087d35fd",
+      "size_bytes": 26610,
+      "source": "generated"
+    },
+    {
+      "product_id": "ead65705-7462-7032-971a-5db6db65b0a0",
+      "business": "Dapur Ridwan Medan",
+      "name": "Bolu Gulung Pandan",
+      "image_id": "d3a0f070544620ec8dc7eed93910dc18",
+      "object_key": "product/d3a0f070544620ec8dc7eed93910dc18",
+      "sha256": "231a4cd9493cdec95edafffaccecfb709df16d97f98ad1c9b5696e05057f7b15",
+      "size_bytes": 26656,
+      "source": "generated"
+    },
+    {
+      "product_id": "5455790f-481b-d882-3c30-1cfd727ac6ab",
+      "business": "Dapur Ridwan Medan",
+      "name": "Brownies Kacang",
+      "image_id": "d3a0f0707823084538d34c951c43f826",
+      "object_key": "product/d3a0f0707823084538d34c951c43f826",
+      "sha256": "ebe30d06c9a6dfbbcafc2bd453e39da92958afbc58d495e878e134eda1ea9bcb",
+      "size_bytes": 27854,
+      "source": "generated"
+    },
+    {
+      "product_id": "e016471c-44d9-c83f-048b-ad106aaccd7c",
+      "business": "Dapur Ridwan Medan",
+      "name": "Kue Lapis Legit Mini",
+      "image_id": "d3a0f07030e92e018b22e43bd01e6e9e",
+      "object_key": "product/d3a0f07030e92e018b22e43bd01e6e9e",
+      "sha256": "72342794b1414bdf9d2f7c7a1783cb19f0f6cddc82e1661e45505aaa400aa253",
+      "size_bytes": 27097,
+      "source": "generated"
+    },
+    {
+      "product_id": "a62709f1-9f0a-3130-5768-db84537628fd",
+      "business": "Dapur Ridwan Medan",
+      "name": "Kue Sus Isi Vla",
+      "image_id": "d3a0f0701caaa3b662f39d219e4c352b",
+      "object_key": "product/d3a0f0701caaa3b662f39d219e4c352b",
+      "sha256": "7733f2325c868be9acabced531fd9970c3a16822ce1ba2c3c2ef14b9792c93e5",
+      "size_bytes": 25507,
+      "source": "generated"
+    },
+    {
+      "product_id": "793d36ec-72d5-dcc3-da0d-0bcfea4a88a1",
+      "business": "Dapur Ridwan Medan",
+      "name": "Kue Talam Pandan Medan",
+      "image_id": "d3a0f070ebdd5fc01bd2ddee0c26fdb5",
+      "object_key": "product/d3a0f070ebdd5fc01bd2ddee0c26fdb5",
+      "sha256": "4bde95cb4549d919bf006df5d999d55482fffdbc83627ef8a25fe5dc3989278a",
+      "size_bytes": 16112,
+      "source": "preserved"
+    },
+    {
+      "product_id": "2f081c99-be02-9ef9-de88-2fee4bb0d94c",
+      "business": "Gerabah Wulan Serang",
+      "name": "Celengan Gerabah",
+      "image_id": "d3a0f0700b9813a2f3f684275664c659",
+      "object_key": "product/d3a0f0700b9813a2f3f684275664c659",
+      "sha256": "d12a03ccb3d7a2083aac400fef04e575c61ca3052c81bc9509618d33eebc4b60",
+      "size_bytes": 19338,
+      "source": "generated"
+    },
+    {
+      "product_id": "97050b35-0eb2-80f7-3732-b4dff6604eda",
+      "business": "Gerabah Wulan Serang",
+      "name": "Piring Hias Gerabah",
+      "image_id": "d3a0f07046e53710afa469a8a4977081",
+      "object_key": "product/d3a0f07046e53710afa469a8a4977081",
+      "sha256": "74cd6752c571106a84176abb1e9ab5de9bf93f3c372fc91467b620f871f1ce0e",
+      "size_bytes": 24278,
+      "source": "generated"
+    },
+    {
+      "product_id": "7c95d88f-43a6-877e-1309-065eed98e5e0",
+      "business": "Gerabah Wulan Serang",
+      "name": "Pot Gerabah Kecil",
+      "image_id": "d3a0f070cac2ae3a79e87d3d6f84ef43",
+      "object_key": "product/d3a0f070cac2ae3a79e87d3d6f84ef43",
+      "sha256": "7fd7bf3e69bcedd8dfb0306264fa6e8951a3250ce161befa48aa3b6db4486d21",
+      "size_bytes": 19070,
+      "source": "generated"
+    },
+    {
+      "product_id": "826e6b22-94a8-617b-3cfd-05faea921ca3",
+      "business": "Gerabah Wulan Serang",
+      "name": "Pot Gerabah Motif Daun",
+      "image_id": "d3a0f070bf8ab50967427fd8794a6277",
+      "object_key": "product/d3a0f070bf8ab50967427fd8794a6277",
+      "sha256": "f66367b56aad7dbfcc61a366ead78fd6d50f49ff90fdde62d3b7a09bccc7382e",
+      "size_bytes": 18420,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e8af4f57-2adf-b755-52ec-cd2622bd16ce",
+      "business": "Gerabah Wulan Serang",
+      "name": "Tempat Lilin Tanah Liat",
+      "image_id": "d3a0f070330c9da60cbdb0dbf0e662e9",
+      "object_key": "product/d3a0f070330c9da60cbdb0dbf0e662e9",
+      "sha256": "b97015686bf777e42ed7d126ad24997db33affaf2c5808dedf74147c659170e6",
+      "size_bytes": 19027,
+      "source": "generated"
+    },
+    {
+      "product_id": "0ac79a58-e8b2-332f-b2bd-e9ecb39f9a5f",
+      "business": "Gerabah Wulan Serang",
+      "name": "Vas Gerabah",
+      "image_id": "d3a0f07015b96e127587b30525c60a38",
+      "object_key": "product/d3a0f07015b96e127587b30525c60a38",
+      "sha256": "b9d4169a1ef802046332a4df72396747c56987dce37ca8d787a28dfd49d25016",
+      "size_bytes": 20468,
+      "source": "generated"
+    },
+    {
+      "product_id": "3f6f59d9-58bb-aae4-ce71-67e612732d73",
+      "business": "Jahit Arif Pekayon",
+      "name": "Apron Dapur",
+      "image_id": "d3a0f07090eaa9972c992823ef794382",
+      "object_key": "product/d3a0f07090eaa9972c992823ef794382",
+      "sha256": "97f98814bcf8e1128c418489f73c0d1b3f3997c759d3d234e738a768e2b80b8e",
+      "size_bytes": 30446,
+      "source": "generated"
+    },
+    {
+      "product_id": "f0f14414-e657-64dc-ec4f-2acdfe96bd41",
+      "business": "Jahit Arif Pekayon",
+      "name": "Apron Denim Saku Lebar",
+      "image_id": "d3a0f070ce1d2eef29288d35dcc7404e",
+      "object_key": "product/d3a0f070ce1d2eef29288d35dcc7404e",
+      "sha256": "f8f0fa0e6180560c5be81118f01baa8e87fccf69aef5cc69d8189de562d860ec",
+      "size_bytes": 19168,
+      "source": "preserved"
+    },
+    {
+      "product_id": "94af3608-5ee8-6224-461a-2c9c916aa184",
+      "business": "Jahit Arif Pekayon",
+      "name": "Dompet Kain",
+      "image_id": "d3a0f0706d4cac14b6de016d1c24062c",
+      "object_key": "product/d3a0f0706d4cac14b6de016d1c24062c",
+      "sha256": "d3adc9a809c4de83a86b4332e56c790b46ea3f52a310ba41051495a244ac8254",
+      "size_bytes": 35329,
+      "source": "generated"
+    },
+    {
+      "product_id": "8aa08ddd-b99e-3593-900d-f5e3a4fdeb00",
+      "business": "Jahit Arif Pekayon",
+      "name": "Pouch Katun Motif",
+      "image_id": "d3a0f070b25cbe70f63830f02281905d",
+      "object_key": "product/d3a0f070b25cbe70f63830f02281905d",
+      "sha256": "7137fefad3b98aa01b05cac04ca468eff3faa9f459b693cfbd02a7197f513f56",
+      "size_bytes": 29075,
+      "source": "generated"
+    },
+    {
+      "product_id": "f2d6bc19-a6bb-24b1-ece1-4d57c262a8a0",
+      "business": "Jahit Arif Pekayon",
+      "name": "Scrunchie Batik",
+      "image_id": "d3a0f070748a0734c2c9ee8c67060f95",
+      "object_key": "product/d3a0f070748a0734c2c9ee8c67060f95",
+      "sha256": "91cd14d1b086353be4cd6318e8057ad9551372adbd09c41759476b950e1aa779",
+      "size_bytes": 37776,
+      "source": "generated"
+    },
+    {
+      "product_id": "b4737d14-d9d0-84f5-3b0f-1bf41e5426b6",
+      "business": "Jahit Arif Pekayon",
+      "name": "Tote Bag Kanvas",
+      "image_id": "d3a0f070cc4a9a7c21d2151370d31b2f",
+      "object_key": "product/d3a0f070cc4a9a7c21d2151370d31b2f",
+      "sha256": "3cb53223e8de03bfc49337707e3b77e0dbbd45e1b91611c2c7e58d84088ecf47",
+      "size_bytes": 22807,
+      "source": "generated"
+    },
+    {
+      "product_id": "f33da943-9040-bef9-5641-6700bfae2fd8",
+      "business": "Jahit Zahra Rawamangun",
+      "name": "Apron Dapur",
+      "image_id": "d3a0f070317a112254dfd0a4e396e3b1",
+      "object_key": "product/d3a0f070317a112254dfd0a4e396e3b1",
+      "sha256": "ff422f5ef1653ede289a1e62aad7d7727223c09ef542bb4f97f2d06176ca8c85",
+      "size_bytes": 35890,
+      "source": "generated"
+    },
+    {
+      "product_id": "0a900d8d-76c0-2a09-5913-ccda97f305a1",
+      "business": "Jahit Zahra Rawamangun",
+      "name": "Dompet Kain",
+      "image_id": "d3a0f070ef18b56e9e866e35593a2f1a",
+      "object_key": "product/d3a0f070ef18b56e9e866e35593a2f1a",
+      "sha256": "845ca7794ec7391b0376e1ecab978571f8dee7bdc19f00cf9abea854444b6479",
+      "size_bytes": 32978,
+      "source": "generated"
+    },
+    {
+      "product_id": "9c316aac-1fce-dd8e-18c6-30522111a8e1",
+      "business": "Jahit Zahra Rawamangun",
+      "name": "Pouch Katun Motif",
+      "image_id": "d3a0f0708499b3b1e4ada53a0bf4ead2",
+      "object_key": "product/d3a0f0708499b3b1e4ada53a0bf4ead2",
+      "sha256": "225d2f8a4523509854d8ff3cd924c231f56c995dc387f55cbda3e346b7d30fd2",
+      "size_bytes": 29946,
+      "source": "generated"
+    },
+    {
+      "product_id": "9691d43e-4157-6186-ee16-bf0c81dda2cb",
+      "business": "Jahit Zahra Rawamangun",
+      "name": "Scrunchie Batik",
+      "image_id": "d3a0f07019a43d016fc25ef28b90495f",
+      "object_key": "product/d3a0f07019a43d016fc25ef28b90495f",
+      "sha256": "294b710ebc5e7568d6acdd0ca76b6d0bf6e8c6b4715141db76b29511d671ef27",
+      "size_bytes": 30200,
+      "source": "generated"
+    },
+    {
+      "product_id": "7d260078-4986-f7cc-0d96-d3b7811a899d",
+      "business": "Jahit Zahra Rawamangun",
+      "name": "Tote Bag Kanvas",
+      "image_id": "d3a0f070aa6fce0873b2bb0807f16b5e",
+      "object_key": "product/d3a0f070aa6fce0873b2bb0807f16b5e",
+      "sha256": "515e85d9eea19eeabbdcbda43b1131949c966046aa59e204ead3b2a8eb40cf47",
+      "size_bytes": 34288,
+      "source": "generated"
+    },
+    {
+      "product_id": "175e3255-1126-7f78-1ab5-b86f6f94d890",
+      "business": "Jahit Zahra Rawamangun",
+      "name": "Tote Kanvas Saku Ganda",
+      "image_id": "d3a0f070c3d22dc2061b21ca008087f9",
+      "object_key": "product/d3a0f070c3d22dc2061b21ca008087f9",
+      "sha256": "3715ac5b7cadd410f7c19badfcf4b9ec22267dd1bb9ac10f98d16530b33d05e7",
+      "size_bytes": 11620,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e9df45df-ee35-d422-cbe8-b5bb961dc53e",
+      "business": "Jamu Aisyah Pamulang",
+      "name": "Beras Kencur",
+      "image_id": "d3a0f070c2d9341747ba6ce9748dcb5b",
+      "object_key": "product/d3a0f070c2d9341747ba6ce9748dcb5b",
+      "sha256": "ff6760c7d1c57108c6ec91bdcfab48a5d4133cc5ad7d0c11e580439768371a8d",
+      "size_bytes": 19188,
+      "source": "generated"
+    },
+    {
+      "product_id": "17ef82b4-65c0-782d-b234-7773821da2f5",
+      "business": "Jamu Aisyah Pamulang",
+      "name": "Kunyit Asam",
+      "image_id": "d3a0f07076ba04790acb395c971c47e5",
+      "object_key": "product/d3a0f07076ba04790acb395c971c47e5",
+      "sha256": "637fbee043c8aea757d7e878e6c96bde6a9b5bbd11184ad9c296888d0103d39a",
+      "size_bytes": 19714,
+      "source": "generated"
+    },
+    {
+      "product_id": "db72ff6b-165e-cafb-be7b-e6c523bd13fb",
+      "business": "Jamu Aisyah Pamulang",
+      "name": "Sereh Lemon",
+      "image_id": "d3a0f0702401bf2c3d333380d583dba2",
+      "object_key": "product/d3a0f0702401bf2c3d333380d583dba2",
+      "sha256": "86bfaa4cfa9dc78fd29842495ee0216e9966f62f6bbd1f03f554de3748130cd5",
+      "size_bytes": 18748,
+      "source": "generated"
+    },
+    {
+      "product_id": "4c74c44b-058f-805b-77dc-cd5ca305195e",
+      "business": "Jamu Aisyah Pamulang",
+      "name": "Temulawak Madu",
+      "image_id": "d3a0f0702109426b2c60cd4b3e20dc7d",
+      "object_key": "product/d3a0f0702109426b2c60cd4b3e20dc7d",
+      "sha256": "be7a8430a4d782e57d8f1876076bb9e0a210d305452fa4a720c15a50b3258fc3",
+      "size_bytes": 18804,
+      "source": "generated"
+    },
+    {
+      "product_id": "9f6426f4-df3b-d8f9-0315-040dc195690a",
+      "business": "Jamu Aisyah Pamulang",
+      "name": "Wedang Jahe",
+      "image_id": "d3a0f0700f59d7bde64cef4d4bd8bc17",
+      "object_key": "product/d3a0f0700f59d7bde64cef4d4bd8bc17",
+      "sha256": "f02ae221b42e6cbcd0e3667710e89f9ac607682e2016a9f185fd6c8447d701ec",
+      "size_bytes": 21036,
+      "source": "generated"
+    },
+    {
+      "product_id": "65562634-6c67-145a-7ad6-23f0d097d348",
+      "business": "Jamu Aisyah Pamulang",
+      "name": "Wedang Rosela Madu",
+      "image_id": "d3a0f070ad5efa8e71df6ba35eed09d7",
+      "object_key": "product/d3a0f070ad5efa8e71df6ba35eed09d7",
+      "sha256": "14d325cf8a0cac22790c6b1b522bed1e917e609b54fb9f1679363f5a10da9eaf",
+      "size_bytes": 13304,
+      "source": "preserved"
+    },
+    {
+      "product_id": "6465d268-04e0-cf17-d937-7e911f38e0d5",
+      "business": "Jamu Salsabila Pekayon",
+      "name": "Beras Kencur",
+      "image_id": "d3a0f07094545f2d78135a7454f48c6e",
+      "object_key": "product/d3a0f07094545f2d78135a7454f48c6e",
+      "sha256": "4d2883ffaa21073e79795cb6629711f433d09b6e38ec125070af9e4def62c84d",
+      "size_bytes": 27365,
+      "source": "generated"
+    },
+    {
+      "product_id": "35a24d03-e4c2-37f7-9ac7-ebf00c73a829",
+      "business": "Jamu Salsabila Pekayon",
+      "name": "Kunyit Asam",
+      "image_id": "d3a0f07082d5e92b74185619489a09c7",
+      "object_key": "product/d3a0f07082d5e92b74185619489a09c7",
+      "sha256": "f33a24435d3339e67a6a9ed325710b5f4f9dacee2418e771d6ebda61b64b286e",
+      "size_bytes": 29671,
+      "source": "generated"
+    },
+    {
+      "product_id": "f6bf9c09-a52a-7070-af0e-3ce195555d1c",
+      "business": "Jamu Salsabila Pekayon",
+      "name": "Kunyit Asam Madu",
+      "image_id": "d3a0f070c39e1a929de9111ddadda371",
+      "object_key": "product/d3a0f070c39e1a929de9111ddadda371",
+      "sha256": "ee2837258e2ed2709719627a252a4c63a99ca5af91141008a47f1ebab128b08b",
+      "size_bytes": 10220,
+      "source": "preserved"
+    },
+    {
+      "product_id": "4fac33aa-6167-53d4-0e6a-1b440837f5f7",
+      "business": "Jamu Salsabila Pekayon",
+      "name": "Sereh Lemon",
+      "image_id": "d3a0f070aa2eb556bd831d1cb3c0606a",
+      "object_key": "product/d3a0f070aa2eb556bd831d1cb3c0606a",
+      "sha256": "bb1ada610294d220859b0904768c1053b1cd0863f1d9d10a73f4954a818b4a31",
+      "size_bytes": 28463,
+      "source": "generated"
+    },
+    {
+      "product_id": "6d40d5c5-2333-5799-3e2c-2607a4232ac1",
+      "business": "Jamu Salsabila Pekayon",
+      "name": "Temulawak Madu",
+      "image_id": "d3a0f0708cf58a4cfe41117152915614",
+      "object_key": "product/d3a0f0708cf58a4cfe41117152915614",
+      "sha256": "ac284a5f9e1ce5fb5d3fda76cb407572bfbcf197064092d0fbbf63d1d3a13a33",
+      "size_bytes": 30630,
+      "source": "generated"
+    },
+    {
+      "product_id": "2e6e28eb-909b-5d70-6e98-1e6b30d9d100",
+      "business": "Jamu Salsabila Pekayon",
+      "name": "Wedang Jahe",
+      "image_id": "d3a0f0702b8c3fa1c32dd78675c20006",
+      "object_key": "product/d3a0f0702b8c3fa1c32dd78675c20006",
+      "sha256": "57e4a7ffc0bcd42d926d598a92d406d246ba9fc6fed4afe5c20f2b373e1f2d11",
+      "size_bytes": 28731,
+      "source": "generated"
+    },
+    {
+      "product_id": "d3a47c77-fdb3-7574-09af-7cbb0216e801",
+      "business": "Kayu Akbar Palembang",
+      "name": "Bingkai Foto Ukir",
+      "image_id": "d3a0f070cb9ea7bdab23f35da1ac7d26",
+      "object_key": "product/d3a0f070cb9ea7bdab23f35da1ac7d26",
+      "sha256": "3f8e391d7ba5a1be43eb69168c3fa123e985df852ec598b438a9c80674696d38",
+      "size_bytes": 30917,
+      "source": "generated"
+    },
+    {
+      "product_id": "71cc42a8-46bd-93b4-1a1a-76e382cf8cb9",
+      "business": "Kayu Akbar Palembang",
+      "name": "Gantungan Kunci Kayu",
+      "image_id": "d3a0f0705e51066f7da8cda68d2eb3c1",
+      "object_key": "product/d3a0f0705e51066f7da8cda68d2eb3c1",
+      "sha256": "27de3f47ce1a3185e951c787f643326ff7d90d2133d70f88458d79e675828786",
+      "size_bytes": 35890,
+      "source": "generated"
+    },
+    {
+      "product_id": "85d34eb3-5649-fb19-e125-683678eb0c7c",
+      "business": "Kayu Akbar Palembang",
+      "name": "Kotak Tisu Kayu",
+      "image_id": "d3a0f070de39fbda4eab5d42b635c4ea",
+      "object_key": "product/d3a0f070de39fbda4eab5d42b635c4ea",
+      "sha256": "45a0a356ad886e02ab75b5f4fb422d9df6cf0bd25e358368d5f7f9a881720938",
+      "size_bytes": 32124,
+      "source": "generated"
+    },
+    {
+      "product_id": "3729227a-3150-f7ad-e973-4c60a98def6c",
+      "business": "Kayu Akbar Palembang",
+      "name": "Nampan Kayu Tembesu",
+      "image_id": "d3a0f0705a442c8d490bb1e50751ca40",
+      "object_key": "product/d3a0f0705a442c8d490bb1e50751ca40",
+      "sha256": "92f2d04e546b6f9e90634de78542bad6679d3e7e3044d7f016fbc4c7b56ef8e5",
+      "size_bytes": 19464,
+      "source": "preserved"
+    },
+    {
+      "product_id": "0fba71ce-eed6-fa10-0fb9-bd325aabca94",
+      "business": "Kayu Akbar Palembang",
+      "name": "Pajangan Daun Ukir",
+      "image_id": "d3a0f0700298dd3a34bc167f0bf295cd",
+      "object_key": "product/d3a0f0700298dd3a34bc167f0bf295cd",
+      "sha256": "6b535aad0b8ffdff12fc627797c768687e48ab57c5302591a596194d8c2ceea6",
+      "size_bytes": 32430,
+      "source": "generated"
+    },
+    {
+      "product_id": "3116d572-7e24-ac18-d972-ef05499bf56c",
+      "business": "Kayu Akbar Palembang",
+      "name": "Tempat Pensil Kayu",
+      "image_id": "d3a0f070155fe155a7105c1dc0e3d4d0",
+      "object_key": "product/d3a0f070155fe155a7105c1dc0e3d4d0",
+      "sha256": "8e5feee7e93344c000b2a26b1f1a31a506847e3bc16429069ca8178b334eef98",
+      "size_bytes": 28170,
+      "source": "generated"
+    },
+    {
+      "product_id": "2d37e284-11bb-dc71-bade-c651aea406c7",
+      "business": "Kebun Rahmat Serang",
+      "name": "Kit Semai Cabai Rumahan",
+      "image_id": "d3a0f07004f6ae32aaa64b08be5d1209",
+      "object_key": "product/d3a0f07004f6ae32aaa64b08be5d1209",
+      "sha256": "2fd9cffd2b697fe9d81d4befb0c4a98075f3c214e9ad6b3e98cf74498d0effbd",
+      "size_bytes": 25280,
+      "source": "preserved"
+    },
+    {
+      "product_id": "84f3a367-fb2b-57ae-9ea9-e7ed2aa4bd81",
+      "business": "Kebun Rahmat Serang",
+      "name": "Label Tanaman Kayu",
+      "image_id": "d3a0f070b14e98e6d2ed93e7b4c62dfd",
+      "object_key": "product/d3a0f070b14e98e6d2ed93e7b4c62dfd",
+      "sha256": "a03e34f5825a968bb2e436de37393dce3e87145a554dcfafcc602c8bb883f423",
+      "size_bytes": 30948,
+      "source": "generated"
+    },
+    {
+      "product_id": "8e419739-b6ba-3638-57ec-845eed9641c5",
+      "business": "Kebun Rahmat Serang",
+      "name": "Media Tanam Siap Pakai",
+      "image_id": "d3a0f070e13d43b1d0678e57cc0f01de",
+      "object_key": "product/d3a0f070e13d43b1d0678e57cc0f01de",
+      "sha256": "d2708b730c631dc15e079edac264ea0eb8c06aca3ffc775efed8982a4c524eed",
+      "size_bytes": 30182,
+      "source": "generated"
+    },
+    {
+      "product_id": "cadecfed-636c-0896-74d4-559c7528d191",
+      "business": "Kebun Rahmat Serang",
+      "name": "Paket Alat Kebun Mini",
+      "image_id": "d3a0f07008cb54d393f38394d4fbf3f1",
+      "object_key": "product/d3a0f07008cb54d393f38394d4fbf3f1",
+      "sha256": "9bf3bc70d3b38acdbf777c745100b4f328d2195e37ca977d6c9e6e0851483dfb",
+      "size_bytes": 32631,
+      "source": "generated"
+    },
+    {
+      "product_id": "710315ba-2f19-01ec-9744-3706337a55d6",
+      "business": "Kebun Rahmat Serang",
+      "name": "Paket Benih Sayuran",
+      "image_id": "d3a0f0700a33008cc4de0def96cd0e81",
+      "object_key": "product/d3a0f0700a33008cc4de0def96cd0e81",
+      "sha256": "7fbcef7781e11a7e99945360e69713dae5dd336a6d0d9825b0f64c65f1f3e8e7",
+      "size_bytes": 35882,
+      "source": "generated"
+    },
+    {
+      "product_id": "0a928d70-fa0e-e89d-de6a-ed3f7759223c",
+      "business": "Kebun Rahmat Serang",
+      "name": "Paket Polybag Kebun",
+      "image_id": "d3a0f07008d243994d8eba50c8fae1c4",
+      "object_key": "product/d3a0f07008d243994d8eba50c8fae1c4",
+      "sha256": "bdb28fe81a6544d4396a7ff0078df946f9e1991d6bbec2d93d22b0203cd11b27",
+      "size_bytes": 29841,
+      "source": "generated"
+    },
+    {
+      "product_id": "5ad3b5c0-3773-be27-db51-cef6ccc2ec9b",
+      "business": "Kedai Sore",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f070f0c7375f673eb851933646c8",
+      "object_key": "product/d3a0f070f0c7375f673eb851933646c8",
+      "sha256": "069f1144aedb6b9acb84813dcb363f87abe9f40a771c60db5d57a9a71bc5d2f3",
+      "size_bytes": 28584,
+      "source": "preserved"
+    },
+    {
+      "product_id": "b8ced5b4-e0a8-14fb-631e-d74e9cbb3cd3",
+      "business": "Kedai Sore",
+      "name": "Es Kopi Latte",
+      "image_id": "d3a0f070b1a4267ff4e8100de558f8b1",
+      "object_key": "product/d3a0f070b1a4267ff4e8100de558f8b1",
+      "sha256": "3ba7b9a8ea26bede5bf346aa12f7f8ac33c25e5c1c5ef5d68c5d19f66303fb06",
+      "size_bytes": 32362,
+      "source": "preserved"
+    },
+    {
+      "product_id": "5a63ee5f-69ce-4358-5404-ae81d10f9b12",
+      "business": "Kedai Sore",
+      "name": "Teh Lemon",
+      "image_id": "d3a0f070da70eb7dba92541f3cd2b511",
+      "object_key": "product/d3a0f070da70eb7dba92541f3cd2b511",
+      "sha256": "b1934033127c27b3ce06f50f66d5131fefa474adc95c867a9601b015721f2468",
+      "size_bytes": 38162,
+      "source": "preserved"
+    },
+    {
+      "product_id": "8b283c5e-b1b4-9967-2409-ce0ee403e90d",
+      "business": "Keramik Ayu Malang",
+      "name": "Cangkir Keramik Handmade",
+      "image_id": "d3a0f070157618dd34a278abf941c98d",
+      "object_key": "product/d3a0f070157618dd34a278abf941c98d",
+      "sha256": "208f098d7314053a0b635542c4a4b274189aedc86fe67fe610e7835a016a1984",
+      "size_bytes": 22111,
+      "source": "generated"
+    },
+    {
+      "product_id": "748f4b30-5399-6ac0-638a-dd18f21fc1d8",
+      "business": "Keramik Ayu Malang",
+      "name": "Mangkuk Keramik",
+      "image_id": "d3a0f070052652d08863923c98ca1a42",
+      "object_key": "product/d3a0f070052652d08863923c98ca1a42",
+      "sha256": "65e78a0c5974ee7f7d5afb053ce0aa2c75f01d3f7fa37c083c6c368038a752da",
+      "size_bytes": 22219,
+      "source": "generated"
+    },
+    {
+      "product_id": "171bf8ab-1ee1-0d8e-e298-548029601374",
+      "business": "Keramik Ayu Malang",
+      "name": "Mangkuk Keramik Glasir Biru",
+      "image_id": "d3a0f070c2ab8070936fdd9f6648bea0",
+      "object_key": "product/d3a0f070c2ab8070936fdd9f6648bea0",
+      "sha256": "04e2e83b7238f115d99fac50bfedc8c0d488b34a1a299a9076b38f11bb328aab",
+      "size_bytes": 22094,
+      "source": "preserved"
+    },
+    {
+      "product_id": "111f0b16-069f-6b9f-1559-a5b2fea14c91",
+      "business": "Keramik Ayu Malang",
+      "name": "Piring Keramik Dekoratif",
+      "image_id": "d3a0f070876af6d2a0823f2d0002d014",
+      "object_key": "product/d3a0f070876af6d2a0823f2d0002d014",
+      "sha256": "35d7a67fd54f36015814c11404331195c50fab090bc9242f5ffd6c9e957d6f7c",
+      "size_bytes": 30539,
+      "source": "generated"
+    },
+    {
+      "product_id": "98855932-0d2f-b1e4-9269-37ce9a0e915c",
+      "business": "Keramik Ayu Malang",
+      "name": "Tempat Lilin Keramik",
+      "image_id": "d3a0f070145450367b3da5e50daeac05",
+      "object_key": "product/d3a0f070145450367b3da5e50daeac05",
+      "sha256": "358b2a697d133064daa2d33f29cb1adffc74eb991c059d764c908a66e0a6d720",
+      "size_bytes": 18719,
+      "source": "generated"
+    },
+    {
+      "product_id": "3ec20064-86ce-2854-8928-35e5ff95ea99",
+      "business": "Keramik Ayu Malang",
+      "name": "Vas Keramik Mini",
+      "image_id": "d3a0f070767941abd41a36bcdb344def",
+      "object_key": "product/d3a0f070767941abd41a36bcdb344def",
+      "sha256": "90493072490338710b40089a9202a743057480e22ea35da2861f83e508a8e386",
+      "size_bytes": 18880,
+      "source": "generated"
+    },
+    {
+      "product_id": "d3569981-47f4-1538-46ff-7c7b0a433ea8",
+      "business": "Keramik Wahyu Jambi",
+      "name": "Cangkir Keramik Glasir Hijau",
+      "image_id": "d3a0f0709c1f4d69d259c33eaab3d356",
+      "object_key": "product/d3a0f0709c1f4d69d259c33eaab3d356",
+      "sha256": "9f1f50024777d4dc0fa06519c1ec6161c91751097ab0871b424ae1332555f50f",
+      "size_bytes": 14858,
+      "source": "preserved"
+    },
+    {
+      "product_id": "b258b99c-dd6a-ddba-2efe-b834fdff6396",
+      "business": "Keramik Wahyu Jambi",
+      "name": "Cangkir Keramik Handmade",
+      "image_id": "d3a0f0708440f3bc4f08b1419572fb75",
+      "object_key": "product/d3a0f0708440f3bc4f08b1419572fb75",
+      "sha256": "bac9a2455dba55911ae8f87757520f7b9da91fb1aaecf2af7e8a93b0aa793a03",
+      "size_bytes": 22143,
+      "source": "generated"
+    },
+    {
+      "product_id": "39bb0971-2930-daf7-b592-65228cd237e9",
+      "business": "Keramik Wahyu Jambi",
+      "name": "Mangkuk Keramik",
+      "image_id": "d3a0f070ee02c0abecb2b416d17d7ea3",
+      "object_key": "product/d3a0f070ee02c0abecb2b416d17d7ea3",
+      "sha256": "ea56d337ef2183645754a502f918e34a99103279d4b797540353b9dc9733c484",
+      "size_bytes": 25786,
+      "source": "generated"
+    },
+    {
+      "product_id": "6f90fe85-d932-240b-30c6-4baba98022e3",
+      "business": "Keramik Wahyu Jambi",
+      "name": "Piring Keramik Dekoratif",
+      "image_id": "d3a0f0705952b2f9972b690277a4f100",
+      "object_key": "product/d3a0f0705952b2f9972b690277a4f100",
+      "sha256": "7bdee3ce4bb6692ecd27deb6b00549ef107545a2170b0b95d42ebd66ce068434",
+      "size_bytes": 29384,
+      "source": "generated"
+    },
+    {
+      "product_id": "ead0f04e-da82-a0b9-14cf-e448cdc71459",
+      "business": "Keramik Wahyu Jambi",
+      "name": "Tempat Lilin Keramik",
+      "image_id": "d3a0f0704259b525ddbb7b0826e7b1a2",
+      "object_key": "product/d3a0f0704259b525ddbb7b0826e7b1a2",
+      "sha256": "1496e1ae5076ddb51ba57483663fe6b3da7f0b4a1a2fde7e2ff8a65a377ab3a6",
+      "size_bytes": 21340,
+      "source": "generated"
+    },
+    {
+      "product_id": "894806b3-2ecb-794b-9352-e24800f372b2",
+      "business": "Keramik Wahyu Jambi",
+      "name": "Vas Keramik Mini",
+      "image_id": "d3a0f07005c623a4a850c344e3570632",
+      "object_key": "product/d3a0f07005c623a4a850c344e3570632",
+      "sha256": "5fd616ebfb9fe7cb31a4349d88808d08c36cc843575d642732f53a035d0f994c",
+      "size_bytes": 22024,
+      "source": "generated"
+    },
+    {
+      "product_id": "eec044f6-175f-cd38-cfa5-24a8f2f90689",
+      "business": "Kertas Citra Surabaya",
+      "name": "Buku Catatan Daur Ulang",
+      "image_id": "d3a0f0703386f643c8add168ae0ca304",
+      "object_key": "product/d3a0f0703386f643c8add168ae0ca304",
+      "sha256": "c7f80c19a3e92a780bced7e1e62cd4b52e6cb212d68a5f0f377cc77dcf9e8018",
+      "size_bytes": 32115,
+      "source": "generated"
+    },
+    {
+      "product_id": "1dee8a33-4e17-7d34-d0c8-7d6d7c586659",
+      "business": "Kertas Citra Surabaya",
+      "name": "Kartu Ucapan Handmade",
+      "image_id": "d3a0f070810487a54f326ffceab1a7d1",
+      "object_key": "product/d3a0f070810487a54f326ffceab1a7d1",
+      "sha256": "ed2ecd5dc549204486037828fa4d94bdd453863d39d8621adb24a8adfdeb3a1f",
+      "size_bytes": 29755,
+      "source": "generated"
+    },
+    {
+      "product_id": "6d927722-2fa1-c873-804a-7c9540eb0b11",
+      "business": "Kertas Citra Surabaya",
+      "name": "Paket Kartu Pos Surabaya",
+      "image_id": "d3a0f0701095998e11caaaab923be642",
+      "object_key": "product/d3a0f0701095998e11caaaab923be642",
+      "sha256": "13872561c0fb6cda51f6daf1269f7d79f75434866a128244b53019d3b6859ee7",
+      "size_bytes": 27348,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e46fff36-2cc1-ca1e-98c7-5753e5d4984b",
+      "business": "Kertas Citra Surabaya",
+      "name": "Pembatas Buku Motif",
+      "image_id": "d3a0f0704356e7bc9edbd22af69bb479",
+      "object_key": "product/d3a0f0704356e7bc9edbd22af69bb479",
+      "sha256": "f84c8647ce7d2afbafcca094f99128b37592029f3bcbd9d39a42185ca2d77187",
+      "size_bytes": 42880,
+      "source": "generated"
+    },
+    {
+      "product_id": "d4afd52b-e725-f086-f916-223a27f8f18a",
+      "business": "Kertas Citra Surabaya",
+      "name": "Planner Mingguan",
+      "image_id": "d3a0f0701d7be9441387e1605166fb7c",
+      "object_key": "product/d3a0f0701d7be9441387e1605166fb7c",
+      "sha256": "9d8523edfdd311f0d5481423ae150aaf75d4d361f9b883c3e8bbad60e1718943",
+      "size_bytes": 26574,
+      "source": "generated"
+    },
+    {
+      "product_id": "0340f312-aaf3-dd92-6c95-e291789034b9",
+      "business": "Kertas Citra Surabaya",
+      "name": "Stiker Ilustrasi Lokal",
+      "image_id": "d3a0f070c0f1a378a3839f3be75a98e0",
+      "object_key": "product/d3a0f070c0f1a378a3839f3be75a98e0",
+      "sha256": "5b5321342e2960ebe06a2b45743d08515ad7f9560012b472eb79f57d000fad93",
+      "size_bytes": 38550,
+      "source": "generated"
+    },
+    {
+      "product_id": "df398c27-50e7-2804-af4e-7357b0810c10",
+      "business": "Kertas Laila Pekanbaru",
+      "name": "Buku Catatan Daur Ulang",
+      "image_id": "d3a0f070e45f015ec5812d9bbc7af01a",
+      "object_key": "product/d3a0f070e45f015ec5812d9bbc7af01a",
+      "sha256": "878b22c454da8a460d41c02e9ee169a352016cc9b1f33094522bd9cf7ad3e702",
+      "size_bytes": 33116,
+      "source": "generated"
+    },
+    {
+      "product_id": "642ff2da-c627-b59a-200f-3f18cc54d178",
+      "business": "Kertas Laila Pekanbaru",
+      "name": "Buku Sketsa Kertas Kraft",
+      "image_id": "d3a0f07072a79e4948a297f43125f519",
+      "object_key": "product/d3a0f07072a79e4948a297f43125f519",
+      "sha256": "3db162373a05cad4888fd7253a3e686b7b95ba460483c62b280421a82d50dc9d",
+      "size_bytes": 13134,
+      "source": "preserved"
+    },
+    {
+      "product_id": "3ef15509-bad6-2937-d6fc-a3bf3080db2c",
+      "business": "Kertas Laila Pekanbaru",
+      "name": "Kartu Ucapan Handmade",
+      "image_id": "d3a0f0703361dd045478a0673766b2ee",
+      "object_key": "product/d3a0f0703361dd045478a0673766b2ee",
+      "sha256": "55610effc642e90116dbf8154ff1dc1044570b8ee3572f59dac9ed18167e4f2a",
+      "size_bytes": 25212,
+      "source": "generated"
+    },
+    {
+      "product_id": "6d187ec8-f5bf-0f6b-8d3b-f18313d6b07a",
+      "business": "Kertas Laila Pekanbaru",
+      "name": "Pembatas Buku Motif",
+      "image_id": "d3a0f070bf156c5ce272991adba002e9",
+      "object_key": "product/d3a0f070bf156c5ce272991adba002e9",
+      "sha256": "ab6a09ecdf9587e7cd5da2750a745111b1e12c8780625e2bb9b2be06e775bb91",
+      "size_bytes": 36057,
+      "source": "generated"
+    },
+    {
+      "product_id": "a25206db-eace-3ace-996a-2fc53884956b",
+      "business": "Kertas Laila Pekanbaru",
+      "name": "Planner Mingguan",
+      "image_id": "d3a0f07010d163c498f6cefb616d1c0f",
+      "object_key": "product/d3a0f07010d163c498f6cefb616d1c0f",
+      "sha256": "9fdf8133bbbc2f2f0db2d17a47c2fe6c1ae9a71267bd5a0f1855e280070d74cf",
+      "size_bytes": 21737,
+      "source": "generated"
+    },
+    {
+      "product_id": "5a2fd301-3024-2f7f-122c-3e1ff16d478b",
+      "business": "Kertas Laila Pekanbaru",
+      "name": "Stiker Ilustrasi Lokal",
+      "image_id": "d3a0f0702eb7951e62b425635ee49815",
+      "object_key": "product/d3a0f0702eb7951e62b425635ee49815",
+      "sha256": "40ec520094aadcc1e4a4469f1e3d75253db49e1208ce557ae43a48148c045be2",
+      "size_bytes": 35314,
+      "source": "generated"
+    },
+    {
+      "product_id": "94ae14f5-8154-8cbd-15b0-e59c83cff062",
+      "business": "Kopi Aditya Kelapa Dua",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f070cf92c803f6a3a2bd7ec6a8af",
+      "object_key": "product/d3a0f070cf92c803f6a3a2bd7ec6a8af",
+      "sha256": "4a3622b40ecf87b79e42955604b087beebf75273d5d272bbbaf75fa650ec6833",
+      "size_bytes": 22868,
+      "source": "generated"
+    },
+    {
+      "product_id": "2509c433-dd24-90c5-3bde-bd8ef7aa637c",
+      "business": "Kopi Aditya Kelapa Dua",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f0704c9c6294199047c91def1cc5",
+      "object_key": "product/d3a0f0704c9c6294199047c91def1cc5",
+      "sha256": "94dfff7e5a5b8d0c432018f2d49871b941ee6a03930a387aacfa3fcc3c8de48a",
+      "size_bytes": 26540,
+      "source": "generated"
+    },
+    {
+      "product_id": "26d1e594-b438-59a8-c100-834249f04827",
+      "business": "Kopi Aditya Kelapa Dua",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f070ff0588b447c66eb00aac0245",
+      "object_key": "product/d3a0f070ff0588b447c66eb00aac0245",
+      "sha256": "cfeb4c20988454fbb4856b0b528d1d3795ea67249ba77c614659991f22cf7ed3",
+      "size_bytes": 24928,
+      "source": "generated"
+    },
+    {
+      "product_id": "1a4ec819-fcdf-3a12-da8d-2d4e927153e4",
+      "business": "Kopi Aditya Kelapa Dua",
+      "name": "Kopi Susu Karamel Asin",
+      "image_id": "d3a0f070184e6a800880930e75c156c9",
+      "object_key": "product/d3a0f070184e6a800880930e75c156c9",
+      "sha256": "a52a5102d979b8c575c4588160919d73c1111e29a3f6be1bf2acbd366081447f",
+      "size_bytes": 12880,
+      "source": "preserved"
+    },
+    {
+      "product_id": "3e0632e4-7b3a-4514-4cd0-8412db74e081",
+      "business": "Kopi Aditya Kelapa Dua",
+      "name": "Kopi Susu Pandan",
+      "image_id": "d3a0f070d3c719da469a8109da8e7edb",
+      "object_key": "product/d3a0f070d3c719da469a8109da8e7edb",
+      "sha256": "a2e0f2efdd85d7545e37296b772e1e58aeda6843993556cc8a60a56c12c6b9f8",
+      "size_bytes": 24906,
+      "source": "generated"
+    },
+    {
+      "product_id": "b5d9e705-0adf-7054-bc3f-7e81fa09826d",
+      "business": "Kopi Aditya Kelapa Dua",
+      "name": "Matcha Latte",
+      "image_id": "d3a0f0705eeeccd41d46af45a58ad5b0",
+      "object_key": "product/d3a0f0705eeeccd41d46af45a58ad5b0",
+      "sha256": "f15f8144052922e9c9f1a8a80a2fb9e73b3f06223bf8849026a1b7ebb6b1580b",
+      "size_bytes": 24422,
+      "source": "generated"
+    },
+    {
+      "product_id": "77770a40-f9d5-dcb9-9bfa-d0cb7b8cbd15",
+      "business": "Kopi Hendra Tanah Sareal",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f07090b6e895d3d71e78f241f69a",
+      "object_key": "product/d3a0f07090b6e895d3d71e78f241f69a",
+      "sha256": "6ba3af815baaa34955c3cfec9133c67c6ab5b4b9f20cca1e6c603476ea3c7e28",
+      "size_bytes": 31684,
+      "source": "generated"
+    },
+    {
+      "product_id": "277334bf-d965-3c36-fdfe-5778e41557f0",
+      "business": "Kopi Hendra Tanah Sareal",
+      "name": "Cold Brew Jeruk Bogor",
+      "image_id": "d3a0f070b63d1159d873e0e7c9c704e0",
+      "object_key": "product/d3a0f070b63d1159d873e0e7c9c704e0",
+      "sha256": "06a6d7e9c3d238d4f2ce4451ccff8aad09aafa0bf94f7ea8ad3ce87d35c25e3c",
+      "size_bytes": 10754,
+      "source": "preserved"
+    },
+    {
+      "product_id": "ef89119f-4bf6-ce06-fefe-f5106442dbad",
+      "business": "Kopi Hendra Tanah Sareal",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f070ccb4f6a4de44f80dfa162aa9",
+      "object_key": "product/d3a0f070ccb4f6a4de44f80dfa162aa9",
+      "sha256": "bd066e132395b7abe3226a7dda62e55f43811dcd662cc8f5fbe9d4137f893297",
+      "size_bytes": 31022,
+      "source": "generated"
+    },
+    {
+      "product_id": "b3623a92-54d7-a39b-1ece-b2b5838064d5",
+      "business": "Kopi Hendra Tanah Sareal",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f0700a0d8658f56c3a090ddd90a0",
+      "object_key": "product/d3a0f0700a0d8658f56c3a090ddd90a0",
+      "sha256": "0bc3cb47d879c754445644721d2a710c76fa7cdbabef7359ba4dfa8f66f408b2",
+      "size_bytes": 28726,
+      "source": "generated"
+    },
+    {
+      "product_id": "541016c2-0c39-d8ae-b1e1-8641fbdb755b",
+      "business": "Kopi Hendra Tanah Sareal",
+      "name": "Kopi Susu Pandan",
+      "image_id": "d3a0f0706c76862e68591c02a3779c31",
+      "object_key": "product/d3a0f0706c76862e68591c02a3779c31",
+      "sha256": "bc3b424b8c13fdea922d2e6b6fb86230d54c3465b7d88b84fdb9356a35f4b9f3",
+      "size_bytes": 25548,
+      "source": "generated"
+    },
+    {
+      "product_id": "4d5cfe0c-12d3-5672-8208-a8105b016682",
+      "business": "Kopi Hendra Tanah Sareal",
+      "name": "Matcha Latte",
+      "image_id": "d3a0f07048d40b568ac2941b140e5af2",
+      "object_key": "product/d3a0f07048d40b568ac2941b140e5af2",
+      "sha256": "0d065909c518c1505e3d900368df1ddb559621da3f4fbe9cb245df7683257b03",
+      "size_bytes": 24798,
+      "source": "generated"
+    },
+    {
+      "product_id": "58d5f604-df41-6d90-938a-0d9d158ed80f",
+      "business": "Kopi Komang Denpasar",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f07024313f8cf14ef40537b7dbfa",
+      "object_key": "product/d3a0f07024313f8cf14ef40537b7dbfa",
+      "sha256": "5317db1cf23c15a0ba7c493725cd37600e6a1bbc867f540f796114305b1fac65",
+      "size_bytes": 23461,
+      "source": "generated"
+    },
+    {
+      "product_id": "15a3b44a-0149-a43f-6f1b-3be4c889246f",
+      "business": "Kopi Komang Denpasar",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f070bd16f297d887f5182efa4e43",
+      "object_key": "product/d3a0f070bd16f297d887f5182efa4e43",
+      "sha256": "47ac502764dd9771fef0b14e7a34bca7c60e5be26e4a712d8dd9832872755b6b",
+      "size_bytes": 30239,
+      "source": "generated"
+    },
+    {
+      "product_id": "f6f1c567-320b-46ad-3781-2eaeaa496fcc",
+      "business": "Kopi Komang Denpasar",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f070de1f4a33233e5e58357cb7b4",
+      "object_key": "product/d3a0f070de1f4a33233e5e58357cb7b4",
+      "sha256": "0a09fee8533af3b31f64804340a57d0289030d9f43d9154b43ed143be4bcc9a1",
+      "size_bytes": 24428,
+      "source": "generated"
+    },
+    {
+      "product_id": "f4fdb276-54f4-bd46-f0bf-11589ccc4677",
+      "business": "Kopi Komang Denpasar",
+      "name": "Kopi Susu Kelapa Bali",
+      "image_id": "d3a0f07032954f496888f0ff75e59b70",
+      "object_key": "product/d3a0f07032954f496888f0ff75e59b70",
+      "sha256": "72558efb0f10cff23352d31ba6a54903ee30e77c048e35d80e56fc803e2f4879",
+      "size_bytes": 11516,
+      "source": "preserved"
+    },
+    {
+      "product_id": "06576de7-c610-6ae7-e507-79db2b31445b",
+      "business": "Kopi Komang Denpasar",
+      "name": "Kopi Susu Pandan",
+      "image_id": "d3a0f070a7cfdbdcfa21d5b8264beca5",
+      "object_key": "product/d3a0f070a7cfdbdcfa21d5b8264beca5",
+      "sha256": "fa4d5da6f49c17f945f37ded80094183d4138c494aa97c5986889e36f1b9bed7",
+      "size_bytes": 23613,
+      "source": "generated"
+    },
+    {
+      "product_id": "b9c3951f-185c-db9e-1451-4c2fbaba8f2b",
+      "business": "Kopi Komang Denpasar",
+      "name": "Matcha Latte",
+      "image_id": "d3a0f0702265947fc4fe178668074465",
+      "object_key": "product/d3a0f0702265947fc4fe178668074465",
+      "sha256": "35d2a6f5420217c841dd8ff27d255021e2c98346fccb2c441b0e02ecc82d44db",
+      "size_bytes": 30387,
+      "source": "generated"
+    },
+    {
+      "product_id": "a8da1683-1f18-7eb3-e6e8-2dcd19287b0e",
+      "business": "Kopi Lereng",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f070066fde6f04f309e3e4b1724d",
+      "object_key": "product/d3a0f070066fde6f04f309e3e4b1724d",
+      "sha256": "44e72d29ac88628d84c3d6da7722803d2809f77c9134d4bcb5440843346b0e79",
+      "size_bytes": 32718,
+      "source": "preserved"
+    },
+    {
+      "product_id": "985b8800-0ac3-95e3-0787-9282ffb9bcc1",
+      "business": "Kopi Lereng",
+      "name": "Kopi Arabika Ungaran 200g",
+      "image_id": "d3a0f0703b1d9ba9999915bc64edc202",
+      "object_key": "product/d3a0f0703b1d9ba9999915bc64edc202",
+      "sha256": "0848de84b8db05a04c96c616ef81727464658d574b97d5cfaaaa5ebbd65f869f",
+      "size_bytes": 21642,
+      "source": "preserved"
+    },
+    {
+      "product_id": "ad6ee1a5-98b3-2784-49e4-5d872626eca4",
+      "business": "Kopi Lereng",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f070ad7d1aea03f57f0dd0fb15e3",
+      "object_key": "product/d3a0f070ad7d1aea03f57f0dd0fb15e3",
+      "sha256": "f3af5a61d521b0c1367a34bbc9315c47d8a645ffbe33e1760c01058e15edec29",
+      "size_bytes": 23614,
+      "source": "preserved"
+    },
+    {
+      "product_id": "3efbb369-66c6-12e3-5168-296cb9a30e6a",
+      "business": "Kopi Sudut Tebet",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f07028f768dd0952029ceb3f7485",
+      "object_key": "product/d3a0f07028f768dd0952029ceb3f7485",
+      "sha256": "7d52b50a2402d460011160225ce832d2d18e892b049a68c6cce7c4de75e87f2e",
+      "size_bytes": 22127,
+      "source": "generated"
+    },
+    {
+      "product_id": "abaae01b-e9fa-d3f3-6269-1c052ea700ae",
+      "business": "Kopi Sudut Tebet",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f0704a428c0a66097ae835c1f052",
+      "object_key": "product/d3a0f0704a428c0a66097ae835c1f052",
+      "sha256": "06f0881c3692adec907aab623d11e266ab96688b89d122eb213ac90d9dc25201",
+      "size_bytes": 22960,
+      "source": "generated"
+    },
+    {
+      "product_id": "56d525f3-05b6-885a-a1fb-95b468330e6f",
+      "business": "Kopi Sudut Tebet",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f070c7b1ff4d947bca812f1876db",
+      "object_key": "product/d3a0f070c7b1ff4d947bca812f1876db",
+      "sha256": "31f92ea557aa285da36b35cda9f2e00cfaa04033f77f1769d47188a12d3f03ad",
+      "size_bytes": 27544,
+      "source": "generated"
+    },
+    {
+      "product_id": "59abf911-2aa0-1ae7-fb9e-87d218d45299",
+      "business": "Kopi Sudut Tebet",
+      "name": "Kopi Susu Pandan",
+      "image_id": "d3a0f0709546ca2b6f78434efddde806",
+      "object_key": "product/d3a0f0709546ca2b6f78434efddde806",
+      "sha256": "d14c258ea70152312ad8a7b3b9a0e4bca5c114b5864bf92f8c3eecceba3d470a",
+      "size_bytes": 21977,
+      "source": "generated"
+    },
+    {
+      "product_id": "1a37f4df-bf52-e338-ae7b-91c9b394eb6a",
+      "business": "Kopi Sudut Tebet",
+      "name": "Kopi Susu Vanila Tebet",
+      "image_id": "d3a0f07036e2fe0400eb9b4664fb3ac8",
+      "object_key": "product/d3a0f07036e2fe0400eb9b4664fb3ac8",
+      "sha256": "d86fb8637d8fd09464e6616e79c36599496157e28eca35cc833528d6a8c0e26c",
+      "size_bytes": 14092,
+      "source": "preserved"
+    },
+    {
+      "product_id": "f0323e38-9602-8296-f7b6-47326d056089",
+      "business": "Kopi Sudut Tebet",
+      "name": "Matcha Latte",
+      "image_id": "d3a0f070a6a8a194af28e689873d01e7",
+      "object_key": "product/d3a0f070a6a8a194af28e689873d01e7",
+      "sha256": "5a18ea8bef4d63c12a990623f072756f14b7f8d41d037452784d80f373cfeb9a",
+      "size_bytes": 21929,
+      "source": "generated"
+    },
+    {
+      "product_id": "b1119911-a9da-fe0f-2633-4cd4d9776220",
+      "business": "Kopi Yusuf Beji",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f070279a9e9af5849eea3a43f21e",
+      "object_key": "product/d3a0f070279a9e9af5849eea3a43f21e",
+      "sha256": "6bedfec80d278c880d8405ed79aaec019b52b1eeb34ff6407afd45c90b64f187",
+      "size_bytes": 23423,
+      "source": "generated"
+    },
+    {
+      "product_id": "11f094c7-0dfe-8bd2-0766-f842fbf358a2",
+      "business": "Kopi Yusuf Beji",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f0701807d8318e41de4a16be14e2",
+      "object_key": "product/d3a0f0701807d8318e41de4a16be14e2",
+      "sha256": "395e1aee693d4f316174553fa2c20918b404b1cee1fd738e3262f211b94da0c6",
+      "size_bytes": 23383,
+      "source": "generated"
+    },
+    {
+      "product_id": "aa4d5701-ac79-f434-c993-9440a58567ad",
+      "business": "Kopi Yusuf Beji",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f07037b7aeaced6a67253c8b7392",
+      "object_key": "product/d3a0f07037b7aeaced6a67253c8b7392",
+      "sha256": "adeffb3ee504f85aa0f8a2a2e499faf12d7c12e2e0977a44fc167991fdb44db4",
+      "size_bytes": 20876,
+      "source": "generated"
+    },
+    {
+      "product_id": "32dd2dcb-8c96-1ab2-311a-e1331327a5e7",
+      "business": "Kopi Yusuf Beji",
+      "name": "Kopi Susu Kayu Manis",
+      "image_id": "d3a0f070a2c86aad38a2844aa16cf3da",
+      "object_key": "product/d3a0f070a2c86aad38a2844aa16cf3da",
+      "sha256": "d1b45cd7d1f053ffed82150f4588fc7c8b62c861728be555cc08b1b0689cf21c",
+      "size_bytes": 11890,
+      "source": "preserved"
+    },
+    {
+      "product_id": "95cf2cf3-2d40-2b58-7841-8bfb7bd32e37",
+      "business": "Kopi Yusuf Beji",
+      "name": "Kopi Susu Pandan",
+      "image_id": "d3a0f07005e3a71a73a2b73333dc7706",
+      "object_key": "product/d3a0f07005e3a71a73a2b73333dc7706",
+      "sha256": "933a2c0f63c481a9ac8520ca03d5160c0873d8a68e9065ee6a98b3857607c504",
+      "size_bytes": 22423,
+      "source": "generated"
+    },
+    {
+      "product_id": "cedc132c-8122-3667-de3a-b614d030d894",
+      "business": "Kopi Yusuf Beji",
+      "name": "Matcha Latte",
+      "image_id": "d3a0f0701a47c70d2c5bed27000558f8",
+      "object_key": "product/d3a0f0701a47c70d2c5bed27000558f8",
+      "sha256": "fbc0cefc885b9e3bb527cc68371c327fbb3b5f2a523cbd6384cd9eba70d63fe1",
+      "size_bytes": 18040,
+      "source": "generated"
+    },
+    {
+      "product_id": "f2e284c4-62ff-d4b2-1bc0-878075fee7ce",
+      "business": "Kriya Bima Cibinong",
+      "name": "Gantungan Kunci Makrame",
+      "image_id": "3ed48aab87b6b995033bcaa11547477f",
+      "object_key": "product/3ed48aab87b6b995033bcaa11547477f",
+      "sha256": "9370796e23fb8a5907b92ef13b807e66f2cf05b4a1cd21366662999c2faead7c",
+      "size_bytes": 288004,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e476be58-ba19-0b0e-31bc-fc09e90baed3",
+      "business": "Kriya Bima Cibinong",
+      "name": "Keranjang Serbaguna",
+      "image_id": "d3a0f07016ee47cccd95367c2f53d9f7",
+      "object_key": "product/d3a0f07016ee47cccd95367c2f53d9f7",
+      "sha256": "0caed9a202b666006fb5c3d1f8eafab4d61bca466ca8e4995f8e4cd82592e7b2",
+      "size_bytes": 26938,
+      "source": "generated"
+    },
+    {
+      "product_id": "8e9e384f-8470-be11-f477-1a570f99209a",
+      "business": "Kriya Bima Cibinong",
+      "name": "Kotak Tisu Anyaman Bambu",
+      "image_id": "d3a0f0704490053e6fc23a265444c3f3",
+      "object_key": "product/d3a0f0704490053e6fc23a265444c3f3",
+      "sha256": "7b47549846645583ea7d6d0a908e0426e6003ff3782032a8daae3e7221942da7",
+      "size_bytes": 23148,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e72e7cd1-6521-bae1-ccf4-a2385ceb1686",
+      "business": "Kriya Bima Cibinong",
+      "name": "Pot Anyaman Mini",
+      "image_id": "d3a0f07093160d4feff10b9addf6e929",
+      "object_key": "product/d3a0f07093160d4feff10b9addf6e929",
+      "sha256": "f05639dacedd634630cc1610370e4f7b8b41a8b1bf5112f52c0f7d57f588e3b1",
+      "size_bytes": 27889,
+      "source": "generated"
+    },
+    {
+      "product_id": "f2b896ec-e74b-1387-87d3-fce89cf072c8",
+      "business": "Kriya Bima Cibinong",
+      "name": "Tas Anyaman Pandan",
+      "image_id": "d3a0f0704967b584c20e9ba4db274935",
+      "object_key": "product/d3a0f0704967b584c20e9ba4db274935",
+      "sha256": "3a424cc78f34b7efaa883717b7823aa2051dd71878b8fb8dd1e840d13db825fb",
+      "size_bytes": 32060,
+      "source": "generated"
+    },
+    {
+      "product_id": "1925fb4c-7605-0dac-de79-5fd7bacf319d",
+      "business": "Kriya Bima Cibinong",
+      "name": "Tatakan Gelas Rotan",
+      "image_id": "d3a0f070f0507b2b6882ffff68cd1f05",
+      "object_key": "product/d3a0f070f0507b2b6882ffff68cd1f05",
+      "sha256": "69c213e5df27bfac53d2ed991ee581e07b38ecbcef5fae00db8483e206aadb03",
+      "size_bytes": 34947,
+      "source": "generated"
+    },
+    {
+      "product_id": "7a260a49-fb9e-1afd-0f44-55691b328431",
+      "business": "Kriya Ilham Pamulang",
+      "name": "Gantungan Kunci Makrame",
+      "image_id": "d3a0f070591543ecfb6cc37955ee0d87",
+      "object_key": "product/d3a0f070591543ecfb6cc37955ee0d87",
+      "sha256": "585b296974670f1df2034ff547b76ef9c6d3e0a53826d810041e1a6f8eba9803",
+      "size_bytes": 37102,
+      "source": "generated"
+    },
+    {
+      "product_id": "95fb926d-47dc-7c87-9b03-0d927e6e7f99",
+      "business": "Kriya Ilham Pamulang",
+      "name": "Keranjang Serbaguna",
+      "image_id": "d3a0f07044c317912f3ee5be63c6ae9c",
+      "object_key": "product/d3a0f07044c317912f3ee5be63c6ae9c",
+      "sha256": "f0dd511e338e4a5d0aa1c21cdb173e00f04bffaf24f0037feb1df0cfbbb74cfb",
+      "size_bytes": 31048,
+      "source": "generated"
+    },
+    {
+      "product_id": "ef761461-2e26-7966-564a-fe59a0f89b92",
+      "business": "Kriya Ilham Pamulang",
+      "name": "Pot Anyaman Mini",
+      "image_id": "d3a0f07052d3e6846527d178cb738be1",
+      "object_key": "product/d3a0f07052d3e6846527d178cb738be1",
+      "sha256": "95e27c6706dc896f49218a3b662d55b09c8cd028e0a96d160cc4701c9f1f6f9d",
+      "size_bytes": 30146,
+      "source": "generated"
+    },
+    {
+      "product_id": "539f0428-ed91-d48a-b0de-041551696868",
+      "business": "Kriya Ilham Pamulang",
+      "name": "Tas Anyaman Pandan",
+      "image_id": "d3a0f070979fc7cfdfcc78a2860ec729",
+      "object_key": "product/d3a0f070979fc7cfdfcc78a2860ec729",
+      "sha256": "a3cd076c8305b37183ba9434736c1813e152f96c79fd2c7f625a839da3136d46",
+      "size_bytes": 34723,
+      "source": "generated"
+    },
+    {
+      "product_id": "b4b09481-4ada-ce2b-2448-18ebf53805f5",
+      "business": "Kriya Ilham Pamulang",
+      "name": "Tatakan Gelas Rotan",
+      "image_id": "d3a0f07022fd7185073d7019aeca5262",
+      "object_key": "product/d3a0f07022fd7185073d7019aeca5262",
+      "sha256": "800e3a66d5888b05b0e696f48ab45b906d4e489737b6bab995959d8b20aa9094",
+      "size_bytes": 40634,
+      "source": "generated"
+    },
+    {
+      "product_id": "fb36875b-c60f-5c93-2283-7bf9faed9402",
+      "business": "Kriya Ilham Pamulang",
+      "name": "Wadah Sendok Bambu Anyam",
+      "image_id": "d3a0f070cc14892e4e2d1f2f30c43540",
+      "object_key": "product/d3a0f070cc14892e4e2d1f2f30c43540",
+      "sha256": "ba51f130adce0317dd07730b29a68c615714ca6e33439cb6ed74d41568ad3425",
+      "size_bytes": 15884,
+      "source": "preserved"
+    },
+    {
+      "product_id": "b2557003-ce7b-dea5-266e-645e05aa40ab",
+      "business": "Kriya Kayu Joko",
+      "name": "Bingkai Foto Ukir",
+      "image_id": "d3a0f070bf620936d812d7c5f1b670fc",
+      "object_key": "product/d3a0f070bf620936d812d7c5f1b670fc",
+      "sha256": "50bfce9d72f61e39b7e7c287cc40effbf9dcabd0b9ae8277bad9d541eed5bf4d",
+      "size_bytes": 30160,
+      "source": "generated"
+    },
+    {
+      "product_id": "e79f504b-7fa6-017a-8a70-23270b962c8a",
+      "business": "Kriya Kayu Joko",
+      "name": "Gantungan Kunci Kayu",
+      "image_id": "d3a0f070cca9295a6c1b1d4c9a5fa877",
+      "object_key": "product/d3a0f070cca9295a6c1b1d4c9a5fa877",
+      "sha256": "96688578149d8861a3fb44b51f48edc72dbb1d7e3a1450a968dba1e8536ba9d4",
+      "size_bytes": 25597,
+      "source": "generated"
+    },
+    {
+      "product_id": "105fce20-e977-460b-aa9a-8c7e1c62f287",
+      "business": "Kriya Kayu Joko",
+      "name": "Kotak Tisu Kayu",
+      "image_id": "d3a0f070a6067ffddcbf22d8f1e121e2",
+      "object_key": "product/d3a0f070a6067ffddcbf22d8f1e121e2",
+      "sha256": "6b603016a99b016380651011d7c0d31aeeee2ef886e131d2a4af8777e928faee",
+      "size_bytes": 25350,
+      "source": "generated"
+    },
+    {
+      "product_id": "73b887c3-a7a4-63fe-2cd4-5e17d1f3926e",
+      "business": "Kriya Kayu Joko",
+      "name": "Pajangan Daun Ukir",
+      "image_id": "d3a0f070933be7b62baa3195e2f05f53",
+      "object_key": "product/d3a0f070933be7b62baa3195e2f05f53",
+      "sha256": "dda25ebd5d9f9ce36e613c3dbb2f176f57351e278074061b7edb5e540da23cc6",
+      "size_bytes": 25748,
+      "source": "generated"
+    },
+    {
+      "product_id": "7b839082-6dd2-1844-aa97-3bfc78f7127a",
+      "business": "Kriya Kayu Joko",
+      "name": "Tempat Pensil Kayu",
+      "image_id": "d3a0f070dd0c13a1e01cc82d04eb51aa",
+      "object_key": "product/d3a0f070dd0c13a1e01cc82d04eb51aa",
+      "sha256": "7005e8a0fa5b0db5e033fa0bd8b2b3ad5b8b1585a2287e4ba7f2df82d89e093a",
+      "size_bytes": 22236,
+      "source": "generated"
+    },
+    {
+      "product_id": "183b8bf8-7650-c022-01fd-1bedbb72898a",
+      "business": "Kriya Kayu Joko",
+      "name": "Wadah Bumbu Kayu Jati",
+      "image_id": "d3a0f0701686e9c6455fd705c7ee74ab",
+      "object_key": "product/d3a0f0701686e9c6455fd705c7ee74ab",
+      "sha256": "7f42e764fbd547533bd92462905841bdddf2d3c1e0b716874721f6f634df4e05",
+      "size_bytes": 16140,
+      "source": "preserved"
+    },
+    {
+      "product_id": "64b8c8ff-b844-4e8b-8977-f65f5e5b78cc",
+      "business": "Kriya Nusantara",
+      "name": "Keranjang Serbaguna",
+      "image_id": "d3a0f070a2a53ff1f1900ef5bdf7f91f",
+      "object_key": "product/d3a0f070a2a53ff1f1900ef5bdf7f91f",
+      "sha256": "6854e041947391250a47d1ee015e7293db73bf521bf7ac6550fd651a8444444d",
+      "size_bytes": 56680,
+      "source": "preserved"
+    },
+    {
+      "product_id": "72234d28-fcb7-5d14-7dd8-9ec9b92bbc44",
+      "business": "Kriya Nusantara",
+      "name": "Tas Anyaman Pandan",
+      "image_id": "d3a0f070a70e5d2fb0cec0e53821d553",
+      "object_key": "product/d3a0f070a70e5d2fb0cec0e53821d553",
+      "sha256": "b132394a4399013842a3dd50a8730cd37d16f3c9ffb044765428b4cb1d5804aa",
+      "size_bytes": 47458,
+      "source": "preserved"
+    },
+    {
+      "product_id": "964a2e1f-2c57-08c4-13b6-104f624071b6",
+      "business": "Kriya Nusantara",
+      "name": "Tatakan Gelas Rotan",
+      "image_id": "d3a0f0707d1ce66044802fdb2764ad1f",
+      "object_key": "product/d3a0f0707d1ce66044802fdb2764ad1f",
+      "sha256": "12090ec1e8c39069b0d33314d0da4d703b0a7dc43739bc785e93ae77bd97bd4f",
+      "size_bytes": 47824,
+      "source": "preserved"
+    },
+    {
+      "product_id": "0f7a529e-b00a-9c0f-7fc7-b12ac9975453",
+      "business": "Kriya Rencong Fauzan",
+      "name": "Gantungan Kunci Motif Aceh",
+      "image_id": "d3a0f07033fed94cb26df79efa0a1279",
+      "object_key": "product/d3a0f07033fed94cb26df79efa0a1279",
+      "sha256": "cf10a2afe0d36a32bc30bdbd4accf9e58b8f4fc1d01caf8acd986684417db1c0",
+      "size_bytes": 41350,
+      "source": "generated"
+    },
+    {
+      "product_id": "c3c7f719-07b1-50c6-6e5d-a38057f84094",
+      "business": "Kriya Rencong Fauzan",
+      "name": "Hiasan Dinding Pinto",
+      "image_id": "d3a0f070903bd22fe5add659790a3029",
+      "object_key": "product/d3a0f070903bd22fe5add659790a3029",
+      "sha256": "7748833a4717d5f5cbbe155dd01b999dc477258915c6ecbd4ee35de25306b1f6",
+      "size_bytes": 153698,
+      "source": "generated"
+    },
+    {
+      "product_id": "7393a581-6349-1d67-bfc8-f74f8ddc8434",
+      "business": "Kriya Rencong Fauzan",
+      "name": "Kotak Perhiasan Ukir",
+      "image_id": "d3a0f07034a3b2b0d3de93e1eca84886",
+      "object_key": "product/d3a0f07034a3b2b0d3de93e1eca84886",
+      "sha256": "8583b98183f2fa9c9ecbce07e727000ccb1fed692210271979fe3de994d9fa8e",
+      "size_bytes": 35887,
+      "source": "generated"
+    },
+    {
+      "product_id": "0fcf9460-9720-867f-9d0d-27a5cf904991",
+      "business": "Kriya Rencong Fauzan",
+      "name": "Miniatur Rencong Pajangan",
+      "image_id": "d3a0f070f54186d8b32fad56eb0be098",
+      "object_key": "product/d3a0f070f54186d8b32fad56eb0be098",
+      "sha256": "f2831ac4de802bd05ba970ce5bab32dbc4278951a28e1a648e8014f738ca4578",
+      "size_bytes": 110876,
+      "source": "generated"
+    },
+    {
+      "product_id": "977d7198-1c90-88cc-9913-d47c5dbf9bb4",
+      "business": "Kriya Rencong Fauzan",
+      "name": "Pigura Kayu Motif Pinto",
+      "image_id": "d3a0f070038c5d3e6dc02e4796471182",
+      "object_key": "product/d3a0f070038c5d3e6dc02e4796471182",
+      "sha256": "8d1b42cd5282aa03d941cdac9ebc0644c667fe3001603fb469b3bb7ef91c30fd",
+      "size_bytes": 17140,
+      "source": "preserved"
+    },
+    {
+      "product_id": "c475a50b-3dc6-a08c-6c29-4e4e3393e4d3",
+      "business": "Kriya Rencong Fauzan",
+      "name": "Tempat Pensil Kayu",
+      "image_id": "d3a0f070ce2f0c2062dc2299e14e7675",
+      "object_key": "product/d3a0f070ce2f0c2062dc2299e14e7675",
+      "sha256": "e0bb793cb1222fc15f80fbef159a5814b2ba229e1c6880f628fa7f1b24e8bf04",
+      "size_bytes": 29896,
+      "source": "generated"
+    },
+    {
+      "product_id": "c18191b3-480b-abdf-4ab3-ccb6c8d68740",
+      "business": "Kriya Rizky Kebon Jeruk",
+      "name": "Gantungan Kunci Makrame",
+      "image_id": "d3a0f0701eeb2829cd69722f487f118b",
+      "object_key": "product/d3a0f0701eeb2829cd69722f487f118b",
+      "sha256": "7a66e3e4df4b9db4b4aa4a4b6c4a2f1a3aedd217bf2779391c6f959c5c803e53",
+      "size_bytes": 35014,
+      "source": "generated"
+    },
+    {
+      "product_id": "2e191efc-39f0-c34c-41fd-8821d0e8d353",
+      "business": "Kriya Rizky Kebon Jeruk",
+      "name": "Keranjang Serbaguna",
+      "image_id": "d3a0f070fdf81316579b3de65b7dcf2b",
+      "object_key": "product/d3a0f070fdf81316579b3de65b7dcf2b",
+      "sha256": "569c5c65d44373564f03da9dc9b8d572fc9a54d1a35d4af4a3337d0ef461300f",
+      "size_bytes": 35936,
+      "source": "generated"
+    },
+    {
+      "product_id": "484fa993-369b-c6d4-ba66-5604f6bacde4",
+      "business": "Kriya Rizky Kebon Jeruk",
+      "name": "Nampan Bambu Segi Empat",
+      "image_id": "d3a0f0707d197351f52afa43316627ef",
+      "object_key": "product/d3a0f0707d197351f52afa43316627ef",
+      "sha256": "753fc7439dd219ca9a8463f85623fc9cfe13ea191ff72544533feca96461e279",
+      "size_bytes": 26702,
+      "source": "preserved"
+    },
+    {
+      "product_id": "623f435e-6514-0cf7-9bc0-24b41c01ca75",
+      "business": "Kriya Rizky Kebon Jeruk",
+      "name": "Pot Anyaman Mini",
+      "image_id": "d3a0f07055e4f654d21688a946f18449",
+      "object_key": "product/d3a0f07055e4f654d21688a946f18449",
+      "sha256": "5e1550c2a7348ab300f45525957c247a456e143b781b3c8db5ce5f2be810fc02",
+      "size_bytes": 29921,
+      "source": "generated"
+    },
+    {
+      "product_id": "ed4e3527-4748-d32a-614d-2e336e61a840",
+      "business": "Kriya Rizky Kebon Jeruk",
+      "name": "Tas Anyaman Pandan",
+      "image_id": "d3a0f070f693c585e43b628ad32b6310",
+      "object_key": "product/d3a0f070f693c585e43b628ad32b6310",
+      "sha256": "44706049b67b89fcf0e67661523f29eb35ea10d4b92d66629bddac594f3d8c7f",
+      "size_bytes": 33565,
+      "source": "generated"
+    },
+    {
+      "product_id": "a3d45826-1f53-db43-b5de-fc9ba32dacec",
+      "business": "Kriya Rizky Kebon Jeruk",
+      "name": "Tatakan Gelas Rotan",
+      "image_id": "d3a0f07040f0a4eae363e73f4c7d2c80",
+      "object_key": "product/d3a0f07040f0a4eae363e73f4c7d2c80",
+      "sha256": "ad857636bacbfb467337a72e4473ec9495cb2af49b62d88d5f3ae8d966dba961",
+      "size_bytes": 35509,
+      "source": "generated"
+    },
+    {
+      "product_id": "5ae0db09-0047-477e-b8d0-dcb27ca31759",
+      "business": "Linen Lestari Purwokerto",
+      "name": "Kantong Penyimpanan Kain",
+      "image_id": "d3a0f070d0bb56727c66903daaa8cc89",
+      "object_key": "product/d3a0f070d0bb56727c66903daaa8cc89",
+      "sha256": "3e8af2fbdf17e481933bb33e7d94a7f7906c24b670d04e98c2c3ef699ffcc332",
+      "size_bytes": 27632,
+      "source": "generated"
+    },
+    {
+      "product_id": "56e9bb27-bbc2-54bb-f285-5aa9ff62c159",
+      "business": "Linen Lestari Purwokerto",
+      "name": "Keset Tenun",
+      "image_id": "d3a0f070d0fd28e59ea5afa56f2f0b4f",
+      "object_key": "product/d3a0f070d0fd28e59ea5afa56f2f0b4f",
+      "sha256": "fefedfc91f0c6e77666bdc5e16cd7f7d4186b89be3e59ba8a864bc1c0c0f017f",
+      "size_bytes": 38325,
+      "source": "generated"
+    },
+    {
+      "product_id": "09f2a93a-cdeb-db62-a021-93c5662478ff",
+      "business": "Linen Lestari Purwokerto",
+      "name": "Lap Dapur Katun",
+      "image_id": "d3a0f070d9b89213502c746bcb88199d",
+      "object_key": "product/d3a0f070d9b89213502c746bcb88199d",
+      "sha256": "a2360f3f6589a87307f69a07a9cfcd55ad6240bea1d4eded87e213335225b151",
+      "size_bytes": 33584,
+      "source": "generated"
+    },
+    {
+      "product_id": "19c52743-02e9-0395-bb2d-2da403433d0e",
+      "business": "Linen Lestari Purwokerto",
+      "name": "Sarung Bantal Katun",
+      "image_id": "d3a0f070d0b0893f21a5903edf3547b0",
+      "object_key": "product/d3a0f070d0b0893f21a5903edf3547b0",
+      "sha256": "e2ee518626a60e6a6c2980134b0be799f4b6a3c61bb4a8a6d6d0a8543642f565",
+      "size_bytes": 26884,
+      "source": "generated"
+    },
+    {
+      "product_id": "d8a87d32-82c9-7795-1608-42490e414672",
+      "business": "Linen Lestari Purwokerto",
+      "name": "Serbet Linen Motif Kotak",
+      "image_id": "d3a0f0707d64b1402fbff3fedc260f16",
+      "object_key": "product/d3a0f0707d64b1402fbff3fedc260f16",
+      "sha256": "bb0911e007a5742a11cd84a9b6531bb187db66c7034f7645f3a6cfa328c44920",
+      "size_bytes": 39970,
+      "source": "preserved"
+    },
+    {
+      "product_id": "228ca6d2-9453-d7e5-068e-ad5621e6e65d",
+      "business": "Linen Lestari Purwokerto",
+      "name": "Taplak Meja Linen",
+      "image_id": "d3a0f070e58725d9ee28ccebd7210bb4",
+      "object_key": "product/d3a0f070e58725d9ee28ccebd7210bb4",
+      "sha256": "7350ab40d92402d8bd6232c4879c0c87c4bdbf314446f61f9ccef53ff3033b04",
+      "size_bytes": 29163,
+      "source": "generated"
+    },
+    {
+      "product_id": "add18197-5185-0978-f964-e47ec48b790a",
+      "business": "Linen Melati Medan",
+      "name": "Kantong Penyimpanan Kain",
+      "image_id": "d3a0f070cf901bb6c8582fbc7bc9845d",
+      "object_key": "product/d3a0f070cf901bb6c8582fbc7bc9845d",
+      "sha256": "97adee80dfb73cf9871d5526bea9a20203e3d4d94763aa5fe1f4f93271edad42",
+      "size_bytes": 25902,
+      "source": "generated"
+    },
+    {
+      "product_id": "7ae4e2da-f6c6-dadf-6342-e23f8e9eb632",
+      "business": "Linen Melati Medan",
+      "name": "Keset Tenun",
+      "image_id": "d3a0f07047de21af681fb598773146d2",
+      "object_key": "product/d3a0f07047de21af681fb598773146d2",
+      "sha256": "75aad5bd852c8e407cc759a5569aa47eda01fe438c90882edc4b5bb049c90718",
+      "size_bytes": 35430,
+      "source": "generated"
+    },
+    {
+      "product_id": "ee1cb9b5-9b10-8c96-4b66-7bab837dd0b1",
+      "business": "Linen Melati Medan",
+      "name": "Lap Dapur Katun",
+      "image_id": "d3a0f0702052d6b295a307fff2f19627",
+      "object_key": "product/d3a0f0702052d6b295a307fff2f19627",
+      "sha256": "4020de2ae3b712b67b98d1b8a04cdb07c7f45ecc2d560ee3cb0ad1170cda08d4",
+      "size_bytes": 28547,
+      "source": "generated"
+    },
+    {
+      "product_id": "e802b3f6-6add-fcab-f63a-ce7bf7544716",
+      "business": "Linen Melati Medan",
+      "name": "Sarung Bantal Katun",
+      "image_id": "d3a0f0705f7dfa263a1d1e2df41d7375",
+      "object_key": "product/d3a0f0705f7dfa263a1d1e2df41d7375",
+      "sha256": "d58415d6a26ae41d0a6906ab3525c066cbb4825b25671c45c98383f96f641522",
+      "size_bytes": 26774,
+      "source": "generated"
+    },
+    {
+      "product_id": "e8627446-f1e0-8e03-ede3-c6297dcc1f8a",
+      "business": "Linen Melati Medan",
+      "name": "Taplak Katun Motif Garis",
+      "image_id": "d3a0f07087b55cc40c85f84be82408ca",
+      "object_key": "product/d3a0f07087b55cc40c85f84be82408ca",
+      "sha256": "54cd5205bb7a2f64e771e877ab3761bfd4f13773f9467bb5e80aac25d7f666aa",
+      "size_bytes": 23862,
+      "source": "preserved"
+    },
+    {
+      "product_id": "9bb9016a-4320-6202-5837-b8187392f5ef",
+      "business": "Linen Melati Medan",
+      "name": "Taplak Meja Linen",
+      "image_id": "d3a0f0700020b73c7a1b1036bb1d6f35",
+      "object_key": "product/d3a0f0700020b73c7a1b1036bb1d6f35",
+      "sha256": "4697d9e6285803a6f3db0be669ed556d02d9284ef757ca2f1680b3396e1eba1e",
+      "size_bytes": 27879,
+      "source": "generated"
+    },
+    {
+      "product_id": "80247f71-971b-3477-5ee9-272372748ff4",
+      "business": "Rajut Keisya Bandung",
+      "name": "Bandana Rajut",
+      "image_id": "d3a0f0702e6ea6253c31608f45261040",
+      "object_key": "product/d3a0f0702e6ea6253c31608f45261040",
+      "sha256": "2a0fddf21fe981893e52b90a01afee18721779ec9bb95d2be420e0592197b545",
+      "size_bytes": 27173,
+      "source": "generated"
+    },
+    {
+      "product_id": "fe8e1688-3879-e141-bb0e-cb2c1f04a7a4",
+      "business": "Rajut Keisya Bandung",
+      "name": "Cardigan Rajut",
+      "image_id": "d3a0f0707104259799f69cf9c6aac285",
+      "object_key": "product/d3a0f0707104259799f69cf9c6aac285",
+      "sha256": "8c97584c78df4387a7bdccf6a6febdddbe5b036a6ec9171469d2b2797a3d8253",
+      "size_bytes": 39264,
+      "source": "generated"
+    },
+    {
+      "product_id": "1d602293-df8a-e287-a17d-5d8707202f67",
+      "business": "Rajut Keisya Bandung",
+      "name": "Dompet Rajut",
+      "image_id": "d3a0f070ad21d245e1fd0c443f1ff298",
+      "object_key": "product/d3a0f070ad21d245e1fd0c443f1ff298",
+      "sha256": "f48ccb9147207deae05b71aa3b9bdd1c2f053bfaf0f3b8220419ae5b379716fe",
+      "size_bytes": 27298,
+      "source": "generated"
+    },
+    {
+      "product_id": "2f76c0b7-21da-9619-0ab6-f2166d35acff",
+      "business": "Rajut Keisya Bandung",
+      "name": "Tas Rajut Katun",
+      "image_id": "d3a0f070447e150e1db0e3a97d3d0d56",
+      "object_key": "product/d3a0f070447e150e1db0e3a97d3d0d56",
+      "sha256": "24b5fbc917e3fd27c8f2d8f8a645a68e0b9664f6e7694af37ea9e097a034d05a",
+      "size_bytes": 32843,
+      "source": "generated"
+    },
+    {
+      "product_id": "2c179841-029b-e560-2269-862896fdbe59",
+      "business": "Rajut Keisya Bandung",
+      "name": "Tas Rajut Motif Bunga",
+      "image_id": "d3a0f070b43663d43354db06ae997fb4",
+      "object_key": "product/d3a0f070b43663d43354db06ae997fb4",
+      "sha256": "5936c641c679217e0bb233cdbba690662ba0263dfaf9abed1255a1e7dbb2d588",
+      "size_bytes": 31846,
+      "source": "preserved"
+    },
+    {
+      "product_id": "3b9b5ea6-19c1-325c-5f14-75643afd1496",
+      "business": "Rajut Keisya Bandung",
+      "name": "Topi Rajut",
+      "image_id": "d3a0f070b1f89ce83d180dccee8d945c",
+      "object_key": "product/d3a0f070b1f89ce83d180dccee8d945c",
+      "sha256": "bac34ecb8aa84b090276bf853a4042e35e3da741145ac64c0e2ef8bc2752f80e",
+      "size_bytes": 27366,
+      "source": "generated"
+    },
+    {
+      "product_id": "2df50169-b4aa-24b7-f910-e57c7199d68b",
+      "business": "Rotan Galih Cirebon",
+      "name": "Keranjang Rotan Kecil",
+      "image_id": "d3a0f070156eca2862226426c158ead3",
+      "object_key": "product/d3a0f070156eca2862226426c158ead3",
+      "sha256": "5116204b06284b286785ad01af6e4ad0b2e9db1a78e9aaa4b504b949b1660f9b",
+      "size_bytes": 26554,
+      "source": "generated"
+    },
+    {
+      "product_id": "99f2c2ae-e450-eedd-6536-2d00479ada45",
+      "business": "Rotan Galih Cirebon",
+      "name": "Nampan Rotan",
+      "image_id": "d3a0f070db3cfd0f81e3f20ba93c545f",
+      "object_key": "product/d3a0f070db3cfd0f81e3f20ba93c545f",
+      "sha256": "8b53d3a01953c473a12ceb6e7184a8c7bf1f621b46e9f7bb1a052ece80c2972d",
+      "size_bytes": 28346,
+      "source": "generated"
+    },
+    {
+      "product_id": "635590e0-e7c6-bb66-40c5-e1f29a27534b",
+      "business": "Rotan Galih Cirebon",
+      "name": "Nampan Rotan Oval Cirebon",
+      "image_id": "d3a0f0709f9320bc22daf5ca3c060cad",
+      "object_key": "product/d3a0f0709f9320bc22daf5ca3c060cad",
+      "sha256": "21a6f1d7c3acf02eae48c7f90105f8d5cdd813347598dafe0aacf49bff2aee9e",
+      "size_bytes": 36678,
+      "source": "preserved"
+    },
+    {
+      "product_id": "e1603ef3-2922-7436-f0bc-af22e6fcef2e",
+      "business": "Rotan Galih Cirebon",
+      "name": "Pot Rotan Anyam",
+      "image_id": "d3a0f0709232e206d13c9b25920be4ba",
+      "object_key": "product/d3a0f0709232e206d13c9b25920be4ba",
+      "sha256": "a295b8f14fd8fdaee8b8233ae4165ed9790fc3ad69cf16a6cc39d5c3f59bb73d",
+      "size_bytes": 25884,
+      "source": "generated"
+    },
+    {
+      "product_id": "36330254-7d11-abd9-cad2-eb76ecf94ece",
+      "business": "Rotan Galih Cirebon",
+      "name": "Tatakan Rotan",
+      "image_id": "d3a0f070febfb3ab1286585a717be823",
+      "object_key": "product/d3a0f070febfb3ab1286585a717be823",
+      "sha256": "6febc2d1ca17f954f1d12ee29ef7e26bb13d348ff972d558dabaf44bf6f8a5a9",
+      "size_bytes": 31664,
+      "source": "generated"
+    },
+    {
+      "product_id": "548d90ee-912f-3519-febd-cdf7b1037425",
+      "business": "Rotan Galih Cirebon",
+      "name": "Tempat Tisu Rotan",
+      "image_id": "d3a0f0704739a157811aa09b988e1378",
+      "object_key": "product/d3a0f0704739a157811aa09b988e1378",
+      "sha256": "f8ffc815858d622e6dad6b3d156ecaaec1a1e5250a995477760af9da05ed0a63",
+      "size_bytes": 29814,
+      "source": "generated"
+    },
+    {
+      "product_id": "9f0113db-f1ab-cc1c-32d0-e71e6326f22f",
+      "business": "Roti Dewi Tanah Sareal",
+      "name": "Bun Pandan Kelapa",
+      "image_id": "d3a0f07080916b9c857305ccf1bb9a66",
+      "object_key": "product/d3a0f07080916b9c857305ccf1bb9a66",
+      "sha256": "6c7272c0c15e3f135e2bf1022a8bf935e180a875607b6f811cafbf4d5325a831",
+      "size_bytes": 19654,
+      "source": "preserved"
+    },
+    {
+      "product_id": "1231ddef-b04e-778f-ac5a-9f6cd9780cd6",
+      "business": "Roti Dewi Tanah Sareal",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f0708c3e5932e02e6bc3d9e705b9",
+      "object_key": "product/d3a0f0708c3e5932e02e6bc3d9e705b9",
+      "sha256": "be974eff1b9e0afda54d5eef1ca12310cc98cbe1c90bf3d4d284dd859ea044e3",
+      "size_bytes": 27045,
+      "source": "generated"
+    },
+    {
+      "product_id": "800e0827-0fdc-4465-414c-9a9fdd78525a",
+      "business": "Roti Dewi Tanah Sareal",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f070bd35adf1905bc3a6aaf6dbda",
+      "object_key": "product/d3a0f070bd35adf1905bc3a6aaf6dbda",
+      "sha256": "cf4589a94f83d8a1570eb61348004022493535957acaa77165d2aa23838fd9c0",
+      "size_bytes": 30570,
+      "source": "generated"
+    },
+    {
+      "product_id": "54567c63-ffbd-5410-b9b9-e55e535b29db",
+      "business": "Roti Dewi Tanah Sareal",
+      "name": "Roti Abon",
+      "image_id": "d3a0f070c2570f5bc472180ef177b289",
+      "object_key": "product/d3a0f070c2570f5bc472180ef177b289",
+      "sha256": "aab8dd16243938aa7972a48ff17cf7b67df0e255ba92a1ffe582d677880004fb",
+      "size_bytes": 30712,
+      "source": "generated"
+    },
+    {
+      "product_id": "f08c1e48-e9d7-cb3d-4503-b43525ce5141",
+      "business": "Roti Dewi Tanah Sareal",
+      "name": "Roti Cokelat",
+      "image_id": "d3a0f0702d31a6429794345462f8d6cf",
+      "object_key": "product/d3a0f0702d31a6429794345462f8d6cf",
+      "sha256": "942c351094dfb59636b51d607747b96b7c2eca5abd599ea71eb8665963d06c31",
+      "size_bytes": 30480,
+      "source": "generated"
+    },
+    {
+      "product_id": "fb62ec12-7200-5357-9453-5668f10e6c25",
+      "business": "Roti Dewi Tanah Sareal",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f070fd83ebe4ba4618765b8e4382",
+      "object_key": "product/d3a0f070fd83ebe4ba4618765b8e4382",
+      "sha256": "e9a3ca09722fe06ef33b6b62794c3a35dd80292d315583806f7d9be45db873ac",
+      "size_bytes": 26628,
+      "source": "generated"
+    },
+    {
+      "product_id": "4aa351d8-8511-6519-3ebf-5a0325b3c8ae",
+      "business": "Roti Fajar Kebon Jeruk",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f0707b63a3fd7474d0f907a35c1c",
+      "object_key": "product/d3a0f0707b63a3fd7474d0f907a35c1c",
+      "sha256": "3405f61ded05dc70f2b6576d3516934184c9fe40d36a24f28e1252ffe80d9db0",
+      "size_bytes": 22710,
+      "source": "generated"
+    },
+    {
+      "product_id": "41c09242-a2ac-139a-1acd-619a27eadb3f",
+      "business": "Roti Fajar Kebon Jeruk",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f0707125ac69136fd94cfc5bc066",
+      "object_key": "product/d3a0f0707125ac69136fd94cfc5bc066",
+      "sha256": "4ce45a1225eaedbcb5692b4051f7ef2662aa1d8c0942310353a69427d7ceb2e0",
+      "size_bytes": 24885,
+      "source": "generated"
+    },
+    {
+      "product_id": "f8326d16-ccc7-887e-be8c-569c3e1bc4b6",
+      "business": "Roti Fajar Kebon Jeruk",
+      "name": "Roti Abon",
+      "image_id": "d3a0f070ca2b77af22b7db7ab82d04d0",
+      "object_key": "product/d3a0f070ca2b77af22b7db7ab82d04d0",
+      "sha256": "e92bc5e9b5d32f63b786af2ab574e0ed2c4b578bca119bc3cfeb8da4a93a1ac6",
+      "size_bytes": 24621,
+      "source": "generated"
+    },
+    {
+      "product_id": "eece3d5f-acda-5b02-248b-9087b00d1b62",
+      "business": "Roti Fajar Kebon Jeruk",
+      "name": "Roti Cokelat",
+      "image_id": "d3a0f070cb7891441bac82d41a22b854",
+      "object_key": "product/d3a0f070cb7891441bac82d41a22b854",
+      "sha256": "b3e7a81ab54a21d1acbfe64b163ed842b660b744e6a9111609b0656814297fb6",
+      "size_bytes": 23879,
+      "source": "generated"
+    },
+    {
+      "product_id": "43fb44f8-47de-7912-8b8a-ea3353389d02",
+      "business": "Roti Fajar Kebon Jeruk",
+      "name": "Roti Pisang Keju",
+      "image_id": "d3a0f070ec2b022152e9940f586107e0",
+      "object_key": "product/d3a0f070ec2b022152e9940f586107e0",
+      "sha256": "38319a3fbed4c4ea85f2da133e846e695d6c2de33a053d1861da1607031953ea",
+      "size_bytes": 29444,
+      "source": "preserved"
+    },
+    {
+      "product_id": "3c212385-a0d5-9a50-778b-18ab30630a8e",
+      "business": "Roti Fajar Kebon Jeruk",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f070faebf15d772339fa3c31d523",
+      "object_key": "product/d3a0f070faebf15d772339fa3c31d523",
+      "sha256": "026d849b4684706362f5b692916ab54d1bf3287bbc5fef4e0c0a3c1207308b96",
+      "size_bytes": 20289,
+      "source": "generated"
+    },
+    {
+      "product_id": "6dfdf129-a167-4cb6-db67-b2cfefb927cb",
+      "business": "Roti Nadia Kelapa Dua",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f070024d615486719b98c75f724b",
+      "object_key": "product/d3a0f070024d615486719b98c75f724b",
+      "sha256": "848f3c21e2077ab649f368a602f37ae331f9ed967f87eb47d0d8c635558b757e",
+      "size_bytes": 25863,
+      "source": "generated"
+    },
+    {
+      "product_id": "8955e58e-5675-9404-a408-fdafa1044742",
+      "business": "Roti Nadia Kelapa Dua",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f070ec1d03cc527a5279c5946c57",
+      "object_key": "product/d3a0f070ec1d03cc527a5279c5946c57",
+      "sha256": "4ddf005ab4ba8dc886d9b759b20035e9bdce3afe4361994708971ff1c106fc46",
+      "size_bytes": 29052,
+      "source": "generated"
+    },
+    {
+      "product_id": "ae68264c-f772-630b-29c8-b3c433a9e846",
+      "business": "Roti Nadia Kelapa Dua",
+      "name": "Roti Abon",
+      "image_id": "d3a0f07064e4b8b439f0ccfe11b3855e",
+      "object_key": "product/d3a0f07064e4b8b439f0ccfe11b3855e",
+      "sha256": "523f0285593d9b35618b41d7c705e0ed3c383cde8235111a0a0c5e5b9201a3f0",
+      "size_bytes": 28924,
+      "source": "generated"
+    },
+    {
+      "product_id": "d4af51c6-6250-3695-bf33-89af8b1b77f8",
+      "business": "Roti Nadia Kelapa Dua",
+      "name": "Roti Cokelat",
+      "image_id": "d3a0f0700454bafd00a178ed2b24e6e7",
+      "object_key": "product/d3a0f0700454bafd00a178ed2b24e6e7",
+      "sha256": "b5be84d1e69fe34e186bf890f7a5402e6839c9548937887e39573552369e46d1",
+      "size_bytes": 27367,
+      "source": "generated"
+    },
+    {
+      "product_id": "aed338a8-5666-33ca-4acb-b26ead9159ba",
+      "business": "Roti Nadia Kelapa Dua",
+      "name": "Roti Sobek Keju",
+      "image_id": "d3a0f0702b00e6e245c06af07d26c091",
+      "object_key": "product/d3a0f0702b00e6e245c06af07d26c091",
+      "sha256": "5edb77a72c59c6773b56db4749fa73984d7cf8d937fc7c3bfc15772f1e6a50cc",
+      "size_bytes": 26160,
+      "source": "preserved"
+    },
+    {
+      "product_id": "5e0a4760-5ed7-2ae3-d74d-f1ea27c07a0c",
+      "business": "Roti Nadia Kelapa Dua",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f0706b94e8b91e3736f7ddbc0fea",
+      "object_key": "product/d3a0f0706b94e8b91e3736f7ddbc0fea",
+      "sha256": "adb5417a588b004f7e4b19b10579520bdf38fb946c0eb91242e69cf76b0a6eea",
+      "size_bytes": 25280,
+      "source": "generated"
+    },
+    {
+      "product_id": "7d66ce91-0158-1a12-e844-23b1ace392b2",
+      "business": "Roti Pagi Tebet",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f070c8cdc570e2ab149e807fe6ec",
+      "object_key": "product/d3a0f070c8cdc570e2ab149e807fe6ec",
+      "sha256": "f1c0a6de7833424d6f27076702ab8d1ad7ed9693866dd3db34f7ca042df4a9ec",
+      "size_bytes": 39176,
+      "source": "generated"
+    },
+    {
+      "product_id": "1ed06338-b996-f450-9672-280d4ea7950c",
+      "business": "Roti Pagi Tebet",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f070aa7dac6c357bf8a4d8287185",
+      "object_key": "product/d3a0f070aa7dac6c357bf8a4d8287185",
+      "sha256": "6c65a7d0224f61e75549a69562c516a02772be16224a0120653967d52730a455",
+      "size_bytes": 30274,
+      "source": "generated"
+    },
+    {
+      "product_id": "36bbda4a-7a57-ee87-d9a6-b3e4bdd18610",
+      "business": "Roti Pagi Tebet",
+      "name": "Roti Abon",
+      "image_id": "d3a0f0706c9fa75af83fa4f3319d0fca",
+      "object_key": "product/d3a0f0706c9fa75af83fa4f3319d0fca",
+      "sha256": "0f652a4f8b1ab2de7ef72894e6289a0cdfd687f0a8a2195f7af965219a3975dd",
+      "size_bytes": 36366,
+      "source": "generated"
+    },
+    {
+      "product_id": "15c4bd16-6bcd-1ca3-d702-f2207b0bd0a8",
+      "business": "Roti Pagi Tebet",
+      "name": "Roti Cokelat",
+      "image_id": "d3a0f070d43ca2f9669d8defea61d36a",
+      "object_key": "product/d3a0f070d43ca2f9669d8defea61d36a",
+      "sha256": "1c5df2225af194122be10857353dddc7632bbcd0a6597b6a8e6ad03ea4c076c0",
+      "size_bytes": 34120,
+      "source": "generated"
+    },
+    {
+      "product_id": "3e1f58a3-de34-f30e-a012-fb2f55c3b54b",
+      "business": "Roti Pagi Tebet",
+      "name": "Roti Srikaya Tebet",
+      "image_id": "d3a0f0701947ce76eac4d8bb16f9ee68",
+      "object_key": "product/d3a0f0701947ce76eac4d8bb16f9ee68",
+      "sha256": "7323a00f24d6359fe2480b94a3a53970e8e1cc5757f8431583af9dc166589e6e",
+      "size_bytes": 21094,
+      "source": "preserved"
+    },
+    {
+      "product_id": "5a45d42d-14b0-0b9a-1e79-86d95433ee00",
+      "business": "Roti Pagi Tebet",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f0705b1aa8e8ca387798c19b4df5",
+      "object_key": "product/d3a0f0705b1aa8e8ca387798c19b4df5",
+      "sha256": "3ec6012eabb7bd182881e7481fc44bbc430df8a9b09e3e7177d1c9742bdebeed",
+      "size_bytes": 24812,
+      "source": "generated"
+    },
+    {
+      "product_id": "7597da0d-1cbc-fb35-9ddf-ea0cf4ccf721",
+      "business": "Roti Pandu Malang",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f070beca0e1da9812777a142c654",
+      "object_key": "product/d3a0f070beca0e1da9812777a142c654",
+      "sha256": "6a80e52d5299445a230bcf11dde4f2008607be6525860ebd5e4e4ee8f4b57b74",
+      "size_bytes": 24092,
+      "source": "generated"
+    },
+    {
+      "product_id": "d5f22b58-a81c-a81c-6d7d-f3e1f0b83928",
+      "business": "Roti Pandu Malang",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f0702f547ac481c838cb08bb957b",
+      "object_key": "product/d3a0f0702f547ac481c838cb08bb957b",
+      "sha256": "a43cce3f3ac35912a81418b976b9e83b73ac3487e2c3d0a86a285a0fe5d0ed1c",
+      "size_bytes": 35915,
+      "source": "generated"
+    },
+    {
+      "product_id": "b63b05e2-82f4-94f2-a4a1-2878b8de5720",
+      "business": "Roti Pandu Malang",
+      "name": "Roti Abon",
+      "image_id": "d3a0f07058a7912d74f42b3eaa80e349",
+      "object_key": "product/d3a0f07058a7912d74f42b3eaa80e349",
+      "sha256": "259741bcda5a93a76a1355a50cb60b189f62e56a216d87d8d0985846d78d06f7",
+      "size_bytes": 32386,
+      "source": "generated"
+    },
+    {
+      "product_id": "c6bec265-0dea-e53a-7582-01517c3beb79",
+      "business": "Roti Pandu Malang",
+      "name": "Roti Apel Kayu Manis",
+      "image_id": "d3a0f0705a81ea02356d6f33349f034a",
+      "object_key": "product/d3a0f0705a81ea02356d6f33349f034a",
+      "sha256": "211d94f519764df51a3f8b02e658e3f54f199bb26b3c661d0785162e547d6975",
+      "size_bytes": 28622,
+      "source": "preserved"
+    },
+    {
+      "product_id": "9347dd78-2b85-44c7-8cb3-aeae8ad65113",
+      "business": "Roti Pandu Malang",
+      "name": "Roti Cokelat",
+      "image_id": "d3a0f07060d2c42bcef07366978d6cf8",
+      "object_key": "product/d3a0f07060d2c42bcef07366978d6cf8",
+      "sha256": "40451f20ffa5cd41d9638ff4769f578adecf99391f1bceed5ea3da5b63bbc51c",
+      "size_bytes": 35047,
+      "source": "generated"
+    },
+    {
+      "product_id": "77c16340-3e6e-1c28-e265-bd8a00a3e18f",
+      "business": "Roti Pandu Malang",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f070a814b0cf699632b916d07e25",
+      "object_key": "product/d3a0f070a814b0cf699632b916d07e25",
+      "sha256": "c1ed03b4da20a51d7e83f0032224300924b84641158641fc6dd8c136b1569576",
+      "size_bytes": 24593,
+      "source": "generated"
+    },
+    {
+      "product_id": "de844494-4eb7-5614-6267-8921766774ca",
+      "business": "Roti Tiara Beji",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f07053a4dd3e5cbab5c21414b067",
+      "object_key": "product/d3a0f07053a4dd3e5cbab5c21414b067",
+      "sha256": "19bd67b958f56f98b574006fd53e86096a221fb64421dc127f6afb9278140d15",
+      "size_bytes": 28883,
+      "source": "generated"
+    },
+    {
+      "product_id": "45f7c846-4f58-9328-b462-a997fdd262f6",
+      "business": "Roti Tiara Beji",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f07049e123357469d0926d182811",
+      "object_key": "product/d3a0f07049e123357469d0926d182811",
+      "sha256": "e2a8dbb2ac16d4c4a3c7962c592ad12442f10c40d9b6956bcdccc00940b22fc1",
+      "size_bytes": 32402,
+      "source": "generated"
+    },
+    {
+      "product_id": "83cd6f5d-51c6-c9eb-9aec-7bdf38ab3471",
+      "business": "Roti Tiara Beji",
+      "name": "Roti Abon",
+      "image_id": "d3a0f070e603442b8119cc4f6f13d8fa",
+      "object_key": "product/d3a0f070e603442b8119cc4f6f13d8fa",
+      "sha256": "8a4e7877e1b57f9655fe300fa659cf3c372a768d61d7c80f9f49ca802bb97d58",
+      "size_bytes": 31639,
+      "source": "generated"
+    },
+    {
+      "product_id": "9ab8f9ee-9893-415e-82bf-489cf19864d0",
+      "business": "Roti Tiara Beji",
+      "name": "Roti Cokelat",
+      "image_id": "d3a0f070b9ddf9695c7d4c4afe9657e1",
+      "object_key": "product/d3a0f070b9ddf9695c7d4c4afe9657e1",
+      "sha256": "f9bdeda3b35248bdda358b9992e8d6d7d77e1ef0b7e2c3b122fc500cdbc874dc",
+      "size_bytes": 34431,
+      "source": "generated"
+    },
+    {
+      "product_id": "d9ffc236-dd22-6e13-2c55-8fe1685e2f70",
+      "business": "Roti Tiara Beji",
+      "name": "Roti Sosis Wijen",
+      "image_id": "d3a0f070062ad8128a9cffd9e03ae66c",
+      "object_key": "product/d3a0f070062ad8128a9cffd9e03ae66c",
+      "sha256": "b690ef1ecb76f134f7b2c9a1bd7fb14446da0dd78695c02ef0b08ebc8d5f8497",
+      "size_bytes": 21866,
+      "source": "preserved"
+    },
+    {
+      "product_id": "a1851c8d-1293-6b26-8ad1-206721cb5e9f",
+      "business": "Roti Tiara Beji",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f07003c0e5e023c18eaac986a2cb",
+      "object_key": "product/d3a0f07003c0e5e023c18eaac986a2cb",
+      "sha256": "71dbc999bcd18810b726cc382ce4541da28cb14a48a5afb10838604e70cc8b18",
+      "size_bytes": 26930,
+      "source": "generated"
+    },
+    {
+      "product_id": "55195dab-4689-a012-2709-17c4bc079f8f",
+      "business": "Rumah Hanum Lampung",
+      "name": "Kantong Penyimpanan Kain",
+      "image_id": "d3a0f0704022afbfb640ab4d1aed5711",
+      "object_key": "product/d3a0f0704022afbfb640ab4d1aed5711",
+      "sha256": "a48802b2893d2063c1aad97d4fad59407b725eca65ba3cf54b0276568d4c8246",
+      "size_bytes": 26429,
+      "source": "generated"
+    },
+    {
+      "product_id": "09a60ad8-e97b-5853-dbb4-d561c6d06df2",
+      "business": "Rumah Hanum Lampung",
+      "name": "Keset Tenun",
+      "image_id": "d3a0f0707f6c2729706c557591f7d6f7",
+      "object_key": "product/d3a0f0707f6c2729706c557591f7d6f7",
+      "sha256": "6fc5c2c707027240813995592321018900d684bdfc82828a00bac06c859e265a",
+      "size_bytes": 37272,
+      "source": "generated"
+    },
+    {
+      "product_id": "a61b6c61-67f6-ba23-c589-c95b560f9633",
+      "business": "Rumah Hanum Lampung",
+      "name": "Lap Dapur Katun",
+      "image_id": "d3a0f0704bd504346bb3055f575ced00",
+      "object_key": "product/d3a0f0704bd504346bb3055f575ced00",
+      "sha256": "b33c371724f9c4da955a86a737cde4cb7b8ff67a02fc5912eb3feb84ab4323ff",
+      "size_bytes": 32580,
+      "source": "generated"
+    },
+    {
+      "product_id": "d131eb0c-1f5b-184b-d685-b0441196b726",
+      "business": "Rumah Hanum Lampung",
+      "name": "Sarung Bantal Katun",
+      "image_id": "d3a0f070b4e51f56d47f6e92aae9d864",
+      "object_key": "product/d3a0f070b4e51f56d47f6e92aae9d864",
+      "sha256": "40e15856cebb3d064bdaf514e59789fb838cef84f1ab880ccb5ae22e30c6f9d5",
+      "size_bytes": 28881,
+      "source": "generated"
+    },
+    {
+      "product_id": "a5906769-14fc-bc13-0c12-6eef5e923626",
+      "business": "Rumah Hanum Lampung",
+      "name": "Sarung Bantal Linen Daun",
+      "image_id": "d3a0f070cc706f4fcd3ce84298e4a887",
+      "object_key": "product/d3a0f070cc706f4fcd3ce84298e4a887",
+      "sha256": "531a0a1a295ab700a88d0a5e51ae74206822ac435f65973a4e2bea210c4049cf",
+      "size_bytes": 23442,
+      "source": "preserved"
+    },
+    {
+      "product_id": "ea301893-b3f0-1c3c-4337-fc50cf2a9280",
+      "business": "Rumah Hanum Lampung",
+      "name": "Taplak Meja Linen",
+      "image_id": "d3a0f07038439ac792822ef7f725580b",
+      "object_key": "product/d3a0f07038439ac792822ef7f725580b",
+      "sha256": "62b15323a51efc6b871caef5794b58f46c599931b492bb00963cf06d8de158a0",
+      "size_bytes": 26456,
+      "source": "generated"
+    },
+    {
+      "product_id": "a4744b22-41b6-8add-6f1f-22b0f0964940",
+      "business": "Sahabat Hewan Made",
+      "name": "Alas Tidur Hewan",
+      "image_id": "d3a0f070169c8bfc06b8d9f2f3393e67",
+      "object_key": "product/d3a0f070169c8bfc06b8d9f2f3393e67",
+      "sha256": "755029621fcecf60b2bf181b902b8bae9bead509ad84ba9d4cfff84a0fa0f145",
+      "size_bytes": 26757,
+      "source": "generated"
+    },
+    {
+      "product_id": "33312935-2b2e-d1ab-319b-4cc14d509e98",
+      "business": "Sahabat Hewan Made",
+      "name": "Bandana Hewan",
+      "image_id": "d3a0f070cbcad823536a319674c38b97",
+      "object_key": "product/d3a0f070cbcad823536a319674c38b97",
+      "sha256": "d5a11c865bdc42885bf029cc15a603b99b4daa0b561276ccc429b00101fa13a7",
+      "size_bytes": 22625,
+      "source": "generated"
+    },
+    {
+      "product_id": "04ea10b3-0bb8-55b4-9db2-e04db56ad9a9",
+      "business": "Sahabat Hewan Made",
+      "name": "Bandana Hewan Motif Daun",
+      "image_id": "d3a0f07071e04de1988324a0847bad1f",
+      "object_key": "product/d3a0f07071e04de1988324a0847bad1f",
+      "sha256": "3a4763afc69821d117459e7e8027e396b6bbdeeb656a68ea4f6b05faed2b6950",
+      "size_bytes": 24762,
+      "source": "preserved"
+    },
+    {
+      "product_id": "f1cea45d-1c92-d76f-816c-6fa60afeb057",
+      "business": "Sahabat Hewan Made",
+      "name": "Kalung Kucing Kain",
+      "image_id": "d3a0f070cd5315eacbfeaec7573ea2d0",
+      "object_key": "product/d3a0f070cd5315eacbfeaec7573ea2d0",
+      "sha256": "cf333e5ad0c35ec42c8d82b8d1b532233e1b9217db9bd8411bf215ae8eed728b",
+      "size_bytes": 20233,
+      "source": "generated"
+    },
+    {
+      "product_id": "70e0055f-f0a7-ce99-c501-9c8eb7b704e7",
+      "business": "Sahabat Hewan Made",
+      "name": "Kantong Perlengkapan Hewan",
+      "image_id": "d3a0f070899342450ae04271b5d54aea",
+      "object_key": "product/d3a0f070899342450ae04271b5d54aea",
+      "sha256": "797a71a3b39541fffb52774e8b10c4d64c6fbe9120841f9d1df91749f28cc928",
+      "size_bytes": 24777,
+      "source": "generated"
+    },
+    {
+      "product_id": "d972fa96-90e6-a2dc-60f7-6fb5f8af7134",
+      "business": "Sahabat Hewan Made",
+      "name": "Mainan Kucing Rajut",
+      "image_id": "d3a0f070a4ec3e2f53d2704d33631507",
+      "object_key": "product/d3a0f070a4ec3e2f53d2704d33631507",
+      "sha256": "89de746456921b931078443b5d77e07c4dd3ac3d6160a7d974d80e02c1ca715c",
+      "size_bytes": 23648,
+      "source": "generated"
+    },
+    {
+      "product_id": "2de82063-dede-c1e9-2afd-b58cf87a8d1a",
+      "business": "Seduh Dimas Rawamangun",
+      "name": "Cokelat Susu",
+      "image_id": "d3a0f070e8ac649ef2b8c2e59b236675",
+      "object_key": "product/d3a0f070e8ac649ef2b8c2e59b236675",
+      "sha256": "f66f94a5252769efa3037590d7dfed8b1e813a7ed5fbc817a8a6f5ae83004818",
+      "size_bytes": 20415,
+      "source": "generated"
+    },
+    {
+      "product_id": "6bbd9ebe-deed-64b8-144c-82b2d20b73aa",
+      "business": "Seduh Dimas Rawamangun",
+      "name": "Cold Brew Original",
+      "image_id": "d3a0f070517722fc9bcb11e66f2c2461",
+      "object_key": "product/d3a0f070517722fc9bcb11e66f2c2461",
+      "sha256": "d0f625a1f3eb9e49aa95f8039e0e0de84e0fcaa6424f1a04fd1fb0cba927a21b",
+      "size_bytes": 20120,
+      "source": "generated"
+    },
+    {
+      "product_id": "ce69d662-7202-a8c2-ff86-72304b27e250",
+      "business": "Seduh Dimas Rawamangun",
+      "name": "Kopi Susu Aren Kelapa",
+      "image_id": "d3a0f0705cbb324d5c3ec91dbb014938",
+      "object_key": "product/d3a0f0705cbb324d5c3ec91dbb014938",
+      "sha256": "a280e0dda8a85486647c23e4d8f2c872173fbe72c8edf77cb4d7384cc1deac95",
+      "size_bytes": 12696,
+      "source": "preserved"
+    },
+    {
+      "product_id": "90cee503-0db5-7757-20b3-22c9d5b0106e",
+      "business": "Seduh Dimas Rawamangun",
+      "name": "Kopi Susu Gula Aren",
+      "image_id": "d3a0f070395eb4ba275ca57336567fbc",
+      "object_key": "product/d3a0f070395eb4ba275ca57336567fbc",
+      "sha256": "18cb74396cd1732ca4122db20d0cdbd9d20e896bd7417f921a2a1917f8e4d55a",
+      "size_bytes": 21435,
+      "source": "generated"
+    },
+    {
+      "product_id": "7fdaf0cf-a461-a74b-b786-becfd367a54e",
+      "business": "Seduh Dimas Rawamangun",
+      "name": "Kopi Susu Pandan",
+      "image_id": "d3a0f070987286bf3ab9ca981870d49a",
+      "object_key": "product/d3a0f070987286bf3ab9ca981870d49a",
+      "sha256": "fe850324701e38b97008fbab117b4c00b8e7b72018f0d7d727964f15dcd3a1ee",
+      "size_bytes": 20890,
+      "source": "generated"
+    },
+    {
+      "product_id": "649b4095-e863-60df-a0d8-cbed95694a0d",
+      "business": "Seduh Dimas Rawamangun",
+      "name": "Matcha Latte",
+      "image_id": "d3a0f070f164af5f8cb1727f18a51311",
+      "object_key": "product/d3a0f070f164af5f8cb1727f18a51311",
+      "sha256": "e452e6e8a4396b14933af515e314692a7985c1802c8a00680a12dca80a64a35c",
+      "size_bytes": 18923,
+      "source": "generated"
+    },
+    {
+      "product_id": "3ddeb049-5f79-6120-f032-bfe8593525c2",
+      "business": "Songket Ratna Padang",
+      "name": "Dompet Motif Songket",
+      "image_id": "d3a0f070cd19b2bf56932af353e6e8d4",
+      "object_key": "product/d3a0f070cd19b2bf56932af353e6e8d4",
+      "sha256": "3c510e8bcc4065fced463bcb2c48c588c206d0f337054ba00652353440b9456d",
+      "size_bytes": 36648,
+      "source": "generated"
+    },
+    {
+      "product_id": "d54ba6bc-0fa4-a6b0-2d06-4f91ac8fbc2b",
+      "business": "Songket Ratna Padang",
+      "name": "Ikat Kepala Songket",
+      "image_id": "d3a0f0702b4d8e7e10284ee73e6bbde2",
+      "object_key": "product/d3a0f0702b4d8e7e10284ee73e6bbde2",
+      "sha256": "bf7ae3f649147e2fa9c081dda178299faae6fe9bc811bbde64f8765f3fab2039",
+      "size_bytes": 30006,
+      "source": "generated"
+    },
+    {
+      "product_id": "6dfcfa97-5040-9ed0-775e-cf3135a3982c",
+      "business": "Songket Ratna Padang",
+      "name": "Pouch Songket",
+      "image_id": "d3a0f070c02e6efb3acf34101d79a573",
+      "object_key": "product/d3a0f070c02e6efb3acf34101d79a573",
+      "sha256": "fb175749f932626056d8789a94a218bd6f3cd61a20d0f48c8f2d3f81c01c1ee9",
+      "size_bytes": 34603,
+      "source": "generated"
+    },
+    {
+      "product_id": "3447c73b-bc3d-642c-9376-1688b27b02f7",
+      "business": "Songket Ratna Padang",
+      "name": "Sarung Bantal Songket Minang",
+      "image_id": "d3a0f07095dd94ef03dc066a8d600e27",
+      "object_key": "product/d3a0f07095dd94ef03dc066a8d600e27",
+      "sha256": "71ad2a654c4b6ee21a5863b38122c7382c5870fc075cb5488ade450316dfab57",
+      "size_bytes": 36744,
+      "source": "preserved"
+    },
+    {
+      "product_id": "5fef9d73-3e5f-bef6-b7bd-9c645b713bbf",
+      "business": "Songket Ratna Padang",
+      "name": "Selendang Songket",
+      "image_id": "d3a0f0700b6063497268941f7245aee6",
+      "object_key": "product/d3a0f0700b6063497268941f7245aee6",
+      "sha256": "912ccbc685a9ab0163d451ad060e37b68897dd3fb2b8d0217228d1730f4928d7",
+      "size_bytes": 40101,
+      "source": "generated"
+    },
+    {
+      "product_id": "570c75eb-0c24-f9f0-defd-2553aebe9dbc",
+      "business": "Songket Ratna Padang",
+      "name": "Tas Selempang Songket",
+      "image_id": "d3a0f0708d08064a4a1553e7be72b640",
+      "object_key": "product/d3a0f0708d08064a4a1553e7be72b640",
+      "sha256": "20c922b294157922f47b66311b348bf5f400d4644900fb552ae4e5841c1a1320",
+      "size_bytes": 36527,
+      "source": "generated"
+    },
+    {
+      "product_id": "35f00e22-979d-7907-16c2-12a6e8cdca14",
+      "business": "Songket Rosita Palembang",
+      "name": "Dompet Motif Songket",
+      "image_id": "d3a0f0706819f5b5ea606c471d925ec9",
+      "object_key": "product/d3a0f0706819f5b5ea606c471d925ec9",
+      "sha256": "17cb893e3ecc953b3f032f1b514e0cb465daa5e32353e2246089112c3634ee04",
+      "size_bytes": 34693,
+      "source": "generated"
+    },
+    {
+      "product_id": "35890de2-7bf9-99c3-ec67-c67bdc8d1a1f",
+      "business": "Songket Rosita Palembang",
+      "name": "Ikat Kepala Songket",
+      "image_id": "d3a0f070d2cdf6bd71aa83d85c5f06a9",
+      "object_key": "product/d3a0f070d2cdf6bd71aa83d85c5f06a9",
+      "sha256": "8632c8bf819eac59a468fa7d2537027dc2b242f097be5112da2376f7e0a87a8a",
+      "size_bytes": 27841,
+      "source": "generated"
+    },
+    {
+      "product_id": "95f8cbf5-40f0-018c-8fd2-81ff5c1cc4cf",
+      "business": "Songket Rosita Palembang",
+      "name": "Pouch Songket",
+      "image_id": "d3a0f070b702cdccd6e4be4128e5687a",
+      "object_key": "product/d3a0f070b702cdccd6e4be4128e5687a",
+      "sha256": "cd992e93da5c4a2227c6fc7b0e1780e782ec9e3c07f24097cab44b9efcea1f1b",
+      "size_bytes": 33723,
+      "source": "generated"
+    },
+    {
+      "product_id": "7f41e162-ae89-5a6a-2db1-325875bdf1e9",
+      "business": "Songket Rosita Palembang",
+      "name": "Pouch Songket Motif Bungo Intan",
+      "image_id": "d3a0f0700b024a80a045ce1262360fa8",
+      "object_key": "product/d3a0f0700b024a80a045ce1262360fa8",
+      "sha256": "781362cffdc8759cc7547880d15d90b4fea27ae462c8304e18aa4fe7866f55cb",
+      "size_bytes": 37044,
+      "source": "preserved"
+    },
+    {
+      "product_id": "5b7b3f8d-cd13-e757-42dd-80967caa3c95",
+      "business": "Songket Rosita Palembang",
+      "name": "Selendang Songket",
+      "image_id": "d3a0f07079c74b27fcb537c0ea61daed",
+      "object_key": "product/d3a0f07079c74b27fcb537c0ea61daed",
+      "sha256": "f7df3ee3023b6a7932ffd15c377ac304b5378e5639e8ce72750a68e9c213122f",
+      "size_bytes": 37836,
+      "source": "generated"
+    },
+    {
+      "product_id": "fa96539f-350b-dbb2-20bc-6e44ff3b45fe",
+      "business": "Songket Rosita Palembang",
+      "name": "Tas Selempang Songket",
+      "image_id": "d3a0f070c11ebb0e922efa03b25864af",
+      "object_key": "product/d3a0f070c11ebb0e922efa03b25864af",
+      "sha256": "27701a63d48308cca2748f3e387f8d93a6d11232e3d55abd6082906f957e4e2b",
+      "size_bytes": 35049,
+      "source": "generated"
+    },
+    {
+      "product_id": "ffb61e53-6b8f-cdc8-5355-0e0ed832ec8d",
+      "business": "Tenun Putu Gianyar",
+      "name": "Dompet Tenun",
+      "image_id": "d3a0f07002a296153178acbe4fbb1e69",
+      "object_key": "product/d3a0f07002a296153178acbe4fbb1e69",
+      "sha256": "d512ebfe7714c6521cb709e592b4f7b4c3f6c2d563d4b35ddad88bc8b52d306f",
+      "size_bytes": 33076,
+      "source": "generated"
+    },
+    {
+      "product_id": "b7aad092-0d54-80a1-1ec5-18e60aa72450",
+      "business": "Tenun Putu Gianyar",
+      "name": "Ikat Kepala Tenun",
+      "image_id": "d3a0f0708e866e23387a7f97b2870297",
+      "object_key": "product/d3a0f0708e866e23387a7f97b2870297",
+      "sha256": "47d51e49e83bb3bdb7776880c84bd6a0f1249d76c19a4df95142d6269553f689",
+      "size_bytes": 32936,
+      "source": "generated"
+    },
+    {
+      "product_id": "ace6d483-3d6b-1dfb-2769-849400cf6fd2",
+      "business": "Tenun Putu Gianyar",
+      "name": "Pouch Tenun",
+      "image_id": "d3a0f070f8e4c3a4ef02276552927e8a",
+      "object_key": "product/d3a0f070f8e4c3a4ef02276552927e8a",
+      "sha256": "c061bfcfbe285877840cf606bcd0094b2d2526b7743b12a090a63c989fc7bf39",
+      "size_bytes": 34357,
+      "source": "generated"
+    },
+    {
+      "product_id": "5a9d19eb-0dca-d92a-67ca-de9b0963908f",
+      "business": "Tenun Putu Gianyar",
+      "name": "Selendang Tenun",
+      "image_id": "d3a0f07021f04e31175ccb24180b0490",
+      "object_key": "product/d3a0f07021f04e31175ccb24180b0490",
+      "sha256": "928c98b403288f72c638a22373e8abbb3993c10abe7f029fdc3f12df44cd2c50",
+      "size_bytes": 39206,
+      "source": "generated"
+    },
+    {
+      "product_id": "a2cb2cb8-2dcb-622f-50c2-627686d85e0c",
+      "business": "Tenun Putu Gianyar",
+      "name": "Tas Tenun Motif Endek",
+      "image_id": "d3a0f0708ea262f82a7dd0602dde29f7",
+      "object_key": "product/d3a0f0708ea262f82a7dd0602dde29f7",
+      "sha256": "29df9666f3e23e421f6a48486df4aa13e4fbc6c64da482a81c5379bdd9c959ac",
+      "size_bytes": 15900,
+      "source": "preserved"
+    },
+    {
+      "product_id": "fb994bc8-4ccf-2a16-c4e1-81477f76d5f2",
+      "business": "Tenun Putu Gianyar",
+      "name": "Tas Tenun Selempang",
+      "image_id": "d3a0f0703335c727ffea75bad7788dc6",
+      "object_key": "product/d3a0f0703335c727ffea75bad7788dc6",
+      "sha256": "847fe779b46cb1a7172e8b885d5ef7b5c5361bf126b443c489d3bc58d1a92731",
+      "size_bytes": 34567,
+      "source": "generated"
+    },
+    {
+      "product_id": "c546a2e5-8c8e-ff99-3ddb-13bc77206103",
+      "business": "Tenun Siti Mataram",
+      "name": "Dompet Tenun",
+      "image_id": "d3a0f0703f726a0f8ca2e73c5cccc140",
+      "object_key": "product/d3a0f0703f726a0f8ca2e73c5cccc140",
+      "sha256": "de78c3954e70b8e6b24079242de00fba97964bcf5c4b54460131ead15fdab12c",
+      "size_bytes": 74549,
+      "source": "generated"
+    },
+    {
+      "product_id": "8890f528-d2fe-6fbe-0d7b-ac5a97dc017d",
+      "business": "Tenun Siti Mataram",
+      "name": "Ikat Kepala Tenun",
+      "image_id": "d3a0f07075aa41c07ce32b50099bcc11",
+      "object_key": "product/d3a0f07075aa41c07ce32b50099bcc11",
+      "sha256": "094aa47f5f982ef0c98f24cd31bca925d49a7cd884a9be7fd4b3ea3f9454b83c",
+      "size_bytes": 48705,
+      "source": "generated"
+    },
+    {
+      "product_id": "22a22682-13b0-15c1-eaf8-d4d503328daf",
+      "business": "Tenun Siti Mataram",
+      "name": "Pouch Tenun",
+      "image_id": "d3a0f070f5b5266ba5729eb7b7ef5710",
+      "object_key": "product/d3a0f070f5b5266ba5729eb7b7ef5710",
+      "sha256": "64eb57196e264bab33ab13116f3a8dddcbde9b3b685f98ca5ae42e1aee8d81ca",
+      "size_bytes": 37919,
+      "source": "generated"
+    },
+    {
+      "product_id": "2062cb85-e5d5-5aaf-6c95-cfd6c49c6dc5",
+      "business": "Tenun Siti Mataram",
+      "name": "Pouch Tenun Motif Subahnale",
+      "image_id": "d3a0f070e1d0a949109a86dfab5f66fe",
+      "object_key": "product/d3a0f070e1d0a949109a86dfab5f66fe",
+      "sha256": "5c3222eac2308be15bed08c0c155dc9a6d7e419a5a90a5faed6e5a48329a2f43",
+      "size_bytes": 36676,
+      "source": "preserved"
+    },
+    {
+      "product_id": "35f2fef0-28fd-93f8-ea43-fa75f3565318",
+      "business": "Tenun Siti Mataram",
+      "name": "Selendang Tenun",
+      "image_id": "d3a0f070bdc6f04185efa2498593b822",
+      "object_key": "product/d3a0f070bdc6f04185efa2498593b822",
+      "sha256": "aa20e87fc7c22a7c02bad1b50027ee12adc24a003240440e4039bab1e4a301e4",
+      "size_bytes": 65331,
+      "source": "generated"
+    },
+    {
+      "product_id": "b2842b9f-51cb-aa72-ca03-4a297b8ca49c",
+      "business": "Tenun Siti Mataram",
+      "name": "Tas Tenun Selempang",
+      "image_id": "d3a0f070806444ceadc175e86efba8fb",
+      "object_key": "product/d3a0f070806444ceadc175e86efba8fb",
+      "sha256": "8269bd5e44c7272843e2dafd0ff66ee3f7a28b49c15bcda4288cdc84c457aa0b",
+      "size_bytes": 61714,
+      "source": "generated"
+    },
+    {
+      "product_id": "f45a0a17-9c59-be5e-6a9a-e2b94e6389ea",
+      "business": "Toko Roti",
+      "name": "Croissant Mentega",
+      "image_id": "d3a0f0706978a0cde60662907fb841f8",
+      "object_key": "product/d3a0f0706978a0cde60662907fb841f8",
+      "sha256": "bbc03e9bf3560cd89bce43bae8e508cd052f865f35405fdafb38fe2f58cb35b8",
+      "size_bytes": 26312,
+      "source": "preserved"
+    },
+    {
+      "product_id": "ed4c9661-6125-1ee8-b8f2-990a1ed0d3c8",
+      "business": "Toko Roti",
+      "name": "Donat Gula Aren",
+      "image_id": "d3a0f07018307e90735e743dea1dc8c6",
+      "object_key": "product/d3a0f07018307e90735e743dea1dc8c6",
+      "sha256": "1730670d0dadc35f23322d19ae28e6a58e2e30b6e6181019f50514b0e1eb86cb",
+      "size_bytes": 52864,
+      "source": "preserved"
+    },
+    {
+      "product_id": "93f162c6-168f-91ea-412c-96c5b9c01032",
+      "business": "Toko Roti",
+      "name": "Roti Susu Lembut",
+      "image_id": "d3a0f0701779d434faec091ca3ce5a94",
+      "object_key": "product/d3a0f0701779d434faec091ca3ce5a94",
+      "sha256": "29b88b4dc21a261e655f186c19359d53d5c9270142eaa2d78a33d9c34d9cb3fb",
+      "size_bytes": 33278,
+      "source": "preserved"
+    },
+    {
+      "product_id": "6fc8c3c0-7c0c-0cdf-cee0-b13e0147cf0c",
+      "business": "Ukir Kadek Gianyar",
+      "name": "Bingkai Foto Ukir",
+      "image_id": "d3a0f070e27f327a963030fda4c8b98a",
+      "object_key": "product/d3a0f070e27f327a963030fda4c8b98a",
+      "sha256": "817c64ea6b4359a5c0479980fb11c0fb3c48f5337ddc4e9ac496895fff4fac45",
+      "size_bytes": 50495,
+      "source": "generated"
+    },
+    {
+      "product_id": "1f58f458-d911-cc3d-b00f-1f97b587a481",
+      "business": "Ukir Kadek Gianyar",
+      "name": "Gantungan Kunci Kayu",
+      "image_id": "d3a0f0708eff2416ee2ebbf5ee242016",
+      "object_key": "product/d3a0f0708eff2416ee2ebbf5ee242016",
+      "sha256": "c0a4e481c92ae1ed1f35e3bd4b48d1357493fee2ce8a6de1ed75a7cd399d65bf",
+      "size_bytes": 55098,
+      "source": "generated"
+    },
+    {
+      "product_id": "26e10d96-4d94-3262-e6e0-3ef99c285818",
+      "business": "Ukir Kadek Gianyar",
+      "name": "Kotak Tisu Kayu",
+      "image_id": "d3a0f07021c92e8418e479682a73e4b6",
+      "object_key": "product/d3a0f07021c92e8418e479682a73e4b6",
+      "sha256": "5cdcad81764c084b87ad46b0927035281df5c2e709494aafffeb07cd6e61d42a",
+      "size_bytes": 49952,
+      "source": "generated"
+    },
+    {
+      "product_id": "6387c03e-088e-ceb5-3700-5bb43ab99c7a",
+      "business": "Ukir Kadek Gianyar",
+      "name": "Pajangan Daun Ukir",
+      "image_id": "d3a0f07047c287b91629b9d83f07c4bf",
+      "object_key": "product/d3a0f07047c287b91629b9d83f07c4bf",
+      "sha256": "f668241aeca2bb6f4862b0c1d6e8fd698a3271a3bb2ad33a41774bd84b1bf5a3",
+      "size_bytes": 49901,
+      "source": "generated"
+    },
+    {
+      "product_id": "bbe3151c-d7b4-ec11-5e4b-d6d10ec5c9fc",
+      "business": "Ukir Kadek Gianyar",
+      "name": "Tatakan Kayu Motif Padi",
+      "image_id": "d3a0f0700c4a7194f9f84df90ce80bb3",
+      "object_key": "product/d3a0f0700c4a7194f9f84df90ce80bb3",
+      "sha256": "aecd3a1a1abff01959dff65044db5d1adea1d21c0494b9edce1d93930c65f559",
+      "size_bytes": 33822,
+      "source": "preserved"
+    },
+    {
+      "product_id": "66bf8a89-2a9e-e852-3828-dcbd66f24c1c",
+      "business": "Ukir Kadek Gianyar",
+      "name": "Tempat Pensil Kayu",
+      "image_id": "d3a0f07035638fa9d75f5723c29ece27",
+      "object_key": "product/d3a0f07035638fa9d75f5723c29ece27",
+      "sha256": "c3b3d8c42762991eff596bec36733f42fd3e2799c74970ef11a8848b41589737",
+      "size_bytes": 50237,
+      "source": "generated"
+    }
+  ]
+}
