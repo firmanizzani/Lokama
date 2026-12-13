@@ -52,9 +52,6 @@ func configuredAssistant() assistantProvider {
 		}
 	case "gemini":
 		endpoint := "https://generativelanguage.googleapis.com/v1beta/models/" + url.PathEscape(model) + ":generateContent"
-		if strings.HasPrefix(key, "AQ.") {
-			endpoint = "https://aiplatform.googleapis.com/v1/publishers/google/models/" + url.PathEscape(model) + ":generateContent"
-		}
 		return geminiProvider{key: key, model: model, endpoint: endpoint, client: client}
 	default:
 		return nil
