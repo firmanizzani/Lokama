@@ -238,6 +238,10 @@ func (a api) create(c fiber.Ctx) error {
 		return fail(c, 422, "VALIDATION_FAILED", "Isi nama, kota, dan minimal satu jenis kemitraan.")
 	}
 	input.StreetAddress = strings.TrimSpace(input.StreetAddress)
+	input.PublicStreetAddress = strings.TrimSpace(input.PublicStreetAddress)
+	if input.PublicStreetAddress != "" && (!validLength(input.PublicStreetAddress, 3, 180) || input.Latitude == nil) {
+		return fail(c, 422, "VALIDATION_FAILED", "Isi nama jalan publik dan koordinat lokasi usaha.")
+	}
 	if !validPublicPoint(input.Latitude, input.Longitude) ||
 		(input.StreetAddress != "" && (!validLength(input.StreetAddress, 3, 180) || input.Latitude == nil)) {
 		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama jalan dan titik lokasi usaha di Indonesia.")

@@ -652,8 +652,8 @@ export function BusinessDetail() {
                   <div>
                     <dt>Alamat usaha</dt>
                     <dd>
-                      {business.data.street_address
-                        ? `${business.data.street_address}, ${business.data.city}`
+                      {business.data.public_street_address
+                        ? `${business.data.public_street_address}, ${business.data.city}`
                         : business.data.city}
                     </dd>
                   </div>
@@ -701,6 +701,27 @@ export function BusinessDetail() {
               >
                 Ajukan kemitraan <ArrowRight size={16} />
               </Link>
+              {business.data.public_latitude != null && business.data.public_longitude != null && (
+                <a
+                  className="button outline"
+                  href={
+                    'https://www.google.com/maps/dir/?' +
+                    new URLSearchParams({
+                      api: '1',
+                      destination: `${business.data.public_latitude},${business.data.public_longitude}`,
+                    })
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={'Petunjuk arah ke ' + business.data.name + ' di Google Maps'}
+                >
+                  <MapPin
+                    size={16}
+                    aria-hidden="true"
+                  />{' '}
+                  Petunjuk arah
+                </a>
+              )}
             </div>
             <h2 className="workspace-heading">Katalog {business.data.name}</h2>
             <BrowseStatus

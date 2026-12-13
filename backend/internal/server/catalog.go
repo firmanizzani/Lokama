@@ -292,15 +292,16 @@ func (a api) catalog(c fiber.Ctx) error {
 }
 
 type mapPoint struct {
-	Slug      string  `json:"slug"`
-	Name      string  `json:"name"`
-	City      string  `json:"city"`
-	Latitude  float64 `json:"public_latitude"`
-	Longitude float64 `json:"public_longitude"`
-	Category  string  `json:"category"`
-	ImageID   *string `json:"image_id,omitempty"`
-	Producer  bool    `json:"supplies_products"`
-	Retailer  bool    `json:"accepts_consignment"`
+	PublicStreetAddress string  `json:"public_street_address"`
+	Slug                string  `json:"slug"`
+	Name                string  `json:"name"`
+	City                string  `json:"city"`
+	Latitude            float64 `json:"public_latitude"`
+	Longitude           float64 `json:"public_longitude"`
+	Category            string  `json:"category"`
+	ImageID             *string `json:"image_id,omitempty"`
+	Producer            bool    `json:"supplies_products"`
+	Retailer            bool    `json:"accepts_consignment"`
 }
 
 func (a api) mapBusinesses(c fiber.Ctx) error {
@@ -328,7 +329,7 @@ func (a api) mapBusinesses(c fiber.Ctx) error {
 			return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
 		}
 	}
-	rows, err := a.store.pool.Query(c.Context(), `SELECT b.slug,b.name,b.city,b.public_latitude,b.public_longitude,b.category,b.image_id,b.supplies_products,b.accepts_consignment`+directoryTable+directoryFilter+`
+	rows, err := a.store.pool.Query(c.Context(), `SELECT b.public_street_address,b.slug,b.name,b.city,b.public_latitude,b.public_longitude,b.category,b.image_id,b.supplies_products,b.accepts_consignment`+directoryTable+directoryFilter+`
  AND b.public_longitude BETWEEN $5 AND $7 AND b.public_latitude BETWEEN $6 AND $8 ORDER BY b.slug LIMIT 100`,
 		q, city, position, category, bounds[0], bounds[1], bounds[2], bounds[3])
 	if err != nil {
@@ -376,11 +377,12 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	var input struct {
 		businessInput
 		businessContactInput
-		StreetAddress *string  `json:"street_address"`
-		Category      string   `json:"category"`
-		Latitude      *float64 `json:"public_latitude"`
-		Longitude     *float64 `json:"public_longitude"`
-		Version       int64    `json:"expected_version"`
+		StreetAddress       *string  `json:"street_address"`
+		PublicStreetAddress *string  `json:"public_street_address"`
+		Category            string   `json:"category"`
+		Latitude            *float64 `json:"public_latitude"`
+		Longitude           *float64 `json:"public_longitude"`
+		Version             int64    `json:"expected_version"`
 	}
 	if !decodeJSON(c, &input) {
 		return fail(c, 400, "INVALID_REQUEST", "Profil tidak valid.")
@@ -406,11 +408,17 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 		}
 	}
 	var result business
+	if input.PublicStreetAddress != nil {
+		*input.PublicStreetAddress = strings.TrimSpace(*input.PublicStreetAddress)
+		if *input.PublicStreetAddress != "" && (!validLength(*input.PublicStreetAddress, 3, 180) || input.Latitude == nil) {
+			return fail(c, 422, "VALIDATION_FAILED", "Isi nama jalan publik dan koordinat lokasi usaha.")
+		}
+	}
 	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b SET name=$2,city=$3,description=$4,supplies_products=$5,
  accepts_consignment=$6,category=$7,public_latitude=$8,public_longitude=$9,street_address=COALESCE($11, b.street_address),
- owner_name=COALESCE($12,b.owner_name),owner_phone=COALESCE($13,b.owner_phone),owner_phone_visibility=COALESCE($14,b.owner_phone_visibility),version=b.version+1
+ owner_name=COALESCE($12,b.owner_name),owner_phone=COALESCE($13,b.owner_phone),owner_phone_visibility=COALESCE($14,b.owner_phone_visibility),public_street_address=COALESCE($15,b.public_street_address),version=b.version+1
  WHERE owner_id=$1::uuid AND version=$10 RETURNING `+businessColumns,
-		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version, input.StreetAddress, input.OwnerName, input.OwnerPhone, input.PhoneVisibility).Scan(result.fields()...)
+		user.ID, input.Name, input.City, input.Description, input.Producer, input.Retailer, input.Category, input.Latitude, input.Longitude, input.Version, input.StreetAddress, input.OwnerName, input.OwnerPhone, input.PhoneVisibility, input.PublicStreetAddress).Scan(result.fields()...)
 	if err != nil {
 		return catalogError(c, err)
 	}

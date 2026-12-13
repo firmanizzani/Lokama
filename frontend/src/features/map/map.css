@@ -366,6 +366,9 @@
   margin-top: 3px;
   overflow-wrap: anywhere;
 }
+.map-results-list small > svg {
+  flex: none;
+}
 .map-results-directory {
   min-height: 44px;
   margin-top: 5px;

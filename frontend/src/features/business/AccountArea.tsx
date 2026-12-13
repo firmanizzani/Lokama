@@ -84,6 +84,7 @@ function ProfileForm({
           ...core,
           category: form.get('category'),
           street_address: String(form.get('street_address') || '').trim(),
+          public_street_address: String(form.get('public_street_address') || '').trim(),
           expected_version: business.version,
           public_latitude: latitude ? Number(latitude) : null,
           public_longitude: longitude ? Number(longitude) : null,
@@ -227,7 +228,17 @@ function ProfileForm({
           <fieldset>
             <legend>Lokasi usaha</legend>
             <label>
-              Alamat usaha
+              Nama jalan di peta
+              <input
+                name="public_street_address"
+                defaultValue={business.public_street_address ?? ''}
+                minLength={3}
+                maxLength={180}
+                placeholder="Nama jalan dan kawasan usaha"
+              />
+            </label>
+            <label>
+              Alamat lengkap (privat)
               <input
                 name="street_address"
                 defaultValue={business.street_address ?? ''}

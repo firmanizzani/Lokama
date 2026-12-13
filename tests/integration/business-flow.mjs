@@ -10,7 +10,7 @@ const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
 await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text NOT NULL DEFAULT '')")
 for(const id of Object.values(identities))await db.query('INSERT INTO auth.users (id) VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql','0018_public_business_addresses.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
 const uploadedImages = new Map()
@@ -80,7 +80,7 @@ try {
  for(const user of Object.keys(identities)){
   const input={name:user+' Lokama',city:'Semarang',description:'',supplies_products:user==='producer',accepts_consignment:user!=='producer'}
   if(user==='producer'){
-   const location={owner_name:'Rina Pratiwi',owner_phone:'6281581238231',owner_phone_visibility:'partners',street_address:'Jalan Pandanaran',public_latitude:-6.98,public_longitude:110.41}
+   const location={owner_name:'Rina Pratiwi',owner_phone:'6281581238231',owner_phone_visibility:'partners',street_address:'Jalan Pandanaran No. 10',public_street_address:'Jalan Pandanaran',public_latitude:-6.98,public_longitude:110.41}
    await api(user,'/businesses',422,{...input,...location,public_longitude:null})
    const key=randomUUID()
    businesses[user]=await api(user,'/businesses',201,{...input,...location},key)
@@ -96,7 +96,9 @@ try {
    assert.equal(point.public_latitude,-6.98)
    assert.equal(point.public_longitude,110.41)
    assert.equal(Object.hasOwn(point,'street_address'),false)
-   assert.equal((await api('outsider','/businesses/'+businesses[user].slug)).street_address,'Jalan Pandanaran')
+   assert.equal((await api('outsider','/businesses/'+businesses[user].slug)).public_street_address,'Jalan Pandanaran')
+   assert.equal(Object.hasOwn(await api('outsider','/businesses/'+businesses[user].slug),'street_address'),false)
+   assert.equal(point.public_street_address,'Jalan Pandanaran')
   }
  }
  assert.equal((await api('retailer','/registration/investor')).enabled,true)
@@ -153,11 +155,16 @@ try {
  const mapOwner=await api('producer','/businesses/me')
  await api('producer','/businesses/me',422,{name:mapOwner.name,city:mapOwner.city,description:mapOwner.description,
   supplies_products:true,accepts_consignment:false,category:'makanan',expected_version:mapOwner.version,
-  public_latitude:null,public_longitude:null,street_address:'Jalan Pemuda'},randomUUID(),'PATCH')
+  public_latitude:null,public_longitude:null,street_address:'Jalan Pemuda',public_street_address:'Jalan Pemuda'},randomUUID(),'PATCH')
  await api('producer','/businesses/me',200,{name:mapOwner.name,city:mapOwner.city,description:mapOwner.description,
   supplies_products:true,accepts_consignment:false,category:'makanan',expected_version:mapOwner.version,
-  public_latitude:-6.98,public_longitude:110.41,street_address:'Jalan Pemuda'},randomUUID(),'PATCH')
+  public_latitude:-6.98,public_longitude:110.41,street_address:'Jalan Pemuda',public_street_address:'Jalan Pemuda'},randomUUID(),'PATCH')
  assert.equal((await api('producer','/businesses/me')).street_address,'Jalan Pemuda')
+ assert.equal((await api('producer','/businesses/me')).public_street_address,'Jalan Pemuda')
+ const publicLocation=await api('outsider',contactPath)
+ assert.equal(publicLocation.public_street_address,'Jalan Pemuda')
+ assert.equal(publicLocation.public_latitude,-6.98)
+ assert.equal(publicLocation.public_longitude,110.41)
  const mapPoints=await api('outsider','/map/businesses?city=semarang&category=makanan')
  assert.equal(mapPoints.length,1)
  assert.equal(mapPoints[0].image_id,profileImage.image_id)

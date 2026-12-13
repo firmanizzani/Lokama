@@ -64,6 +64,7 @@ function draftFrom(business: OwnedBusiness) {
     owner_name: business.owner_name || '',
     owner_phone: business.owner_phone || '',
     owner_phone_visibility: business.owner_phone_visibility || 'partners',
+    public_street_address: business.public_street_address || '',
     street_address: business.street_address || '',
     supplies_products: business.supplies_products,
     accepts_consignment: business.accepts_consignment,
@@ -105,8 +106,8 @@ export function BusinessSettings({
   const [locationPreview, setLocationPreview] = useState(false);
   const detectedTerm = useRef('');
   const addressTerm =
-    searchActive && draft.city.trim().length >= 2 && draft.street_address.trim().length >= 4
-      ? draft.street_address.trim() + ', ' + draft.city.trim()
+    searchActive && draft.city.trim().length >= 2 && draft.public_street_address.trim().length >= 4
+      ? draft.public_street_address.trim() + ', ' + draft.city.trim()
       : '';
   useEffect(() => {
     if (!addressTerm) {
@@ -144,7 +145,7 @@ export function BusinessSettings({
     }
     const explicitArea = streetSearchParts(addressTerm).area;
     if (explicitArea && closest.city) {
-      detectedTerm.current = `${draft.street_address.trim()}, ${closest.city}`;
+      detectedTerm.current = `${draft.public_street_address.trim()}, ${closest.city}`;
     }
     setDraft((current) => ({
       ...current,
@@ -190,7 +191,7 @@ export function BusinessSettings({
       setFeedback({ text: 'Pilih minimal satu jenis kemitraan.', error: true });
       return;
     }
-    if (draft.street_address.trim() && !draft.point) {
+    if (draft.public_street_address.trim() && !draft.point) {
       setFeedback({
         text: 'Pilih saran alamat atau atur titik di peta agar koordinat usaha terisi.',
         error: true,
@@ -212,6 +213,7 @@ export function BusinessSettings({
           owner_phone: fields.owner_phone.startsWith('08')
             ? '62' + fields.owner_phone.slice(1)
             : fields.owner_phone,
+          public_street_address: fields.public_street_address.trim(),
           street_address: fields.street_address.trim(),
           public_latitude: point?.latitude ?? null,
           public_longitude: point?.longitude ?? null,
@@ -308,7 +310,7 @@ export function BusinessSettings({
         if (address?.street)
           setDraft((current) => ({
             ...current,
-            street_address: address.street.slice(0, 180),
+            public_street_address: address.street.slice(0, 180),
             city: address.city || current.city,
           }));
       } catch {
@@ -566,26 +568,30 @@ export function BusinessSettings({
                       description="Atur lokasi dan titik peta usaha Anda."
                     />
                     <label>
-                      Alamat usaha
+                      Nama jalan di peta
                       <input
-                        name="street_address"
-                        value={draft.street_address}
+                        name="public_street_address"
+                        value={draft.public_street_address}
                         onChange={(e) => {
                           detectedTerm.current = '';
                           setLocationNotice(undefined);
                           setSearchActive(true);
                           setLocationPreview(false);
-                          setDraft({ ...draft, street_address: e.target.value, point: null });
+                          setDraft({
+                            ...draft,
+                            public_street_address: e.target.value,
+                            point: null,
+                          });
                         }}
                         minLength={3}
                         maxLength={180}
-                        placeholder="Contoh: Jl. Kaliurang No. 12"
+                        placeholder="Contoh: Jl. Kaliurang, Caturtunggal"
                       />
                     </label>
                     <p className="settings-field-help">
                       <Info size={15} />
-                      Alamat usaha tampil di profil publik. Titik peta mengikuti hasil nama jalan
-                      terdekat secara otomatis; pilih saran lain jika diperlukan.
+                      Nama jalan tampil di peta dan profil publik. Titik peta mengikuti hasil nama
+                      jalan terdekat secara otomatis; pilih saran lain jika diperlukan.
                     </p>
                     {addressTerm &&
                       addressTerm === debouncedAddress &&
@@ -684,6 +690,19 @@ export function BusinessSettings({
                         </Suspense>
                       </div>
                     )}
+                    <label>
+                      Alamat lengkap (privat)
+                      <input
+                        name="street_address"
+                        value={draft.street_address}
+                        onChange={(event) =>
+                          setDraft({ ...draft, street_address: event.target.value })
+                        }
+                        minLength={3}
+                        maxLength={180}
+                        placeholder="Nomor bangunan dan detail alamat"
+                      />
+                    </label>
                   </section>
                   <section className="settings-panel">
                     <PanelHeading

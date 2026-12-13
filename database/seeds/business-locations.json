@@ -1,0 +1,530 @@
+[
+  {
+    "slug": "demo-anyaman-fikri-padang",
+    "city": "Padang",
+    "public_street_address": "Jalan Ujung Gurun Dalam, Padang Barat",
+    "public_latitude": -0.936685,
+    "public_longitude": 100.356826,
+    "osm_way_id": 144633711
+  },
+  {
+    "slug": "demo-aroma-rumah-reza",
+    "city": "Bandung",
+    "public_street_address": "Gang III, Coblong",
+    "public_latitude": -6.886958,
+    "public_longitude": 107.616996,
+    "osm_way_id": 337211224
+  },
+  {
+    "slug": "demo-batik-indah-cirebon",
+    "city": "Cirebon",
+    "public_street_address": "Jalan Karang Sari Tengah, Kesambi",
+    "public_latitude": -6.731923,
+    "public_longitude": 108.548277,
+    "osm_way_id": 481197323
+  },
+  {
+    "slug": "demo-batik-safira-jambi",
+    "city": "Jambi",
+    "public_street_address": "Jalan Mayor Jenderal HM. J.Singedekane, Telanaipura",
+    "public_latitude": -1.607667,
+    "public_longitude": 103.586722,
+    "osm_way_id": 654854984
+  },
+  {
+    "slug": "demo-batik-sekar-solo",
+    "city": "Surakarta",
+    "public_street_address": "Jalan Parang Kesit, Laweyan",
+    "public_latitude": -7.567545,
+    "public_longitude": 110.797187,
+    "osm_way_id": 103762970
+  },
+  {
+    "slug": "demo-bersih-irfan-pekanbaru",
+    "city": "Pekanbaru",
+    "public_street_address": "Jalan Cendrawasih, Sukajadi",
+    "public_latitude": 0.511351,
+    "public_longitude": 101.438994,
+    "osm_way_id": 38661279
+  },
+  {
+    "slug": "demo-bersih-surya-surabaya",
+    "city": "Surabaya",
+    "public_street_address": "Jalan Dharmawangsa, Gubeng",
+    "public_latitude": -7.28,
+    "public_longitude": 112.75591,
+    "osm_way_id": 458026580
+  },
+  {
+    "slug": "demo-bordir-cut-rina",
+    "city": "Banda Aceh",
+    "public_street_address": "Jalan Syiah Kuala, Kuta Alam",
+    "public_latitude": 5.56,
+    "public_longitude": 95.330007,
+    "osm_way_id": 43326804
+  },
+  {
+    "slug": "demo-brownies-bu-rina",
+    "city": "Semarang",
+    "public_street_address": "Jalan Seteran Selatan III",
+    "public_latitude": -6.984928,
+    "public_longitude": 110.419989,
+    "osm_way_id": 112768353
+  },
+  {
+    "slug": "demo-camilan-amanda-beji",
+    "city": "Depok",
+    "public_street_address": "Jalan Prof. Dr. Nugroho Notosusanto, Beji",
+    "public_latitude": -6.364857,
+    "public_longitude": 106.827605,
+    "osm_way_id": 566495078
+  },
+  {
+    "slug": "demo-camilan-aulia-rawamangun",
+    "city": "Jakarta Timur",
+    "public_street_address": "Jalan Sunan Kesepuhan, Rawamangun",
+    "public_latitude": -6.196152,
+    "public_longitude": 106.885,
+    "osm_way_id": 207572909
+  },
+  {
+    "slug": "demo-camilan-bayu-banyumas",
+    "city": "Purwokerto",
+    "public_street_address": "Jalan Komisaris Bambang Suprapto, Purwokerto Timur",
+    "public_latitude": -7.423259,
+    "public_longitude": 109.250078,
+    "osm_way_id": 188864660
+  },
+  {
+    "slug": "demo-camilan-doni-lampung",
+    "city": "Bandar Lampung",
+    "public_street_address": "Jalan Gajah Mada, Enggal",
+    "public_latitude": -5.41403,
+    "public_longitude": 105.267152,
+    "osm_way_id": 624934560
+  },
+  {
+    "slug": "demo-camilan-intan-cibinong",
+    "city": "Kabupaten Bogor",
+    "public_street_address": "Jalan Tpu Cirimekar, Cibinong",
+    "public_latitude": -6.479871,
+    "public_longitude": 106.853181,
+    "osm_way_id": 974610615
+  },
+  {
+    "slug": "demo-camilan-salma-kelapa-dua",
+    "city": "Kabupaten Tangerang",
+    "public_street_address": "Jalan Diponegoro, Kelapa Dua",
+    "public_latitude": -6.228527,
+    "public_longitude": 106.614158,
+    "osm_way_id": 1352958781
+  },
+  {
+    "slug": "demo-camilan-zainal-lombok",
+    "city": "Mataram",
+    "public_street_address": "Gang Delima, Cakranegara",
+    "public_latitude": -8.582005,
+    "public_longitude": 116.13502,
+    "osm_way_id": 263185183
+  },
+  {
+    "slug": "demo-dapur-bagas-pamulang",
+    "city": "Tangerang Selatan",
+    "public_street_address": "Jalan Pajajaran Raya, Pamulang",
+    "public_latitude": -6.341849,
+    "public_longitude": 106.737699,
+    "osm_way_id": 392726904
+  },
+  {
+    "slug": "demo-dapur-mbak-sari",
+    "city": "Semarang",
+    "public_street_address": "Jalan Halmahera IV",
+    "public_latitude": -6.992943,
+    "public_longitude": 110.437014,
+    "osm_way_id": 226850573
+  },
+  {
+    "slug": "demo-dapur-nabila-tebet",
+    "city": "Jakarta Selatan",
+    "public_street_address": "Jalan Tebet Timur Dalam IV, Tebet",
+    "public_latitude": -6.23284,
+    "public_longitude": 106.856932,
+    "osm_way_id": 29093150
+  },
+  {
+    "slug": "demo-dapur-putri-kebon-jeruk",
+    "city": "Jakarta Barat",
+    "public_street_address": "Jalan Komplek BPK III IV, Kebon Jeruk",
+    "public_latitude": -6.198,
+    "public_longitude": 106.769996,
+    "osm_way_id": 30328077
+  },
+  {
+    "slug": "demo-dapur-rehan-pekayon",
+    "city": "Bekasi",
+    "public_street_address": "Jalan Kemang Pratama Raya, Pekayon",
+    "public_latitude": -6.269106,
+    "public_longitude": 106.986663,
+    "osm_way_id": 320758163
+  },
+  {
+    "slug": "demo-dapur-ridwan-medan",
+    "city": "Medan",
+    "public_street_address": "Gang Aman, Medan Petisah",
+    "public_latitude": 3.603,
+    "public_longitude": 98.663004,
+    "osm_way_id": 821442101
+  },
+  {
+    "slug": "demo-gerabah-wulan-serang",
+    "city": "Serang",
+    "public_street_address": "Jalan Raya Petir, Cipocok Jaya",
+    "public_latitude": -6.134342,
+    "public_longitude": 106.167501,
+    "osm_way_id": 672921759
+  },
+  {
+    "slug": "demo-jahit-arif-pekayon",
+    "city": "Bekasi",
+    "public_street_address": "Jalan Azalea 2, Pekayon",
+    "public_latitude": -6.265149,
+    "public_longitude": 106.991911,
+    "osm_way_id": 320760279
+  },
+  {
+    "slug": "demo-jahit-zahra-rawamangun",
+    "city": "Jakarta Timur",
+    "public_street_address": "Jalan Pemuda, Rawamangun",
+    "public_latitude": -6.193362,
+    "public_longitude": 106.888997,
+    "osm_way_id": 763467200
+  },
+  {
+    "slug": "demo-jamu-aisyah-pamulang",
+    "city": "Tangerang Selatan",
+    "public_street_address": "Jalan Bukit Pamulang Indah, Pamulang",
+    "public_latitude": -6.345312,
+    "public_longitude": 106.743486,
+    "osm_way_id": 590899511
+  },
+  {
+    "slug": "demo-jamu-salsabila-pekayon",
+    "city": "Bekasi",
+    "public_street_address": "Jalan Utama Raya, Pekayon",
+    "public_latitude": -6.272363,
+    "public_longitude": 106.990558,
+    "osm_way_id": 442212301
+  },
+  {
+    "slug": "demo-kayu-akbar-palembang",
+    "city": "Palembang",
+    "public_street_address": "Jalan Al Falah, Ilir Barat I",
+    "public_latitude": -2.974588,
+    "public_longitude": 104.738777,
+    "osm_way_id": 329894586
+  },
+  {
+    "slug": "demo-kebun-rahmat-serang",
+    "city": "Serang",
+    "public_street_address": "Jalan Singosari IIB, Cipocok Jaya",
+    "public_latitude": -6.128943,
+    "public_longitude": 106.173082,
+    "osm_way_id": 377564968
+  },
+  {
+    "slug": "demo-kedai-sore",
+    "city": "Semarang",
+    "public_street_address": "Jalan Perbalan Purwosari V",
+    "public_latitude": -6.970008,
+    "public_longitude": 110.415019,
+    "osm_way_id": 561196873
+  },
+  {
+    "slug": "demo-keramik-ayu-malang",
+    "city": "Malang",
+    "public_street_address": "Jalan Pinangsia, Lowokwaru",
+    "public_latitude": -7.945942,
+    "public_longitude": 112.619925,
+    "osm_way_id": 195670092
+  },
+  {
+    "slug": "demo-keramik-wahyu-jambi",
+    "city": "Jambi",
+    "public_street_address": "Jalan Mayor Jenderal HM. J.Singedekane, Telanaipura",
+    "public_latitude": -1.606343,
+    "public_longitude": 103.58988,
+    "osm_way_id": 654854984
+  },
+  {
+    "slug": "demo-kertas-citra-surabaya",
+    "city": "Surabaya",
+    "public_street_address": "Jalan Pucang Windu, Gubeng",
+    "public_latitude": -7.284001,
+    "public_longitude": 112.75206,
+    "osm_way_id": 319645337
+  },
+  {
+    "slug": "demo-kertas-laila-pekanbaru",
+    "city": "Pekanbaru",
+    "public_street_address": "Jalan Angsa 1, Sukajadi",
+    "public_latitude": 0.507159,
+    "public_longitude": 101.435092,
+    "osm_way_id": 119777803
+  },
+  {
+    "slug": "demo-kopi-aditya-kelapa-dua",
+    "city": "Kabupaten Tangerang",
+    "public_street_address": "Jalan Zaitun 1, Kelapa Dua",
+    "public_latitude": -6.232769,
+    "public_longitude": 106.618288,
+    "osm_way_id": 551374119
+  },
+  {
+    "slug": "demo-kopi-hendra-tanah-sareal",
+    "city": "Bogor",
+    "public_street_address": "Jalan Cimanggu Brata, Tanah Sareal",
+    "public_latitude": -6.5652,
+    "public_longitude": 106.794863,
+    "osm_way_id": 89389334
+  },
+  {
+    "slug": "demo-kopi-komang-denpasar",
+    "city": "Denpasar",
+    "public_street_address": "Gang II, Denpasar Barat",
+    "public_latitude": -8.665107,
+    "public_longitude": 115.206759,
+    "osm_way_id": 577910971
+  },
+  {
+    "slug": "demo-kopi-lereng",
+    "city": "Ungaran",
+    "public_street_address": "Jalan Brigadir Jenderal Slamet Riyadi",
+    "public_latitude": -7.139065,
+    "public_longitude": 110.405009,
+    "osm_way_id": 591290123
+  },
+  {
+    "slug": "demo-kopi-sudut-tebet",
+    "city": "Jakarta Selatan",
+    "public_street_address": "Jalan Tebet Utara IV E, Tebet",
+    "public_latitude": -6.229088,
+    "public_longitude": 106.853048,
+    "osm_way_id": 557546956
+  },
+  {
+    "slug": "demo-kopi-yusuf-beji",
+    "city": "Depok",
+    "public_street_address": "Jalan Akses BORR Selatan, Beji",
+    "public_latitude": -6.373745,
+    "public_longitude": 106.826683,
+    "osm_way_id": 1376361308
+  },
+  {
+    "slug": "demo-kriya-bima-cibinong",
+    "city": "Kabupaten Bogor",
+    "public_street_address": "Jalan Bojongkoneng, Cibinong",
+    "public_latitude": -6.486416,
+    "public_longitude": 106.859371,
+    "osm_way_id": 690123446
+  },
+  {
+    "slug": "demo-kriya-ilham-pamulang",
+    "city": "Tangerang Selatan",
+    "public_street_address": "Jalan Cemara 2, Pamulang",
+    "public_latitude": -6.337666,
+    "public_longitude": 106.743127,
+    "osm_way_id": 571153371
+  },
+  {
+    "slug": "demo-kriya-kayu-joko",
+    "city": "Surakarta",
+    "public_street_address": "Jalan Brigadir Jenderal Slamet Riyadi, Laweyan",
+    "public_latitude": -7.563813,
+    "public_longitude": 110.80105,
+    "osm_way_id": 300751601
+  },
+  {
+    "slug": "demo-kriya-nusantara",
+    "city": "Yogyakarta",
+    "public_street_address": "Jalan Mataram",
+    "public_latitude": -7.795006,
+    "public_longitude": 110.368977,
+    "osm_way_id": 285681554
+  },
+  {
+    "slug": "demo-kriya-rencong-fauzan",
+    "city": "Banda Aceh",
+    "public_street_address": "Jalan Pari, Kuta Alam",
+    "public_latitude": 5.564225,
+    "public_longitude": 95.333782,
+    "osm_way_id": 288440171
+  },
+  {
+    "slug": "demo-kriya-rizky-kebon-jeruk",
+    "city": "Jakarta Barat",
+    "public_street_address": "Jalan Arjuna Selatan, Kebon Jeruk",
+    "public_latitude": -6.189741,
+    "public_longitude": 106.770949,
+    "osm_way_id": 687271125
+  },
+  {
+    "slug": "demo-linen-lestari-purwokerto",
+    "city": "Purwokerto",
+    "public_street_address": "Kauman Lama, Purwokerto Timur",
+    "public_latitude": -7.425,
+    "public_longitude": 109.246001,
+    "osm_way_id": 189188645
+  },
+  {
+    "slug": "demo-linen-melati-medan",
+    "city": "Medan",
+    "public_street_address": "Jalan Pabrik Tenun, Medan Petisah",
+    "public_latitude": 3.598599,
+    "public_longitude": 98.658978,
+    "osm_way_id": 568873428
+  },
+  {
+    "slug": "demo-rajut-keisya-bandung",
+    "city": "Bandung",
+    "public_street_address": "Jalan Ir. H. Djuanda, Coblong",
+    "public_latitude": -6.891021,
+    "public_longitude": 107.613243,
+    "osm_way_id": 771523487
+  },
+  {
+    "slug": "demo-rotan-galih-cirebon",
+    "city": "Cirebon",
+    "public_street_address": "Jalan Dokter Setiabudi, Kesambi",
+    "public_latitude": -6.727951,
+    "public_longitude": 108.552607,
+    "osm_way_id": 221723010
+  },
+  {
+    "slug": "demo-roti-dewi-tanah-sareal",
+    "city": "Bogor",
+    "public_street_address": "Jalan Majapahit Raya, Tanah Sareal",
+    "public_latitude": -6.561021,
+    "public_longitude": 106.790152,
+    "osm_way_id": 89389691
+  },
+  {
+    "slug": "demo-roti-fajar-kebon-jeruk",
+    "city": "Jakarta Barat",
+    "public_street_address": "Jalan Jeruk Manis III, Kebon Jeruk",
+    "public_latitude": -6.193975,
+    "public_longitude": 106.766091,
+    "osm_way_id": 158980857
+  },
+  {
+    "slug": "demo-roti-nadia-kelapa-dua",
+    "city": "Kabupaten Tangerang",
+    "public_street_address": "Jalan Munawarah 1, Kelapa Dua",
+    "public_latitude": -6.225148,
+    "public_longitude": 106.619022,
+    "osm_way_id": 480748672
+  },
+  {
+    "slug": "demo-roti-pagi-tebet",
+    "city": "Jakarta Selatan",
+    "public_street_address": "Jalan K. Haji Abdul Syafi'ie, Tebet",
+    "public_latitude": -6.225229,
+    "public_longitude": 106.857764,
+    "osm_way_id": 28850290
+  },
+  {
+    "slug": "demo-roti-pandu-malang",
+    "city": "Malang",
+    "public_street_address": "Jalan Papa Biru, Lowokwaru",
+    "public_latitude": -7.942064,
+    "public_longitude": 112.624315,
+    "osm_way_id": 585089332
+  },
+  {
+    "slug": "demo-roti-tiara-beji",
+    "city": "Depok",
+    "public_street_address": "Jalan Prof. Dr. G.A. Siwabessy, Beji",
+    "public_latitude": -6.368951,
+    "public_longitude": 106.824176,
+    "osm_way_id": 43128995
+  },
+  {
+    "slug": "demo-rumah-hanum-lampung",
+    "city": "Bandar Lampung",
+    "public_street_address": "Jalan Hos Cokroaminoto, Enggal",
+    "public_latitude": -5.418104,
+    "public_longitude": 105.262391,
+    "osm_way_id": 154323499
+  },
+  {
+    "slug": "demo-sahabat-hewan-made",
+    "city": "Denpasar",
+    "public_street_address": "Gang Mirah Kecubung, Denpasar Barat",
+    "public_latitude": -8.669082,
+    "public_longitude": 115.203231,
+    "osm_way_id": 1495609097
+  },
+  {
+    "slug": "demo-seduh-dimas-rawamangun",
+    "city": "Jakarta Timur",
+    "public_street_address": "Jalan Sawo, Rawamangun",
+    "public_latitude": -6.199903,
+    "public_longitude": 106.888973,
+    "osm_way_id": 29991322
+  },
+  {
+    "slug": "demo-songket-ratna-padang",
+    "city": "Padang",
+    "public_street_address": "Gang Purus III, Padang Barat",
+    "public_latitude": -0.941034,
+    "public_longitude": 100.352677,
+    "osm_way_id": 123430298
+  },
+  {
+    "slug": "demo-songket-rosita-palembang",
+    "city": "Palembang",
+    "public_street_address": "Gang Cempedak 4, Ilir Barat I",
+    "public_latitude": -2.978226,
+    "public_longitude": 104.735296,
+    "osm_way_id": 598742122
+  },
+  {
+    "slug": "demo-tenun-putu-gianyar",
+    "city": "Gianyar",
+    "public_street_address": "Jalan Sandat, Ubud",
+    "public_latitude": -8.503611,
+    "public_longitude": 115.267775,
+    "osm_way_id": 931401117
+  },
+  {
+    "slug": "demo-tenun-siti-mataram",
+    "city": "Mataram",
+    "public_street_address": "Jalan Tenun, Cakranegara",
+    "public_latitude": -8.585557,
+    "public_longitude": 116.131037,
+    "osm_way_id": 263189049
+  },
+  {
+    "slug": "demo-ukir-kadek-gianyar",
+    "city": "Gianyar",
+    "public_street_address": "Jalan Goutama, Ubud",
+    "public_latitude": -8.508142,
+    "public_longitude": 115.264336,
+    "osm_way_id": 27727710
+  },
+  {
+    "slug": "usaha-3bdb2435-7256-4a5e-8efd-c129aaf03dca",
+    "city": "Jakarta",
+    "public_street_address": "Jalan Inspeksi",
+    "public_latitude": -6.191628,
+    "public_longitude": 106.844437,
+    "osm_way_id": 155107690
+  },
+  {
+    "slug": "usaha-c2745611-0c9d-4556-a038-d7a99fc6843f",
+    "city": "Jakarta",
+    "public_street_address": "Jalan Kramat Lontar I",
+    "public_latitude": -6.19006,
+    "public_longitude": 106.848326,
+    "osm_way_id": 29858775
+  }
+]

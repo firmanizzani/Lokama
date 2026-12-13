@@ -27,7 +27,14 @@ import { shopIllustration } from '../../shared/lib/public-visuals';
 
 type Point = Pick<
   Business,
-  'slug' | 'name' | 'city' | 'category' | 'image_id' | 'supplies_products' | 'accepts_consignment'
+  | 'slug'
+  | 'name'
+  | 'city'
+  | 'public_street_address'
+  | 'category'
+  | 'image_id'
+  | 'supplies_products'
+  | 'accepts_consignment'
 > & {
   public_latitude: number;
   public_longitude: number;
@@ -39,6 +46,8 @@ const indonesia: L.LatLngTuple = [-2.55, 118.02];
 const compactNumber = new Intl.NumberFormat('id-ID');
 const locationOf = (point: Point): L.LatLngTuple => [point.public_latitude, point.public_longitude];
 const profilePath = (point: Point) => '/umkm/' + encodeURIComponent(point.slug);
+const addressOf = (point: Point) =>
+  [point.public_street_address, point.city].filter(Boolean).join(', ');
 
 function pointPopup(point: Point) {
   const content = document.createElement('div');
@@ -61,9 +70,7 @@ function pointPopup(point: Point) {
   name.textContent = point.name;
   const city = document.createElement('small');
   city.textContent =
-    point.city +
-    ' · Lokasi perkiraan' +
-    (isDemoIllustration(point.image_id) ? ' · Foto ilustrasi' : '');
+    addressOf(point) + (isDemoIllustration(point.image_id) ? ' · Foto ilustrasi' : '');
   const type = document.createElement('span');
   type.className = 'map-popup-role';
   type.textContent = point.accepts_consignment ? 'Menerima titipan' : 'Produsen';
@@ -85,7 +92,7 @@ function pointPopup(point: Point) {
   directions.target = '_blank';
   directions.rel = 'noopener noreferrer';
   directions.textContent = 'Arahkan';
-  directions.setAttribute('aria-label', 'Arahkan ke lokasi perkiraan di Google Maps');
+  directions.setAttribute('aria-label', 'Petunjuk arah ke ' + point.name + ' di Google Maps');
   actions.append(profile, directions);
   content.className = 'map-popup-body';
   content.append(photo, details, actions);
@@ -707,12 +714,16 @@ export default function MapPage() {
                             size={13}
                             aria-hidden="true"
                           />
-                          {point.distance === undefined
-                            ? point.city
-                            : point.distance < 1000
+                          <span>{addressOf(point)}</span>
+                        </small>
+                        {point.distance !== undefined && (
+                          <small>
+                            {point.distance < 1000
                               ? `${Math.round(point.distance)} m`
                               : `${(point.distance / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km`}
-                        </small>
+                            {' dari lokasi Anda'}
+                          </small>
+                        )}
                       </span>
                       <ChevronRight
                         size={21}
