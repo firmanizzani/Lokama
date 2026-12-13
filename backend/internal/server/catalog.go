@@ -401,6 +401,9 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 		if *input.StreetAddress != "" && !validLength(*input.StreetAddress, 3, 180) {
 			return fail(c, 422, "VALIDATION_FAILED", "Periksa nama jalan yang diisi.")
 		}
+		if *input.StreetAddress != "" && input.Latitude == nil {
+			return fail(c, 422, "VALIDATION_FAILED", "Pilih koordinat untuk alamat usaha yang diisi.")
+		}
 	}
 	var result business
 	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b SET name=$2,city=$3,description=$4,supplies_products=$5,

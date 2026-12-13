@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
 import { indonesiaBounds, validBusinessPoint, type BusinessPoint } from './business-location';
+import { streetMatchScore, streetSearchParts, streetAreaMatches } from './street-search';
 
 const RegistrationLocationMap = lazy(() => import('./RegistrationLocationMap'));
 const geocoder = import.meta.env.VITE_GEOCODER_URL || 'https://photon.komoot.io/api/';
@@ -18,36 +19,109 @@ type PhotonFeature = {
   };
 };
 
-async function searchStreet(query: string, signal: AbortSignal) {
+export async function searchStreet(query: string, signal: AbortSignal) {
+  const { road, area, context, query: fullQuery } = streetSearchParts(query);
+  if (road.length < 3) return [];
+  const requests = [...new Set([fullQuery, road])];
+  const collected: ReturnType<typeof collect>[] = [];
+  function collect(features: PhotonFeature[]) {
+    return features
+      .flatMap(({ geometry, properties }) => {
+        if (
+          !properties ||
+          properties.countrycode?.toUpperCase() !== 'ID' ||
+          geometry?.type !== 'Point'
+        )
+          return [];
+        const [longitude, latitude] = geometry.coordinates ?? [];
+        const point = { latitude, longitude };
+        const street = properties.street || properties.name;
+        if (!street || !validBusinessPoint(point)) return [];
+        const score = streetMatchScore(road, street);
+        const inCity = streetAreaMatches(context, [properties.city, properties.county]);
+        if (area && !inCity) return [];
+        if (score < (inCity ? 0.45 : 0.72)) return [];
+        const city = properties.county || properties.city || '';
+        const label = [
+          ...new Set(
+            [
+              properties.name,
+              properties.street,
+              properties.city,
+              properties.county,
+              properties.state,
+            ].filter(Boolean),
+          ),
+        ].join(', ');
+        return [
+          {
+            street,
+            label,
+            point,
+            city,
+            approximate: score < 0.72,
+            inCity,
+            score: score + (inCity ? 0.6 : 0),
+          },
+        ];
+      })
+      .sort((a, b) => b.score - a.score);
+  }
+  let lastError: unknown;
+  let received = false;
+  for (const text of requests) {
+    if (signal.aborted) signal.throwIfAborted();
+    try {
+      const url = new URL(geocoder);
+      const { west, south, east, north } = indonesiaBounds;
+      url.searchParams.set('q', text);
+      url.searchParams.set('bbox', [west, south, east, north].join(','));
+      url.searchParams.set('limit', '15');
+      const response = await fetch(url, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
+      });
+      if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
+      const { features }: { features?: PhotonFeature[] } = await response.json();
+      received = true;
+      const candidates = collect(features ?? []);
+      collected.push(candidates);
+      if (candidates.some((candidate) => candidate.inCity)) break;
+    } catch (error) {
+      if (signal.aborted) signal.throwIfAborted();
+      lastError = error;
+    }
+  }
+  if (!received) throw lastError ?? new Error('Pencarian lokasi belum tersedia.');
+  const candidates = collected.flat().sort((a, b) => b.score - a.score);
+  const local = candidates.filter((candidate) => candidate.inCity);
+  const unique = new Map<string, (typeof candidates)[number]>();
+  for (const candidate of local.length ? local : candidates) {
+    const key =
+      candidate.street.toLocaleLowerCase('id-ID') + '|' + candidate.city.toLocaleLowerCase('id-ID');
+    if (!unique.has(key)) unique.set(key, candidate);
+  }
+  return [...unique.values()]
+    .slice(0, 8)
+    .map((candidate) => ({ ...candidate, autoLocate: !context || candidate.inCity }));
+}
+
+export async function reverseStreet(point: BusinessPoint, signal: AbortSignal) {
   const url = new URL(geocoder);
-  const { west, south, east, north } = indonesiaBounds;
-  url.searchParams.set('q', query);
-  url.searchParams.set('bbox', [west, south, east, north].join(','));
-  url.searchParams.set('limit', '5');
+  url.pathname = url.pathname.replace(/\/api\/?$/, '/reverse');
+  url.searchParams.set('lat', String(point.latitude));
+  url.searchParams.set('lon', String(point.longitude));
+  url.searchParams.set('limit', '1');
   const response = await fetch(url, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
   });
-  if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
-  const { features }: { features?: PhotonFeature[] } = await response.json();
-  return (features ?? []).flatMap(({ geometry, properties }) => {
-    if (!properties || properties.countrycode?.toUpperCase() !== 'ID' || geometry?.type !== 'Point')
-      return [];
-    const [longitude, latitude] = geometry.coordinates ?? [];
-    const point = { latitude, longitude };
-    const street = properties.street || properties.name;
-    if (!street || !validBusinessPoint(point)) return [];
-    const label = [
-      ...new Set(
-        [
-          properties.name,
-          properties.street,
-          properties.city || properties.county,
-          properties.state,
-        ].filter(Boolean),
-      ),
-    ].join(', ');
-    return [{ street, label, point }];
-  });
+  if (!response.ok) throw new Error('Alamat lokasi belum dapat dibaca.');
+  const data: { features?: PhotonFeature[] } = await response.json();
+  const properties = data.features?.[0]?.properties;
+  if (properties?.countrycode?.toUpperCase() !== 'ID') return null;
+  return {
+    street: properties.street || properties.name || '',
+    city: properties.city || properties.county || '',
+  };
 }
 
 export function BusinessLocationField({
@@ -108,8 +182,8 @@ export function BusinessLocationField({
         required
       />
       <p id="registration-location-help">
-        Isi kota dan nama jalan untuk melihat saran. Nama jalan tersimpan privat. Titik usaha tampil
-        setelah profil diterbitkan.
+        Isi kota dan alamat usaha untuk melihat saran. Alamat dan titik usaha tampil di profil
+        publik setelah profil diterbitkan.
       </p>
       {canSearch && (!showSearch || results.isFetching) && <p role="status">Mencari jalan…</p>}
       {showSearch && results.isError && (

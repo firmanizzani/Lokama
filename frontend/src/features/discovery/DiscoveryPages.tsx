@@ -650,6 +650,14 @@ export function BusinessDetail() {
                 <p>{business.data.description}</p>
                 <dl className="business-owner-contact">
                   <div>
+                    <dt>Alamat usaha</dt>
+                    <dd>
+                      {business.data.street_address
+                        ? `${business.data.street_address}, ${business.data.city}`
+                        : business.data.city}
+                    </dd>
+                  </div>
+                  <div>
                     <dt>Nama pemilik</dt>
                     <dd>{ownerName || 'Belum diisi'}</dd>
                   </div>

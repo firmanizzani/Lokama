@@ -1,19 +1,14 @@
 import { WorkspaceRouteState } from '../workspace/WorkspaceRouteState';
-import { ChangePasswordForm } from '../auth/ChangePasswordForm';
+import { BusinessSettings } from './BusinessSettings';
 import { InventoryWorkspace } from '../inventory/InventoryWorkspace';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
-import {
-  CatalogImage,
-  ImageFileField,
-  ProfileImageEditor,
-  saveImage,
-} from '../../shared/components/Media';
+import { CatalogImage, ImageFileField, saveImage } from '../../shared/components/Media';
 import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
-import { Archive, MoreHorizontal, Package, Plus, ShieldCheck, Store } from 'lucide-react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Archive, MoreHorizontal, Package, Plus } from 'lucide-react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, money, type Account, type OwnedBusiness, type Product } from '../../shared/lib/api';
+import { api, money, type OwnedBusiness, type Product } from '../../shared/lib/api';
 import { supabase, useAccount, useSession } from '../auth/session';
 import { Notice } from '../../shared/components/Notice';
 import { preloadWorkspaceData, WorkspaceFrame } from '../workspace/WorkspaceFrame';
@@ -193,9 +188,6 @@ function ProfileForm({
             <option value="public">Semua pengunjung profil</option>
           </select>
         </label>
-        <p>
-          Nomor disimpan dalam format 62, maksimal 13 digit. Nama pemilik tampil di profil usaha.
-        </p>
       </fieldset>
       <label>
         Deskripsi usaha
@@ -235,7 +227,7 @@ function ProfileForm({
           <fieldset>
             <legend>Lokasi usaha</legend>
             <label>
-              Nama jalan (privat)
+              Alamat usaha
               <input
                 name="street_address"
                 defaultValue={business.street_address ?? ''}
@@ -719,9 +711,6 @@ export function AccountArea({
   const account = useAccount();
   const query = useQueryClient();
   const location = useLocation();
-  const showSecurity = new URLSearchParams(location.search).get('bagian') === 'keamanan';
-  const [error, setError] = useState('');
-  const [publishing, setPublishing] = useState(false);
   useEffect(() => {
     if (!session || recovery || !account.isPending) return;
     preloadWorkspaceData(query, location.pathname, session.access_token, session.user.id);
@@ -817,36 +806,6 @@ export function AccountArea({
       </section>
     );
 
-  async function publish() {
-    if (!business) return;
-    const makePublic = business.visibility === 'private';
-    if (
-      !window.confirm(
-        makePublic
-          ? 'Publikasikan profil ini agar tampil di direktori?'
-          : 'Sembunyikan profil usaha dari direktori dan peta?',
-      )
-    )
-      return;
-    setPublishing(true);
-    setError('');
-    try {
-      await api('/businesses/me/' + (makePublic ? 'publish' : 'hide'), {
-        method: 'POST',
-        token,
-        body: { expected_version: business.version },
-      });
-      await Promise.all([
-        query.invalidateQueries({ queryKey: ['account', userID] }),
-        query.invalidateQueries({ queryKey: ['discovery'] }),
-      ]);
-    } catch (error) {
-      setError(errorText(error));
-    } finally {
-      setPublishing(false);
-    }
-  }
-
   return (
     <WorkspaceFrame
       heading={
@@ -935,114 +894,13 @@ export function AccountArea({
               <p>Kelola profil usaha dan keamanan akun Lokama.</p>
             </WorkspacePageHeading>
           </div>
-          <div className="umkm-settings">
-            <nav
-              className="editor umkm-settings-nav"
-              aria-label="Bagian pengaturan"
-            >
-              <Link
-                to="/app/pengaturan"
-                aria-current={!showSecurity ? 'page' : undefined}
-              >
-                <Store
-                  size={17}
-                  aria-hidden="true"
-                />
-                Profil usaha
-              </Link>
-              <Link
-                to="?bagian=keamanan"
-                aria-current={showSecurity ? 'page' : undefined}
-              >
-                <ShieldCheck
-                  size={17}
-                  aria-hidden="true"
-                />
-                Keamanan akun
-              </Link>
-            </nav>
-            <div className="umkm-settings-content">
-              <section
-                hidden={showSecurity}
-                aria-labelledby="umkm-profile-title"
-              >
-                <div className="operations-layout">
-                  <ProfileForm
-                    key={business.id}
-                    token={token}
-                    userID={userID}
-                    business={business}
-                  />
-                  <div className="umkm-settings-aside">
-                    <ProfileImageEditor
-                      token={token}
-                      imageID={business.image_id}
-                      onChange={(imageID) => {
-                        query.setQueryData<Account>(['account', userID], (current) =>
-                          current?.business
-                            ? { ...current, business: { ...current.business, image_id: imageID } }
-                            : current,
-                        );
-                        void query.invalidateQueries({ queryKey: ['discovery'] });
-                      }}
-                    />
-                    <section
-                      className="editor form-stack umkm-visibility-card"
-                      aria-labelledby="umkm-visibility-title"
-                    >
-                      <div className="umkm-visibility-header">
-                        <h2 id="umkm-visibility-title">Visibilitas profil</h2>
-                        <div className="umkm-visibility-control">
-                          <span
-                            className={
-                              business.visibility === 'public'
-                                ? 'umkm-visibility-state is-public'
-                                : 'umkm-visibility-state'
-                            }
-                          >
-                            {publishing
-                              ? 'Menyimpan…'
-                              : business.visibility === 'public'
-                                ? 'Publik'
-                                : 'Privat'}
-                          </span>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={business.visibility === 'public'}
-                            aria-labelledby="umkm-visibility-title"
-                            className="umkm-switch"
-                            onClick={() => void publish()}
-                            disabled={publishing}
-                          >
-                            <span
-                              className="umkm-switch-thumb"
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </div>
-                      </div>
-                      <p>
-                        {business.visibility === 'public'
-                          ? 'Profil tampil di direktori dan peta UMKM.'
-                          : 'Profil disembunyikan. Aktifkan agar calon mitra dapat menemukan usahamu.'}
-                      </p>
-                      {error && <Notice error>{error}</Notice>}
-                    </section>
-                  </div>
-                </div>
-              </section>
-              <section
-                className="editor umkm-settings-security"
-                hidden={!showSecurity}
-                aria-labelledby="umkm-security-title"
-              >
-                <h2 id="umkm-security-title">Keamanan akun</h2>
-                {session.user.email && <p>Email akun: {session.user.email}</p>}
-                <ChangePasswordForm />
-              </section>
-            </div>
-          </div>
+          <BusinessSettings
+            key={business.id}
+            business={business}
+            token={token}
+            userID={userID}
+            email={session.user.email}
+          />
         </>
       ) : (
         <WorkspaceOverview

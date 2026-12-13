@@ -3,6 +3,7 @@ export type Business = {
   name: string;
   city: string;
   description: string;
+  street_address?: string;
   owner_name?: string;
   owner_phone?: string;
   image_id?: string | null;
@@ -15,7 +16,6 @@ export type Business = {
 
 export type OwnedBusiness = Business & {
   owner_phone_visibility: 'public' | 'partners';
-  street_address?: string;
   id: string;
   version: number;
   visibility: 'private' | 'public';

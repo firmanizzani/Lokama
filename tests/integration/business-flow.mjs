@@ -96,7 +96,7 @@ try {
    assert.equal(point.public_latitude,-6.98)
    assert.equal(point.public_longitude,110.41)
    assert.equal(Object.hasOwn(point,'street_address'),false)
-   assert.equal(Object.hasOwn(await api('outsider','/businesses/'+businesses[user].slug),'street_address'),false)
+   assert.equal((await api('outsider','/businesses/'+businesses[user].slug)).street_address,'Jalan Pandanaran')
   }
  }
  assert.equal((await api('retailer','/registration/investor')).enabled,true)
@@ -151,6 +151,9 @@ try {
  const profileImage=await sendImage('producer','/businesses/me/image')
  assert.equal((await api('producer','/me')).business.image_id,profileImage.image_id)
  const mapOwner=await api('producer','/businesses/me')
+ await api('producer','/businesses/me',422,{name:mapOwner.name,city:mapOwner.city,description:mapOwner.description,
+  supplies_products:true,accepts_consignment:false,category:'makanan',expected_version:mapOwner.version,
+  public_latitude:null,public_longitude:null,street_address:'Jalan Pemuda'},randomUUID(),'PATCH')
  await api('producer','/businesses/me',200,{name:mapOwner.name,city:mapOwner.city,description:mapOwner.description,
   supplies_products:true,accepts_consignment:false,category:'makanan',expected_version:mapOwner.version,
   public_latitude:-6.98,public_longitude:110.41,street_address:'Jalan Pemuda'},randomUUID(),'PATCH')

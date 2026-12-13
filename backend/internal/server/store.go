@@ -164,13 +164,14 @@ const directoryTable = ` FROM lokama.businesses b JOIN lokama.profiles p ON p.us
 type businessDetail struct {
 	publicBusiness
 	businessContact
+	StreetAddress string `json:"street_address"`
 }
 
 func (s store) detail(ctx context.Context, slug string) (businessDetail, error) {
 	var b businessDetail
 	err := s.pool.QueryRow(ctx, `SELECT `+publicColumns+`, b.owner_name,
- CASE WHEN b.owner_phone_visibility='public' THEN b.owner_phone ELSE '' END`+directoryTable+` AND b.slug = $1`, slug).
-		Scan(append(b.fields(), &b.OwnerName, &b.OwnerPhone)...)
+ CASE WHEN b.owner_phone_visibility='public' THEN b.owner_phone ELSE '' END, b.street_address`+directoryTable+` AND b.slug = $1`, slug).
+		Scan(append(b.fields(), &b.OwnerName, &b.OwnerPhone, &b.StreetAddress)...)
 	return b, err
 }
 

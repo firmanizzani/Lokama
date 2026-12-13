@@ -1,10 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { Notice } from '../../shared/components/Notice';
 import { supabase, useSession } from './session';
 import './change-password.css';
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ embedded = false }: { embedded?: boolean }) {
   const { session } = useSession();
   const id = useId();
   const [visible, setVisible] = useState<Record<string, boolean>>({});
@@ -89,10 +89,12 @@ export function ChangePasswordForm() {
       onSubmit={submit}
       aria-busy={pending}
     >
-      <div className="change-password-heading">
-        <h3>Ganti kata sandi</h3>
-        <p>Masukkan kata sandi lama untuk menyimpan kata sandi baru.</p>
-      </div>
+      {!embedded && (
+        <div className="change-password-heading">
+          <h3>Ganti kata sandi</h3>
+          <p>Masukkan kata sandi lama untuk menyimpan kata sandi baru.</p>
+        </div>
+      )}
       <fieldset disabled={pending}>
         {[
           ['current-password', 'Kata sandi lama', 'current-password'],
@@ -110,6 +112,13 @@ export function ChangePasswordForm() {
                 name={name}
                 type={visible[name] ? 'text' : 'password'}
                 autoComplete={autoComplete}
+                placeholder={
+                  name === 'current-password'
+                    ? 'Masukkan kata sandi lama'
+                    : name === 'new-password'
+                      ? 'Masukkan kata sandi baru'
+                      : 'Ulangi kata sandi baru'
+                }
                 required
                 minLength={name === 'current-password' ? undefined : 8}
                 aria-describedby={name === 'new-password' ? `${id}-hint` : undefined}
@@ -142,19 +151,30 @@ export function ChangePasswordForm() {
             )}
           </div>
         ))}
-        <div className="change-password-options">
-          <a href="/lupa-kata-sandi">Lupa kata sandi?</a>
-        </div>
+        {!embedded && (
+          <div className="change-password-options">
+            <a href="/lupa-kata-sandi">Lupa kata sandi?</a>
+          </div>
+        )}
       </fieldset>
       {error && <Notice error>{error}</Notice>}
       {message && <Notice>{message}</Notice>}
-      <button
-        className="button primary"
-        type="submit"
-        disabled={pending}
-      >
-        {pending ? 'Menyimpan…' : 'Simpan kata sandi'}
-      </button>
+      <div className={embedded ? 'change-password-actions' : undefined}>
+        {embedded && <a href="/lupa-kata-sandi">Lupa kata sandi?</a>}
+        <button
+          className="button primary"
+          type="submit"
+          disabled={pending}
+        >
+          {embedded && (
+            <LockKeyhole
+              size={16}
+              aria-hidden="true"
+            />
+          )}
+          {pending ? 'Menyimpan…' : 'Simpan kata sandi'}
+        </button>
+      </div>
     </form>
   );
 }
