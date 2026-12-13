@@ -1,0 +1,86 @@
+.loading-skeleton-line,
+.loading-skeleton-value,
+.loading-skeleton-avatar {
+  display: block;
+  border-radius: 5px;
+  background: #e8e1f5;
+}
+.loading-skeleton-line {
+  width: 65%;
+  height: 12px;
+}
+.loading-skeleton-line.short {
+  width: 40%;
+  height: 10px;
+  margin-top: 8px;
+}
+.loading-skeleton-value {
+  display: inline-block;
+  width: 72px;
+  max-width: 100%;
+  height: 1em;
+  vertical-align: middle;
+}
+.loading-skeleton-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  flex: none;
+}
+.loading-skeleton-rows {
+  padding: 8px 12px;
+}
+.loading-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+}
+.loading-skeleton-row + .loading-skeleton-row {
+  border-top: 1px solid #e7e0f3;
+}
+.loading-skeleton-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.role-loading-metric {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 70px;
+}
+.role-loading-metric > div {
+  flex: 1;
+  min-width: 0;
+}
+.role-loading-metric .loading-skeleton-value {
+  height: 27px;
+  margin-top: 6px;
+}
+.investor-metrics .role-loading-metric {
+  padding: 10px 12px;
+}
+.investor-metrics > div > a strong .loading-skeleton-value {
+  display: inline-block;
+  font-size: inherit;
+}
+.role-dashboard-placeholder > .admin-summary-grid {
+  margin-top: 16px;
+}
+.role-dashboard-placeholder .admin-card-header,
+.role-dashboard-placeholder .investor-panel-heading {
+  min-height: 38px;
+}
+.admin-summary-grid > .admin-card {
+  min-height: 310px;
+}
+.investor-summary-panels > .investor-panel {
+  min-height: 300px;
+}
+.admin-kpi-card[aria-busy='true'] .admin-kpi-trend {
+  visibility: hidden;
+}
+.admin-summary-grid tbody[aria-busy='true'] td {
+  height: 54px;
+}

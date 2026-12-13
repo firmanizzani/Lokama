@@ -318,21 +318,30 @@ export function AdminDashboard({
 
       {activeSection === 'ringkasan' && (
         <>
-          {overviewQuery.isError && (
-            <div
-              className="admin-toast error"
-              role="alert"
-            >
-              <span>{overviewQuery.error.message || 'Gagal memuat ringkasan platform.'}</span>
-              <button
-                type="button"
-                onClick={() => void overviewQuery.refetch()}
+          {[overviewQuery, liveReportsQuery, ticketsQuery, logsQuery]
+            .filter((item) => item.isError)
+            .map((item, index) => (
+              <div
+                className="admin-toast error"
+                role="alert"
+                key={index}
               >
-                Coba lagi
-              </button>
-            </div>
-          )}
+                <span>{item.error?.message || 'Gagal memuat ringkasan platform.'}</span>
+                <button
+                  type="button"
+                  onClick={() => void item.refetch()}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ))}
           <AdminOverviewSection
+            pending={{
+              metrics: overviewQuery.isPending,
+              reports: liveReportsQuery.isPending,
+              tickets: ticketsQuery.isPending,
+              logs: logsQuery.isPending,
+            }}
             totalUmkm={overviewCounts.total_umkm}
             totalInvestor={overviewCounts.total_investors}
             totalReports={overviewCounts.total_reports}

@@ -1,0 +1,102 @@
+.overview-skeleton-line,
+.overview-skeleton-avatar,
+.overview-skeleton-ring {
+  display: block;
+  background: #e8e1f5;
+  border-radius: 5px;
+}
+.overview-skeleton-line {
+  width: 65%;
+  height: 12px;
+}
+.overview-skeleton-heading {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+.overview-skeleton-value {
+  height: 1.2em;
+  width: 55%;
+}
+.overview-skeleton {
+  margin-top: 10px;
+}
+.overview-skeleton-total {
+  height: 23px;
+  width: 34%;
+  margin-bottom: 10px;
+}
+.overview-skeleton-plot {
+  height: clamp(138px, 13vw, 190px);
+  border-bottom: 1px solid var(--work-rule);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(25% - 1px),
+    #e5dff2 calc(25% - 1px) 25%
+  );
+}
+.overview-skeleton-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+.overview-skeleton-axis .overview-skeleton-line {
+  width: 16%;
+  height: 10px;
+}
+.overview-skeleton-ring {
+  width: min(100%, 128px);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: transparent;
+  border: 18px solid #e8e1f5;
+}
+.overview-skeleton-composition > div > .overview-skeleton-line {
+  margin-top: 12px;
+  width: 85%;
+}
+.overview-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 55px;
+}
+.overview-skeleton-row + .overview-skeleton-row {
+  border-top: 1px solid var(--work-rule);
+}
+.overview-skeleton-avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+}
+.overview-skeleton-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.overview-skeleton-row .overview-skeleton-line + .overview-skeleton-line {
+  width: 40%;
+  height: 10px;
+  margin-top: 7px;
+}
+/* Reserve the chart and list footprint before their data arrives. */
+.overview-analytics > .overview-panel {
+  min-height: max(300px, calc(clamp(138px, 13vw, 190px) + 140px));
+}
+.overview-alerts > .overview-panel {
+  min-height: 225px;
+}
+.overview-list-body {
+  min-height: 175px;
+  padding-top: 10px;
+}
+.overview-list-body > .overview-skeleton {
+  margin-top: 0;
+}
+.overview-rows:empty {
+  display: none;
+}
+.overview-metrics .metric-meta > .overview-skeleton-line {
+  height: 1.4em;
+}

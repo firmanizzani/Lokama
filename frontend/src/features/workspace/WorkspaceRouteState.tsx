@@ -1,11 +1,12 @@
 import { useLocation } from 'react-router-dom';
 import { WorkspaceFrame, resolveEntry } from './WorkspaceFrame';
 import { DashboardPlaceholder } from '../../shared/components/DashboardPlaceholder';
+import { OverviewPlaceholder } from './OverviewSkeleton';
 
 export function WorkspaceRouteState() {
   const location = useLocation();
   const { parent, entry } = resolveEntry(location);
-  const title = location.pathname === '/app' ? 'Ringkasan UMKM' : (parent?.title ?? entry.title);
+  const title = parent?.title ?? entry.title;
   return (
     <WorkspaceFrame
       pending
@@ -16,7 +17,11 @@ export function WorkspaceRouteState() {
         </>
       }
     >
-      <DashboardPlaceholder />
+      {location.pathname.replace(/\/$/, '') === '/app' ? (
+        <OverviewPlaceholder />
+      ) : (
+        <DashboardPlaceholder />
+      )}
     </WorkspaceFrame>
   );
 }

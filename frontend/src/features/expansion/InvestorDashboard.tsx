@@ -21,6 +21,7 @@ import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router-do
 import { api, money } from '../../shared/lib/api';
 import { useQuery } from '@tanstack/react-query';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
+import { LoadingRows, LoadingValue } from '../../shared/components/DashboardSkeleton';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
 import { supabase } from '../auth/session';
@@ -737,11 +738,19 @@ export function InvestorDashboard({
                           <div>
                             <span>{label}</span>
                             <strong>
-                              {path === '/pantauan' || path === '#peluang-terbaru'
-                                ? (value ?? '—')
-                                : result.isPending || result.isError
-                                  ? '—'
-                                  : value}
+                              {(
+                                path === '#peluang-terbaru'
+                                  ? latest.isPending
+                                  : path !== '/pantauan' && result.isPending
+                              ) ? (
+                                <LoadingValue />
+                              ) : path === '/pantauan' || path === '#peluang-terbaru' ? (
+                                (value ?? '—')
+                              ) : result.isPending || result.isError ? (
+                                '—'
+                              ) : (
+                                value
+                              )}
                             </strong>
                           </div>
                         </Link>
@@ -751,75 +760,83 @@ export function InvestorDashboard({
                 </>
               )}
               <BrowseStatus
-                error={result.error}
-                loading={result.isPending}
+                error={sectionName ? result.error : null}
+                loading={Boolean(sectionName) && result.isPending}
                 empty={false}
                 retry={() => void result.refetch()}
               >
                 {!sectionName && (
                   <div className="investor-overview investor-summary-panels">
                     <Panel title="Aktivitas Terbaru">
-                      {(() => {
-                        const approved = accesses.find((item) => item.status === 'approved');
-                        const message = messages[0];
-                        const meeting = upcoming[0];
-                        const entries = [
-                          approved && {
-                            id: 'report',
-                            icon: BadgeCheck,
-                            tone: 'green',
-                            title: 'Akses laporan disetujui',
-                            detail: approved.item.business_name,
-                            to: discussionPath(approved.item.id),
-                          },
-                          message && {
-                            id: 'message',
-                            icon: MessageSquare,
-                            tone: 'violet',
-                            title: 'Pesan baru di Ruang Diskusi',
-                            detail:
-                              message.business_name +
-                              ' · ' +
-                              shortDate(message.last_message!.created_at),
-                            to: discussionPath(message.id),
-                          },
-                          meeting && {
-                            id: 'meeting',
-                            icon: CalendarDays,
-                            tone: 'violet',
-                            title: 'Usulan jadwal pertemuan',
-                            detail:
-                              meeting.item.business_name + ' · ' + shortDate(meeting.meeting_at),
-                            to: base + '/pertemuan',
-                          },
-                        ];
-                        return list(
-                          entries.flatMap((entry) =>
-                            entry
-                              ? [
-                                  <li key={entry.id}>
-                                    <Link
-                                      className="investor-summary-event"
-                                      to={entry.to}
-                                    >
-                                      <span
-                                        className="investor-summary-event-icon"
-                                        data-tone={entry.tone}
+                      <BrowseStatus
+                        error={result.error}
+                        loading={result.isPending}
+                        loadingFallback={<LoadingRows />}
+                        empty={false}
+                        retry={() => void result.refetch()}
+                      >
+                        {(() => {
+                          const approved = accesses.find((item) => item.status === 'approved');
+                          const message = messages[0];
+                          const meeting = upcoming[0];
+                          const entries = [
+                            approved && {
+                              id: 'report',
+                              icon: BadgeCheck,
+                              tone: 'green',
+                              title: 'Akses laporan disetujui',
+                              detail: approved.item.business_name,
+                              to: discussionPath(approved.item.id),
+                            },
+                            message && {
+                              id: 'message',
+                              icon: MessageSquare,
+                              tone: 'violet',
+                              title: 'Pesan baru di Ruang Diskusi',
+                              detail:
+                                message.business_name +
+                                ' · ' +
+                                shortDate(message.last_message!.created_at),
+                              to: discussionPath(message.id),
+                            },
+                            meeting && {
+                              id: 'meeting',
+                              icon: CalendarDays,
+                              tone: 'violet',
+                              title: 'Usulan jadwal pertemuan',
+                              detail:
+                                meeting.item.business_name + ' · ' + shortDate(meeting.meeting_at),
+                              to: base + '/pertemuan',
+                            },
+                          ];
+                          return list(
+                            entries.flatMap((entry) =>
+                              entry
+                                ? [
+                                    <li key={entry.id}>
+                                      <Link
+                                        className="investor-summary-event"
+                                        to={entry.to}
                                       >
-                                        <entry.icon size={20} />
-                                      </span>
-                                      <span>
-                                        <strong>{entry.title}</strong>
-                                        <small>{entry.detail}</small>
-                                      </span>
-                                    </Link>
-                                  </li>,
-                                ]
-                              : [],
-                          ),
-                          'Belum ada aktivitas penjajakan.',
-                        );
-                      })()}
+                                        <span
+                                          className="investor-summary-event-icon"
+                                          data-tone={entry.tone}
+                                        >
+                                          <entry.icon size={20} />
+                                        </span>
+                                        <span>
+                                          <strong>{entry.title}</strong>
+                                          <small>{entry.detail}</small>
+                                        </span>
+                                      </Link>
+                                    </li>,
+                                  ]
+                                : [],
+                            ),
+                            'Belum ada aktivitas penjajakan.',
+                          );
+                        })()}
+                      </BrowseStatus>
                     </Panel>
                     <Panel
                       title="Peluang Ekspansi Terbaru"
@@ -828,6 +845,7 @@ export function InvestorDashboard({
                       <BrowseStatus
                         error={latest.error}
                         loading={latest.isPending}
+                        loadingFallback={<LoadingRows />}
                         empty={false}
                         retry={() => void latest.refetch()}
                       >

@@ -7,14 +7,16 @@ export function BrowseStatus({
   empty,
   retry,
   children,
+  loadingFallback,
 }: {
   error: Error | null;
   loading: boolean;
   empty: boolean;
   retry: () => void;
   children: ReactNode;
+  loadingFallback?: ReactNode;
 }) {
-  if (loading) return <Notice>Memuat hasil…</Notice>;
+  if (loading) return loadingFallback ?? <Notice>Memuat hasil…</Notice>;
   if (error)
     return (
       <>

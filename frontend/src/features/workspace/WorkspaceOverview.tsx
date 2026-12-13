@@ -18,6 +18,7 @@ import { Link } from 'react-router-dom';
 import { money } from '../../shared/lib/api';
 import { CatalogImage } from '../../shared/components/Media';
 import { usePrivate } from '../../shared/hooks/usePrivate';
+import { OverviewSkeleton } from './OverviewSkeleton';
 
 export type DailySale = { date: string; total: number };
 type Summary = {
@@ -67,20 +68,14 @@ function DataState({
   pending,
   error,
   retry,
+  kind = 'rows',
 }: {
   pending: boolean;
   error: Error | null;
   retry: () => void;
+  kind?: 'rows' | 'trend' | 'composition' | 'metrics';
 }) {
-  if (pending)
-    return (
-      <p
-        className="overview-state"
-        role="status"
-      >
-        Memuat data…
-      </p>
-    );
+  if (pending) return kind === 'metrics' ? null : <OverviewSkeleton kind={kind} />;
   if (error)
     return (
       <div
@@ -333,13 +328,7 @@ export function SalesComposition({ own, consignment }: { own: number; consignmen
   );
 }
 
-export function WorkspaceOverview({
-  token,
-  accountID,
-}: {
-  token: string;
-  accountID: string;
-}) {
+export function WorkspaceOverview({ token, accountID }: { token: string; accountID: string }) {
   const [range, setRange] = useState<ReportPeriod>('30');
   const headerActionsTarget = useContext(WorkspaceHeaderActionsTarget);
   const periodQuery = reportPeriodParams(range).toString();
@@ -409,12 +398,22 @@ export function WorkspaceOverview({
                 />
                 {label}
               </dt>
-              <dd>{value}</dd>
+              <dd>
+                {summary.isPending ? (
+                  <span
+                    className="overview-skeleton-line overview-skeleton-value"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  value
+                )}
+              </dd>
               <dd className="metric-meta">{meta}</dd>
             </div>
           ))}
         </dl>
         <DataState
+          kind="metrics"
           pending={summary.isPending}
           error={summary.error}
           retry={() => void summary.refetch()}
@@ -443,6 +442,7 @@ export function WorkspaceOverview({
             </>
           )}
           <DataState
+            kind="trend"
             pending={summary.isPending}
             error={summary.error}
             retry={() => void summary.refetch()}
@@ -464,6 +464,7 @@ export function WorkspaceOverview({
             />
           )}
           <DataState
+            kind="composition"
             pending={summary.isPending}
             error={summary.error}
             retry={() => void summary.refetch()}
@@ -480,30 +481,32 @@ export function WorkspaceOverview({
           link="/app/notifikasi"
           className="overview-activity"
         >
-          <DataState
-            pending={activity.isPending}
-            error={activity.error}
-            retry={() => void activity.refetch()}
-          />
-          {activity.data?.length === 0 && (
-            <p className="overview-state">Belum ada aktivitas tercatat.</p>
-          )}
-          <ul className="overview-rows">
-            {activity.data?.slice(0, 3).map((event) => (
-              <li key={event.event_key}>
-                <Link to={event.target}>
-                  <Bell
-                    size={16}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    <strong>{event.title}</strong>
-                    <small>{eventDate.format(new Date(event.occurred_at))} WIB</small>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="overview-list-body">
+            <DataState
+              pending={activity.isPending}
+              error={activity.error}
+              retry={() => void activity.refetch()}
+            />
+            {activity.data?.length === 0 && (
+              <p className="overview-state">Belum ada aktivitas tercatat.</p>
+            )}
+            <ul className="overview-rows">
+              {activity.data?.slice(0, 3).map((event) => (
+                <li key={event.event_key}>
+                  <Link to={event.target}>
+                    <Bell
+                      size={16}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong>{event.title}</strong>
+                      <small>{eventDate.format(new Date(event.occurred_at))} WIB</small>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </OverviewPanel>
       </div>
       <div className="overview-alerts">
@@ -520,38 +523,40 @@ export function WorkspaceOverview({
           <p className="overview-note">
             Batch stok sendiri dengan sisa maksimal {lowStockLimit} unit.
           </p>
-          <DataState
-            pending={inventory.isPending}
-            error={inventory.error}
-            retry={() => void inventory.refetch()}
-          />
-          {inventory.isSuccess && !lowStock.length && (
-            <p className="overview-state">Tidak ada batch stok sendiri yang menipis.</p>
-          )}
-          <ul className="overview-rows">
-            {lowStock.slice(0, 3).map((batch) => (
-              <li key={batch.id}>
-                <div>
-                  <span className="overview-batch-identity">
-                    <CatalogImage
-                      kind="product"
-                      imageID={batch.image_id}
-                      token={token}
-                      className="overview-batch-photo"
-                      fallback={<Package size={17} />}
-                    />
-                    <span>
-                      <strong>{batch.product_name}</strong>
-                      <small>Batch {batch.lot_code}</small>
+          <div className="overview-list-body">
+            <DataState
+              pending={inventory.isPending}
+              error={inventory.error}
+              retry={() => void inventory.refetch()}
+            />
+            {inventory.isSuccess && !lowStock.length && (
+              <p className="overview-state">Tidak ada batch stok sendiri yang menipis.</p>
+            )}
+            <ul className="overview-rows">
+              {lowStock.slice(0, 3).map((batch) => (
+                <li key={batch.id}>
+                  <div>
+                    <span className="overview-batch-identity">
+                      <CatalogImage
+                        kind="product"
+                        imageID={batch.image_id}
+                        token={token}
+                        className="overview-batch-photo"
+                        fallback={<Package size={17} />}
+                      />
+                      <span>
+                        <strong>{batch.product_name}</strong>
+                        <small>Batch {batch.lot_code}</small>
+                      </span>
                     </span>
-                  </span>
-                  <em className="stock-warning">
-                    Sisa {batch.available_quantity} {batch.unit}
-                  </em>
-                </div>
-              </li>
-            ))}
-          </ul>
+                    <em className="stock-warning">
+                      Sisa {batch.available_quantity} {batch.unit}
+                    </em>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </OverviewPanel>
         <OverviewPanel
           title="Peringatan kedaluwarsa"
@@ -566,42 +571,44 @@ export function WorkspaceOverview({
           <p className="overview-note">
             Batch yang sudah kedaluwarsa atau akan kedaluwarsa dalam 14 hari.
           </p>
-          <DataState
-            pending={expiry.isPending}
-            error={expiry.error}
-            retry={() => void expiry.refetch()}
-          />
-          {expiry.data?.length === 0 && (
-            <p className="overview-state">Tidak ada batch yang perlu diperiksa.</p>
-          )}
-          <ul className="overview-rows">
-            {expiry.data?.slice(0, 3).map((batch) => (
-              <li key={batch.position + batch.id}>
-                <div>
-                  <span className="overview-batch-identity">
-                    <CatalogImage
-                      kind="product"
-                      imageID={batch.image_id}
-                      token={token}
-                      className="overview-batch-photo"
-                      fallback={<Package size={17} />}
-                    />
-                    <span>
-                      <strong>{batch.product_name}</strong>
-                      <small>Batch {batch.lot_code}</small>
+          <div className="overview-list-body">
+            <DataState
+              pending={expiry.isPending}
+              error={expiry.error}
+              retry={() => void expiry.refetch()}
+            />
+            {expiry.data?.length === 0 && (
+              <p className="overview-state">Tidak ada batch yang perlu diperiksa.</p>
+            )}
+            <ul className="overview-rows">
+              {expiry.data?.slice(0, 3).map((batch) => (
+                <li key={batch.position + batch.id}>
+                  <div>
+                    <span className="overview-batch-identity">
+                      <CatalogImage
+                        kind="product"
+                        imageID={batch.image_id}
+                        token={token}
+                        className="overview-batch-photo"
+                        fallback={<Package size={17} />}
+                      />
+                      <span>
+                        <strong>{batch.product_name}</strong>
+                        <small>Batch {batch.lot_code}</small>
+                      </span>
                     </span>
-                  </span>
-                  <em className="stock-warning">
-                    {batch.days_remaining < 0
-                      ? 'Kedaluwarsa'
-                      : batch.days_remaining === 0
-                        ? 'Hari ini'
-                        : 'Sisa ' + batch.days_remaining + ' hari'}
-                  </em>
-                </div>
-              </li>
-            ))}
-          </ul>
+                    <em className="stock-warning">
+                      {batch.days_remaining < 0
+                        ? 'Kedaluwarsa'
+                        : batch.days_remaining === 0
+                          ? 'Hari ini'
+                          : 'Sisa ' + batch.days_remaining + ' hari'}
+                    </em>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </OverviewPanel>
       </div>
     </>

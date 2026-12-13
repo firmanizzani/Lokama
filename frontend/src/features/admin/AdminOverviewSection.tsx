@@ -1,4 +1,9 @@
 import {
+  LoadingRows,
+  LoadingValue,
+  LoadingTableRows,
+} from '../../shared/components/DashboardSkeleton';
+import {
   ArrowRight,
   BriefcaseBusiness,
   Clock3,
@@ -17,6 +22,7 @@ import { EntityAvatar, StatusPill } from './AdminUiPrimitives';
 const formatNum = (value: number) => new Intl.NumberFormat('id-ID').format(value);
 
 export function AdminOverviewSection({
+  pending = {},
   totalUmkm,
   totalInvestor,
   totalReports,
@@ -28,6 +34,7 @@ export function AdminOverviewSection({
   onReviewReport,
   onOpenTicket,
 }: {
+  pending?: Partial<Record<'metrics' | 'reports' | 'tickets' | 'logs', boolean>>;
   totalUmkm: number;
   totalInvestor: number;
   totalReports: number;
@@ -83,7 +90,10 @@ export function AdminOverviewSection({
   return (
     <>
       <div className="admin-kpi-grid">
-        <article className="admin-kpi-card">
+        <article
+          className="admin-kpi-card"
+          aria-busy={pending.metrics}
+        >
           <span className="admin-kpi-icon purple">
             <Store
               size={20}
@@ -93,7 +103,9 @@ export function AdminOverviewSection({
           <div className="admin-kpi-body">
             <span className="admin-kpi-label">Total UMKM</span>
             <div className="admin-kpi-value-row">
-              <strong className="admin-kpi-value">{formatNum(totalUmkm)}</strong>
+              <strong className="admin-kpi-value">
+                {pending.metrics ? <LoadingValue /> : formatNum(totalUmkm)}
+              </strong>
               <span className="admin-kpi-trend up-good">
                 <TrendingUp
                   size={11}
@@ -106,7 +118,10 @@ export function AdminOverviewSection({
           </div>
         </article>
 
-        <article className="admin-kpi-card">
+        <article
+          className="admin-kpi-card"
+          aria-busy={pending.metrics}
+        >
           <span className="admin-kpi-icon indigo">
             <BriefcaseBusiness
               size={20}
@@ -116,7 +131,9 @@ export function AdminOverviewSection({
           <div className="admin-kpi-body">
             <span className="admin-kpi-label">Total Investor</span>
             <div className="admin-kpi-value-row">
-              <strong className="admin-kpi-value">{formatNum(totalInvestor)}</strong>
+              <strong className="admin-kpi-value">
+                {pending.metrics ? <LoadingValue /> : formatNum(totalInvestor)}
+              </strong>
               <span className="admin-kpi-trend up-good">
                 <TrendingUp
                   size={11}
@@ -129,7 +146,10 @@ export function AdminOverviewSection({
           </div>
         </article>
 
-        <article className="admin-kpi-card">
+        <article
+          className="admin-kpi-card"
+          aria-busy={pending.metrics}
+        >
           <span className="admin-kpi-icon rose">
             <Flag
               size={20}
@@ -139,7 +159,9 @@ export function AdminOverviewSection({
           <div className="admin-kpi-body">
             <span className="admin-kpi-label">Laporan Masuk</span>
             <div className="admin-kpi-value-row">
-              <strong className="admin-kpi-value">{formatNum(totalReports)}</strong>
+              <strong className="admin-kpi-value">
+                {pending.metrics ? <LoadingValue /> : formatNum(totalReports)}
+              </strong>
               <span className="admin-kpi-trend up-bad">
                 <TrendingUp
                   size={11}
@@ -152,7 +174,10 @@ export function AdminOverviewSection({
           </div>
         </article>
 
-        <article className="admin-kpi-card">
+        <article
+          className="admin-kpi-card"
+          aria-busy={pending.metrics}
+        >
           <span className="admin-kpi-icon crimson">
             <ShieldBan
               size={20}
@@ -162,7 +187,9 @@ export function AdminOverviewSection({
           <div className="admin-kpi-body">
             <span className="admin-kpi-label">Akun Ditangguhkan</span>
             <div className="admin-kpi-value-row">
-              <strong className="admin-kpi-value">{formatNum(suspendedCount)}</strong>
+              <strong className="admin-kpi-value">
+                {pending.metrics ? <LoadingValue /> : formatNum(suspendedCount)}
+              </strong>
               <span className="admin-kpi-trend down-good">
                 <TrendingDown
                   size={11}
@@ -213,8 +240,10 @@ export function AdminOverviewSection({
                   <th>Aksi</th>
                 </tr>
               </thead>
-              <tbody>
-                {visibleReports.length === 0 ? (
+              <tbody aria-busy={pending.reports}>
+                {pending.reports ? (
+                  <LoadingTableRows columns={5} />
+                ) : visibleReports.length === 0 ? (
                   <tr>
                     <td
                       colSpan={5}
@@ -289,7 +318,9 @@ export function AdminOverviewSection({
             </Link>
           </div>
           <div className="admin-quick-list">
-            {visibleReports.length === 0 ? (
+            {pending.reports ? (
+              <LoadingRows />
+            ) : visibleReports.length === 0 ? (
               <p className="admin-empty-cell">Tidak ada antrean moderasi cepat.</p>
             ) : (
               visibleReports.map((report, idx) => (
@@ -362,8 +393,10 @@ export function AdminOverviewSection({
                   <th>Waktu</th>
                 </tr>
               </thead>
-              <tbody>
-                {visibleTickets.length === 0 ? (
+              <tbody aria-busy={pending.tickets}>
+                {pending.tickets ? (
+                  <LoadingTableRows columns={4} />
+                ) : visibleTickets.length === 0 ? (
                   <tr>
                     <td
                       colSpan={4}
@@ -421,7 +454,9 @@ export function AdminOverviewSection({
             </Link>
           </div>
           <div className="admin-feed-list">
-            {visibleLogs.length === 0 ? (
+            {pending.logs ? (
+              <LoadingRows />
+            ) : visibleLogs.length === 0 ? (
               <p className="admin-empty-cell">Belum ada aktivitas tercatat.</p>
             ) : (
               visibleLogs.map((entry, idx) => (

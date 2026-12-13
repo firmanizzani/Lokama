@@ -1,4 +1,5 @@
 import { DashboardPlaceholder } from '../../shared/components/DashboardPlaceholder';
+import { RoleDashboardPlaceholder } from '../../shared/components/DashboardSkeleton';
 import { useParams } from 'react-router-dom';
 import { AdminFrame } from './AdminFrame';
 import { ADMIN_SECTION_META, type AdminSectionId } from './admin-data';
@@ -35,6 +36,8 @@ export function AdminRouteState({ error, retry }: { error?: string; retry?: () =
             </button>
           )}
         </div>
+      ) : activeSection === 'ringkasan' ? (
+        <RoleDashboardPlaceholder role="admin" />
       ) : (
         <DashboardPlaceholder />
       )}
