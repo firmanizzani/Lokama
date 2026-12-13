@@ -81,7 +81,7 @@ export type PartnershipRow = {
   id: string;
   code: string;
   umkmName: string;
-  investorHandle: string;
+  partnerName: string;
   partnershipType: 'Pendanaan' | 'Distribusi' | 'Pengembangan Produk' | 'Ekspansi Pasar';
   status: 'Aktif' | 'Dalam Proses' | 'Bermasalah' | 'Selesai';
   flagType: 'none' | 'review' | 'complaint';
@@ -689,7 +689,7 @@ const BASE_PARTNERSHIP_ROWS: PartnershipRow[] = [
     id: 'kmt-1',
     code: 'KMT-00291',
     umkmName: 'Dapur Mamas',
-    investorHandle: 'inv_arya88',
+    partnerName: 'inv_arya88',
     partnershipType: 'Pendanaan',
     status: 'Aktif',
     flagType: 'none',
@@ -700,7 +700,7 @@ const BASE_PARTNERSHIP_ROWS: PartnershipRow[] = [
     id: 'kmt-2',
     code: 'KMT-00287',
     umkmName: 'Batik Citra Rasa',
-    investorHandle: 'inv_salsabila',
+    partnerName: 'inv_salsabila',
     partnershipType: 'Distribusi',
     status: 'Dalam Proses',
     flagType: 'review',
@@ -711,7 +711,7 @@ const BASE_PARTNERSHIP_ROWS: PartnershipRow[] = [
     id: 'kmt-3',
     code: 'KMT-00276',
     umkmName: 'Kopi Langit',
-    investorHandle: 'inv_rajaputra',
+    partnerName: 'inv_rajaputra',
     partnershipType: 'Pengembangan Produk',
     status: 'Bermasalah',
     flagType: 'complaint',
@@ -722,7 +722,7 @@ const BASE_PARTNERSHIP_ROWS: PartnershipRow[] = [
     id: 'kmt-4',
     code: 'KMT-00258',
     umkmName: 'Kreasi Pangan',
-    investorHandle: 'inv_nusantara',
+    partnerName: 'inv_nusantara',
     partnershipType: 'Ekspansi Pasar',
     status: 'Selesai',
     flagType: 'none',
@@ -756,7 +756,7 @@ export const INITIAL_PARTNERSHIP_ROWS: PartnershipRow[] = [
       id: `kmt-ext-${idx + 1}`,
       code: `KMT-${String(255 - idx).padStart(5, '0')}`,
       umkmName: umkm.name,
-      investorHandle: inv.handle,
+      partnerName: inv.handle,
       partnershipType: PARTNERSHIP_TYPES[idx % PARTNERSHIP_TYPES.length],
       status,
       flagType,
@@ -1343,7 +1343,7 @@ export function mapBackendPartnershipToRow(item: BackendAdminPartnership): Partn
     id: item.id,
     code: item.code,
     umkmName: item.umkm_name,
-    investorHandle: item.partner_name,
+    partnerName: item.partner_name,
     partnershipType: 'Distribusi',
     status,
     flagType,

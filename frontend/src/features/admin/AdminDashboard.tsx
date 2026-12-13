@@ -954,7 +954,7 @@ export function AdminDashboard({
       {modal?.kind === 'partnership-detail' && (
         <AdminModal
           title={`Kemitraan ${modal.row.code}`}
-          subtitle={`${modal.row.umkmName} × ${modal.row.investorHandle}`}
+          subtitle={`${modal.row.umkmName} × ${modal.row.partnerName}`}
           onClose={() => setModal(null)}
           footer={
             <button
@@ -972,8 +972,8 @@ export function AdminDashboard({
               <dd>{modal.row.umkmName}</dd>
             </div>
             <div>
-              <dt>Investor</dt>
-              <dd>{modal.row.investorHandle}</dd>
+              <dt>Mitra UMKM</dt>
+              <dd>{modal.row.partnerName}</dd>
             </div>
             <div>
               <dt>Tipe Kemitraan</dt>
@@ -1000,7 +1000,7 @@ export function AdminDashboard({
       {modal?.kind === 'partnership-review' && (
         <AdminModal
           title={`Tinjau Kemitraan ${modal.row.code}`}
-          subtitle={`${modal.row.umkmName} · ${modal.row.investorHandle}`}
+          subtitle={`${modal.row.umkmName} · ${modal.row.partnerName}`}
           onClose={() => setModal(null)}
         >
           <form

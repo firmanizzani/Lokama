@@ -20,8 +20,6 @@ func (a api) registerInsights(v1 fiber.Router) {
 	v1.Post("/supply-requests", a.authorize, a.createSupply)
 	v1.Post("/supply-requests/:id/decision", a.authorize, a.decideSupply)
 	v1.Post("/supply-requests/:id/fulfillments", a.authorize, a.fulfillSupply)
-	v1.Post("/imports/preview", a.authorize, a.previewImport)
-	v1.Post("/imports/:id/confirm", a.authorize, a.confirmImport)
 	v1.Post("/ai/analyze", a.authorize, a.analyze)
 	v1.Post("/ai/record/parse", a.authorize, a.parseRecord)
 	v1.Post("/ai/record/drafts/:id/confirm", a.authorize, a.confirmRecord)

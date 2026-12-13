@@ -81,11 +81,24 @@ export function AdminArea() {
         to={'/masuk?' + new URLSearchParams({ next: loc.pathname })}
       />
     );
-  if (account.data?.role !== 'admin')
+  if (account.isError)
     return (
       <AdminRouteState
-        error={account.error?.message || 'Halaman ini khusus admin internal.'}
-        retry={account.error ? () => void account.refetch() : undefined}
+        error={account.error.message}
+        retry={() => void account.refetch()}
+      />
+    );
+  if (account.data?.role !== 'admin')
+    return (
+      <Navigate
+        replace
+        to={
+          account.data?.role === 'capital_partner'
+            ? '/mitra-modal'
+            : account.data?.business
+              ? '/app'
+              : '/onboarding'
+        }
       />
     );
   return (

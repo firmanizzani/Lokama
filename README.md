@@ -19,7 +19,7 @@ Vite meneruskan /api/v1 ke Fiber di port 8080. Tabel aplikasi berada di schema l
 - Buat peluang, ajukan kemitraan, lalu aktifkan kesepakatan setelah kedua pihak menyetujui versi yang sama.
 - Catat stok batch, kirim produk, konfirmasi penerimaan sebagian, dan lihat saldo dalam perjalanan.
 - Catat kasir campuran, cetak struk, kelola koreksi, retur, dan rekonsiliasi. Terbitkan tagihan dari penjualan titipan dan konfirmasi setoran yang dilaporkan.
-- Pantau laporan, kedaluwarsa, kesehatan kemitraan, rekomendasi mitra, dan pemenuhan pasokan. Impor produk sendiri lewat CSV atau XLSX dengan pratinjau.
+- Pantau laporan, kedaluwarsa, kesehatan kemitraan, rekomendasi mitra, dan pemenuhan pasokan.
 - Susun rencana ekspansi simulasi, catat minat dan hasil diskusi privat, serta berikan atau cabut izin laporan.
 - Tinjau notifikasi dan laporkan profil ke admin. Role admin ditetapkan melalui pengelolaan database internal.
 

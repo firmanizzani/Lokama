@@ -133,6 +133,9 @@ export function AdminFrame({
     try {
       const result = await supabase?.auth.signOut();
       if (result?.error) setSignOutError('Belum bisa keluar. Coba lagi.');
+      else navigate('/masuk', { replace: true });
+    } catch {
+      setSignOutError('Belum bisa keluar. Coba lagi.');
     } finally {
       setSigningOut(false);
     }

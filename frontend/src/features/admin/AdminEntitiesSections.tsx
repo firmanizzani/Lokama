@@ -903,7 +903,7 @@ export function AdminPartnershipsSection({
         if (type !== 'all' && row.partnershipType !== type) return false;
         if (combinedQuery) {
           const hay =
-            `${row.code} ${row.umkmName} ${row.investorHandle} ${row.partnershipType} ${row.flagLabel}`.toLowerCase();
+            `${row.code} ${row.umkmName} ${row.partnerName} ${row.partnershipType} ${row.flagLabel}`.toLowerCase();
           if (!hay.includes(combinedQuery)) return false;
         }
         return true;
@@ -934,7 +934,7 @@ export function AdminPartnershipsSection({
               setLocalSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Cari nama UMKM/investor, atau ID kemitraan..."
+            placeholder="Cari nama UMKM/mitra, atau ID kemitraan..."
           />
         </label>
         <select
@@ -1009,7 +1009,7 @@ export function AdminPartnershipsSection({
               </th>
               <th>ID Kemitraan</th>
               <th>UMKM</th>
-              <th>Investor</th>
+              <th>Mitra UMKM</th>
               <th>Tipe Kemitraan</th>
               <th>Status</th>
               <th>Isu / Flag</th>
@@ -1070,7 +1070,7 @@ export function AdminPartnershipsSection({
                   <td>
                     <strong>{row.umkmName}</strong>
                   </td>
-                  <td>{row.investorHandle}</td>
+                  <td>{row.partnerName}</td>
                   <td>{row.partnershipType}</td>
                   <td>
                     <StatusPill label={row.status} />

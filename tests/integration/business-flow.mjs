@@ -388,16 +388,6 @@ try {
  assert.equal(analysis.mode,'report_fallback')
  assert.equal(analysis.metrics.retailer_share,3000)
  await api('retailer','/ai/record/parse',503,{text:'Stok awal kopi 20 batch KOPI-01'})
- const upload=new FormData()
- upload.set('file',new File(['sku,nama,kategori,satuan,harga,stok_awal\nIMP-1,Produk Impor,makanan,kotak,10000,3\n'],'products.csv',{type:'text/csv'}))
- const importPreview=await fetch(base+'/imports/preview',{method:'POST',headers:{Authorization:'Bearer retailer'},body:upload})
- assert.equal(importPreview.status,200)
- const preview=(await importPreview.json()).data
- assert.equal(preview.can_confirm,true)
- const importKey=randomUUID()
- const confirmed=await api('retailer','/imports/'+preview.draft_id+'/confirm',201,{confirm:true},importKey)
- assert.deepEqual(confirmed,{products:1,stock_batches:1})
- assert.deepEqual(await api('retailer','/imports/'+preview.draft_id+'/confirm',201,{confirm:true},importKey),confirmed)
  await db.query("UPDATE lokama.profiles SET sandbox_participant=true WHERE user_id IN ($1,$2)",[identities.producer,identities.capital])
  await db.query("UPDATE lokama.profiles SET role='capital_partner' WHERE user_id=$1",[identities.capital])
  await db.query("UPDATE lokama.profiles SET role='admin' WHERE user_id=$1",[identities.admin])
@@ -464,7 +454,7 @@ try {
  await api('outsider','/me')
  console.log('LULUS: isolasi sandbox, permintaan izin, pencabutan, notifikasi privat, hasil penjajakan, dan audit admin.')
 
- console.log('LULUS: laporan dan sumber terotorisasi, kedaluwarsa, kondisi mitra, rekomendasi, pasokan parsial, AI fallback, dan impor CSV atomik.')
+ console.log('LULUS: laporan dan sumber terotorisasi, kedaluwarsa, kondisi mitra, rekomendasi, pasokan parsial, dan AI fallback.')
 
  console.log('LULUS: persetujuan koreksi, retur fisik, penahanan stok, rekonsiliasi, dan histori pembayaran tetap utuh.')
 

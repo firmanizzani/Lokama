@@ -12,8 +12,6 @@ import {
   ShieldBan,
   ShieldCheck,
   Store,
-  TrendingDown,
-  TrendingUp,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ActivityLogRow, SupportTicketRow, UserReportRow } from './admin-data';
@@ -106,15 +104,8 @@ export function AdminOverviewSection({
               <strong className="admin-kpi-value">
                 {pending.metrics ? <LoadingValue /> : formatNum(totalUmkm)}
               </strong>
-              <span className="admin-kpi-trend up-good">
-                <TrendingUp
-                  size={11}
-                  aria-hidden="true"
-                />
-                +6,2%
-              </span>
             </div>
-            <span className="admin-kpi-sub">Dibanding 30 hari terakhir</span>
+            <span className="admin-kpi-sub">Terdaftar di platform</span>
           </div>
         </article>
 
@@ -134,15 +125,8 @@ export function AdminOverviewSection({
               <strong className="admin-kpi-value">
                 {pending.metrics ? <LoadingValue /> : formatNum(totalInvestor)}
               </strong>
-              <span className="admin-kpi-trend up-good">
-                <TrendingUp
-                  size={11}
-                  aria-hidden="true"
-                />
-                +4,8%
-              </span>
             </div>
-            <span className="admin-kpi-sub">Dibanding 30 hari terakhir</span>
+            <span className="admin-kpi-sub">Terdaftar di platform</span>
           </div>
         </article>
 
@@ -162,15 +146,8 @@ export function AdminOverviewSection({
               <strong className="admin-kpi-value">
                 {pending.metrics ? <LoadingValue /> : formatNum(totalReports)}
               </strong>
-              <span className="admin-kpi-trend up-bad">
-                <TrendingUp
-                  size={11}
-                  aria-hidden="true"
-                />
-                +18,8%
-              </span>
             </div>
-            <span className="admin-kpi-sub">Dibanding 30 hari terakhir</span>
+            <span className="admin-kpi-sub">Total laporan</span>
           </div>
         </article>
 
@@ -190,15 +167,8 @@ export function AdminOverviewSection({
               <strong className="admin-kpi-value">
                 {pending.metrics ? <LoadingValue /> : formatNum(suspendedCount)}
               </strong>
-              <span className="admin-kpi-trend down-good">
-                <TrendingDown
-                  size={11}
-                  aria-hidden="true"
-                />
-                -12,5%
-              </span>
             </div>
-            <span className="admin-kpi-sub">Dibanding 30 hari terakhir</span>
+            <span className="admin-kpi-sub">Akses dibatasi</span>
           </div>
         </article>
       </div>
