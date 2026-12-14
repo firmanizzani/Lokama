@@ -1370,6 +1370,23 @@
 }
 
 @media (max-width: 760px) {
+  .admin-dashboard .umkm-dashboard-header {
+    gap: 8px 10px;
+    min-height: 60px;
+    padding: 10px 14px;
+  }
+  .admin-dashboard .umkm-header-heading {
+    padding-block: 0;
+  }
+  .admin-dashboard .umkm-header-heading h1 {
+    font-size: clamp(1.06rem, 4.4vw, 1.28rem);
+    line-height: 1.2;
+  }
+  .admin-dashboard .umkm-header-heading p {
+    margin-top: 2px;
+    font-size: 0.76rem;
+    line-height: 1.3;
+  }
   .admin-table-card {
     max-height: calc(100dvh - 110px);
   }
@@ -1390,5 +1407,38 @@
   }
   .admin-detail-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-search-box {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .admin-select {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+  }
+  .admin-toolbar-end {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-toolbar-end > .admin-btn-primary,
+  .admin-toolbar-end > .admin-btn-outline {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .admin-modal {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+  .admin-modal-head,
+  .admin-modal-body,
+  .admin-modal-footer {
+    padding-inline: 16px;
+  }
+  .admin-header-popover,
+  .admin-popover {
+    max-width: calc(100vw - 24px);
   }
 }

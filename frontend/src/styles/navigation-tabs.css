@@ -85,3 +85,53 @@ html
     }
   }
 }
+
+@media (max-width: 640px) {
+  html
+    body
+    :is(
+      .report-tabs,
+      .workspace-section-nav,
+      .partnership-navigation,
+      .business-expansion-tabs,
+      .inventory-navigation,
+      .inventory-detail-tabs,
+      .partner-detail-tabs,
+      .settlement-tabs,
+      .cashier-catalog-tabs,
+      .support-tabs,
+      .partner-notification-tabs,
+      .admin-settings-tabs,
+      .public-listing-tabs,
+      .directory-positions,
+      .browse-roles
+    )[class] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  html
+    body
+    :is(
+      .report-tabs,
+      .workspace-section-nav,
+      .partnership-navigation,
+      .business-expansion-tabs,
+      .inventory-navigation,
+      .inventory-detail-tabs,
+      .partner-detail-tabs,
+      .settlement-tabs,
+      .cashier-catalog-tabs,
+      .support-tabs,
+      .partner-notification-tabs,
+      .admin-settings-tabs,
+      .public-listing-tabs,
+      .directory-positions,
+      .browse-roles
+    )[class]::-webkit-scrollbar {
+    display: none;
+  }
+}

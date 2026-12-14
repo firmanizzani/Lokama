@@ -9,13 +9,13 @@ import {
   HelpCircle,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   Store,
   TrendingUp,
   UserRound,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -172,17 +172,10 @@ export function AdminFrame({
           title={open ? 'Tutup menu' : 'Buka menu'}
           onClick={toggleSidebar}
         >
-          {open ? (
-            <PanelLeftClose
-              size={20}
-              aria-hidden="true"
-            />
-          ) : (
-            <PanelLeftOpen
-              size={20}
-              aria-hidden="true"
-            />
-          )}
+          <Menu
+            size={20}
+            aria-hidden="true"
+          />
         </button>
 
         <div className="umkm-header-heading">
@@ -340,6 +333,20 @@ export function AdminFrame({
               <BrandIcon />
               <span>Lokama</span>
             </Link>
+            <button
+              className="icon-button umkm-drawer-close"
+              type="button"
+              aria-label="Tutup menu admin"
+              onClick={() => {
+                setOpen(false);
+                toggleBtnRef.current?.focus();
+              }}
+            >
+              <X
+                size={18}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </div>
 

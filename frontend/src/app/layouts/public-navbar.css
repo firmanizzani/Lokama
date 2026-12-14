@@ -89,11 +89,31 @@ html:has(.public-floating-header) {
 @media (max-width: 1130px) {
   .public-floating-header .navigation.open {
     margin-top: 8px;
-    max-height: calc(100svh - 112px);
+    padding: 12px 16px 18px;
+    max-height: calc(100svh - 104px);
     overflow-y: auto;
     border: 1px solid #e5ddf5;
     border-radius: 18px;
-    box-shadow: 0 10px 30px #35205b1c;
+    box-shadow: 0 12px 32px #35205b20;
+  }
+  .public-floating-header .public-navigation-links > a {
+    width: 100%;
+    padding-inline: 12px;
+    border-radius: 10px;
+  }
+  .public-floating-header .menu-group summary {
+    width: 100%;
+    justify-content: space-between;
+    padding-inline: 12px;
+    border-radius: 10px;
+  }
+  .site-header.public-floating-header .nav-account .button,
+  .site-header.public-floating-header .nav-account .button:is(.nav-login, .nav-signup) {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 11px;
+    font-size: 0.88rem;
   }
 }
 @media (max-width: 1000px) {
@@ -104,15 +124,54 @@ html:has(.public-floating-header) {
     padding-inline: 18px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .site-header.public-floating-header {
-    height: 84px;
-    padding: 8px 12px;
+    height: 64px;
+    padding: 0;
+    background: rgba(248, 246, 255, 0.92);
+    border-bottom: 1px solid #e7e0f8;
+    backdrop-filter: blur(12px);
   }
-  .site-header.public-floating-header > .header-inner {
-    min-height: 68px;
-    padding: 10px 14px;
-    border-radius: 18px;
+  body:has(.front) .public-floating-header,
+  body:has(.front) .public-floating-header.is-scrolled {
+    background: rgba(248, 246, 255, 0.92);
+  }
+  .site-header.public-floating-header.is-scrolled {
+    box-shadow: 0 4px 16px rgba(33, 28, 73, 0.06);
+  }
+  .site-header.public-floating-header > .header-inner,
+  .site-header.public-floating-header:is(.is-scrolled, .is-menu-open) > .header-inner {
+    width: 100%;
+    min-height: 64px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .site-header.public-floating-header .brand {
+    font-size: 1.28rem;
+    gap: 8px;
+  }
+  .site-header.public-floating-header .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .site-header.public-floating-header .nav-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #e2d9f7;
+    background: #f1ecfe;
+    color: #261857;
+  }
+  .public-floating-header .navigation.open {
+    margin-top: 0;
+    border-top: 1px solid #e7e0f8;
+    border-inline: 0;
+    border-radius: 0 0 18px 18px;
+    max-height: calc(100svh - 64px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

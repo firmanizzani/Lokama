@@ -510,21 +510,81 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
+  .opp-pub-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .opp-pub-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .opp-pub-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .opp-pub-head-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .opp-pub-rec-btn,
+  .opp-pub-create-btn {
+    width: 100%;
+    padding: 0 10px;
+  }
+
   .opp-pub-toolbar {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .opp-pub-card {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
   .opp-pub-card-media {
     min-height: 185px;
+    aspect-ratio: 16 / 10;
+  }
+
+  .opp-pub-card-body {
+    padding: 2px 4px 4px;
   }
 
   .opp-pub-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .opp-pub-pagination {
+    justify-content: stretch;
+  }
+
+  .opp-pub .opp-pub-page-btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 400px) {
+  .opp-pub-head-actions,
+  .opp-pub-specs {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opp-pub-card-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .opp-pub .opp-pub-apply {
+    width: 100%;
   }
 }
 

@@ -10,12 +10,12 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
   Settings,
   UserRound,
+  X,
 } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { BrandIcon } from '../../shared/components/BrandIcon';
@@ -115,7 +115,10 @@ export function InvestorFrame({
           aria-label={open ? 'Tutup menu' : 'Buka menu'}
           onClick={toggleSidebar}
         >
-          {open ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+          <Menu
+            size={20}
+            aria-hidden="true"
+          />
         </button>
         <div className="umkm-header-heading">
           <h1>{title}</h1>
@@ -160,10 +163,27 @@ export function InvestorFrame({
               to="/"
               className="brand"
               aria-label="Lokama, beranda"
+              onClick={() => {
+                if (mobile()) setOpen(false);
+              }}
             >
               <BrandIcon />
               <span>Lokama</span>
             </Link>
+            <button
+              className="icon-button umkm-drawer-close"
+              type="button"
+              aria-label="Tutup menu"
+              onClick={() => {
+                setOpen(false);
+                toggle.current?.focus();
+              }}
+            >
+              <X
+                size={18}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </div>
         <div className="workspace-links">

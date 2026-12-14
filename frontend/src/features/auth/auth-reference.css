@@ -338,3 +338,26 @@ body:has(.auth-reference) .site-footer {
     padding: 22px;
   }
 }
+@media (max-width: 520px) {
+  .auth-reference.login-surface,
+  .auth-reference.auth-choice {
+    padding: 20px 14px 28px;
+  }
+  .auth-reference .login-layout {
+    gap: 20px;
+  }
+  :is(.auth-reference-umkm, .auth-reference-investor) .login-hero {
+    padding-top: 8px;
+    gap: 14px;
+  }
+  .auth-reference .login-hero-copy h2 {
+    font-size: clamp(1.55rem, 6.8vw, 2rem);
+  }
+  .auth-reference .login-panel {
+    padding: 22px 16px;
+    border-radius: 18px;
+  }
+  .auth-choice .auth-role-card {
+    padding: 18px 16px;
+  }
+}

@@ -1991,7 +1991,8 @@ button:disabled {
 }
 /* Desktop navigation stays open; mobile retains the menu control. */
 @media (min-width: 761px) {
-  .umkm-dashboard .umkm-dashboard-header .umkm-menu-toggle {
+  .umkm-dashboard .umkm-dashboard-header .umkm-menu-toggle,
+  .umkm-dashboard .umkm-drawer-close {
     display: none;
   }
 }
@@ -2670,16 +2671,103 @@ button:disabled {
     padding: 6px;
   }
   .umkm-dashboard .umkm-dashboard-header {
-    gap: 5px 8px;
-    margin: -6px -6px 6px;
-    min-height: 72px;
-    padding: 8px 15px 8px 9px;
+    gap: 8px 10px;
+    margin: -6px -6px 8px;
+    min-height: 60px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(212, 202, 242, 0.55);
+  }
+  .umkm-dashboard .umkm-header-heading {
+    padding-block: 0;
+    min-width: 0;
+  }
+  .umkm-dashboard .umkm-header-heading h1 {
+    font-size: clamp(1.06rem, 4.4vw, 1.28rem);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .umkm-dashboard .umkm-header-heading p {
+    margin: 2px 0 0;
+    font-size: 0.76rem;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .umkm-dashboard-header .umkm-menu-toggle,
+  .umkm-dashboard-header .workspace-bell {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border-color: #dfd6f7;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 2px rgba(45, 31, 99, 0.05);
+  }
+  .umkm-dashboard-header .icon-button > svg {
+    width: 19px;
+    height: 19px;
   }
   .umkm-dashboard .workspace-nav {
     top: 0;
     left: 0;
     bottom: 0;
-    border-radius: 0 14px 14px 0;
+    width: min(276px, 82vw);
+    padding: 16px 14px 18px;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0 20px 20px 0;
+  }
+  .umkm-dashboard .umkm-dashboard-brand {
+    padding: 2px 4px 14px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .umkm-dashboard .umkm-drawer-close {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+  .umkm-dashboard .workspace-nav nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .umkm-dashboard .simple-nav-group {
+    display: grid;
+    gap: 2px;
+  }
+  .umkm-dashboard .simple-nav-group + .simple-nav-group {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .umkm-dashboard .simple-nav-label {
+    padding: 0 10px 4px;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(235, 229, 255, 0.72);
+  }
+  .umkm-dashboard .workspace-nav-entry {
+    min-height: 42px;
+    padding: 8px 12px;
+    gap: 11px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .umkm-dashboard .umkm-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
   .umkm-dashboard .workspace-main {
     padding: 8px 6px 20px;
@@ -4374,5 +4462,33 @@ button:disabled {
   .chat-transcript,
   .chat-investor-body {
     padding-inline: 10px;
+  }
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .umkm-dashboard .umkm-dashboard-header {
+    max-width: 100vw;
+  }
+}
+@media (max-width: 520px) {
+  .workspace-pages .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .umkm-dashboard .overview-metrics dl > div {
+    padding: 12px;
+  }
+  .umkm-dashboard .overview-metrics dd {
+    font-size: clamp(1rem, 4.8vw, 1.24rem);
+    overflow-wrap: anywhere;
+  }
+  .umkm-dashboard .workspace-main {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .overview-metrics dl {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

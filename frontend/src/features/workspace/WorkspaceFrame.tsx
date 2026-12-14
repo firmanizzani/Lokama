@@ -15,9 +15,8 @@ import {
   HelpCircle,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   ReceiptText,
   Settings,
   ShoppingCart,
@@ -467,17 +466,10 @@ export function WorkspaceFrame({
           title={open ? 'Tutup menu' : 'Buka menu'}
           onClick={toggleSidebar}
         >
-          {open ? (
-            <PanelLeftClose
-              size={20}
-              aria-hidden="true"
-            />
-          ) : (
-            <PanelLeftOpen
-              size={20}
-              aria-hidden="true"
-            />
-          )}
+          <Menu
+            size={20}
+            aria-hidden="true"
+          />
         </button>
         <div
           className="umkm-header-heading"
@@ -531,6 +523,20 @@ export function WorkspaceFrame({
               <BrandIcon />
               <span>Lokama</span>
             </Link>
+            <button
+              className="icon-button umkm-drawer-close"
+              type="button"
+              aria-label="Tutup menu usaha"
+              onClick={() => {
+                setOpen(false);
+                menu.current?.focus();
+              }}
+            >
+              <X
+                size={18}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </div>
         <div className="workspace-links">

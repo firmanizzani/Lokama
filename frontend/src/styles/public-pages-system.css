@@ -394,6 +394,195 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
   font-size: 0.72rem;
 }
 
+/* 10. Mobile & Tablet Responsive Polish across all public inner pages */
+@media (max-width: 760px) {
+  body .public-pages > .public-map {
+    --map-height: clamp(270px, 44svh, 360px);
+  }
+
+  body .public-pages > .public-map .map-my-location {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  body .public-pages > .public-map .map-extra-panel {
+    width: min(260px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+  }
+
+  body .public-pages .browse-page .browse-intro {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  body .public-pages .browse-page .browse-roles {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  body .public-pages .browse-page .browse-roles::-webkit-scrollbar {
+    display: none;
+  }
+
+  body .public-pages .browse-page .browse-sidebar {
+    padding: 14px;
+  }
+
+  body .public-pages .browse-page .browse-category-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+
+  body .public-pages .browse-page .browse-price-filter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body .public-pages .browse-page .browse-toolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  body .public-pages .browse-page .browse-toolbar-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 640px) {
+  body
+    .public-pages
+    > :is(
+      .directory-page,
+      .browse-page,
+      .opp-pub,
+      .lokama-editorial,
+      .public-map,
+      .exp-pub,
+      .lokama-about,
+      .info-page
+    ) {
+    width: calc(100% - 32px);
+    padding-block: 14px 40px;
+  }
+
+  body
+    .public-pages
+    > :is(.browse-page, .lokama-editorial, .public-map, .lokama-about, .info-page)
+    > .page-intro,
+  body .public-pages > .directory-page > .directory-intro,
+  body .public-pages > .opp-pub > .opp-pub-head,
+  body .public-pages > .exp-pub > .exp-pub-head {
+    margin-bottom: 14px;
+  }
+
+  body
+    .public-pages
+    > :is(.browse-page, .lokama-editorial, .public-map, .lokama-about, .info-page)
+    > .page-intro
+    h1,
+  body .public-pages > .directory-page > .directory-intro h1,
+  body .public-pages > .opp-pub > .opp-pub-head h1,
+  body .public-pages > .exp-pub > .exp-pub-head h1 {
+    font-size: clamp(1.55rem, 6.4vw, 1.95rem);
+  }
+
+  body
+    .public-pages
+    > :is(.browse-page, .lokama-editorial, .public-map, .lokama-about, .info-page)
+    > .page-intro
+    p,
+  body .public-pages > .directory-page > .directory-intro p,
+  body .public-pages > .opp-pub > .opp-pub-head p,
+  body .public-pages > .exp-pub > .exp-pub-head p {
+    font-size: 0.89rem;
+  }
+
+  /* Directory UMKM: horizontal scroll tabs + clean 2-col dropdowns */
+  body .public-pages .directory-page .directory-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  body .public-pages .directory-page .directory-positions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  body .public-pages .directory-page .directory-positions::-webkit-scrollbar {
+    display: none;
+  }
+
+  body .public-pages .directory-page .directory-selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  body .public-pages .directory-page .directory-filter-pill {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  body .public-pages .directory-page .directory-filter-pill > select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  body .public-pages .directory-page .directory-card-footer {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  body .public-pages > .lokama-editorial .consignment-process li {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  body .public-pages .browse-page .browse-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  body .public-pages .browse-page .browse-card {
+    padding: 10px;
+  }
+
+  body .public-pages .browse-page .browse-card .result-content {
+    padding: 10px 4px 6px;
+  }
+
+  body .public-pages .browse-page .browse-card .result-content h2 {
+    font-size: 1rem;
+  }
+
+  body .public-pages .browse-page .browse-category-options,
+  body .public-pages .browse-page .browse-price-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body .public-pages .directory-page .directory-selects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body .public-pages .directory-page .directory-profile {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body .public-pages .browse-page .browse-card {
     transition: none;

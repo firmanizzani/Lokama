@@ -28,6 +28,10 @@
 * {
   box-sizing: border-box;
 }
+html,
+body {
+  overflow-x: clip;
+}
 body {
   margin: 0;
   min-width: 300px;
@@ -1074,20 +1078,44 @@ fieldset p {
   }
   .navigation > a,
   .menu-group summary {
-    min-height: 39px;
+    min-height: 44px;
   }
   .dropdown {
     position: static;
     box-shadow: none;
-    margin: 2px 0 6px;
-    width: max-content;
+    margin: 2px 0 8px 10px;
+    padding: 4px 0 4px 10px;
+    width: auto;
+    border: 0;
+    border-left: 2px solid #e4dbf9;
+    border-radius: 0;
+    background: transparent;
+  }
+  .dropdown a {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
   }
   .nav-account {
-    margin: 6px 0 0;
+    margin: 10px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid #ece6fa;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+  .nav-account > :only-child {
+    grid-column: 1 / -1;
+  }
+  .nav-account .button {
+    width: 100%;
+    min-height: 44px;
   }
 }
 @media (max-width: 760px) {
-  .container {
+  .container,
+  .site-footer .container {
     width: calc(100% - 32px);
   }
   .hero-grid {
