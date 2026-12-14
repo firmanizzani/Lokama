@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MapPin, Search, Store } from 'lucide-react';
 import { type Business, type Product, api, money } from '../../shared/lib/api';
 import { categoryLabel } from '../../shared/lib/categories';
@@ -66,10 +67,14 @@ export function LandingDirectory() {
       });
   }
   return (
-    <section
+    <motion.section
       id="jelajahi"
       className="container front-section front-directory"
       aria-label="Direktori usaha dan produk"
+      initial={{ opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.18, margin: '0px 0px -60px 0px' }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="front-heading">
         <h2>Jelajahi UMKM dan produk lokal</h2>
@@ -157,49 +162,56 @@ export function LandingDirectory() {
       ) : !query.data.length ? (
         <p>Belum ada {label} yang ditampilkan.</p>
       ) : (
-        <div
-          className="front-rail"
-          ref={rail}
-        >
-          {query.data.map((item) => {
-            const shop = 'slug' in item;
-            const price =
-              !shop && item.public_price != null ? money.format(item.public_price) : null;
-            return (
-              <Link
-                key={shop ? item.slug : item.id}
-                to={
-                  shop
-                    ? '/umkm/' + item.slug
-                    : '/produk?' +
-                      new URLSearchParams({
-                        q: item.name,
-                        ...(item.business_slug ? { business: item.business_slug } : {}),
-                      })
-                }
-              >
-                <CatalogImage
-                  kind={shop ? 'profile' : 'product'}
-                  className="front-photo"
-                  imageID={item.image_id}
-                  alt={item.name}
-                  illustrationLabel
-                  fallback={<Store size={36} />}
-                />
-                <div>
-                  <small>
-                    {shop ? categoryLabel(item.category) : (price ?? categoryLabel(item.category))}
-                  </small>
-                  <h3>{item.name}</h3>
-                  <p>
-                    {shop ? <MapPin size={14} /> : <Store size={14} />}
-                    {shop ? item.city : item.business_name}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={path}
+            className="front-rail"
+            ref={rail}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+          >
+            {query.data.map((item) => {
+              const shop = 'slug' in item;
+              const price =
+                !shop && item.public_price != null ? money.format(item.public_price) : null;
+              return (
+                <Link
+                  key={shop ? item.slug : item.id}
+                  to={
+                    shop
+                      ? '/umkm/' + item.slug
+                      : '/produk?' +
+                        new URLSearchParams({
+                          q: item.name,
+                          ...(item.business_slug ? { business: item.business_slug } : {}),
+                        })
+                  }
+                >
+                  <CatalogImage
+                    kind={shop ? 'profile' : 'product'}
+                    className="front-photo"
+                    imageID={item.image_id}
+                    alt={item.name}
+                    illustrationLabel
+                    fallback={<Store size={36} />}
+                  />
+                  <div>
+                    <small>
+                      {shop ? categoryLabel(item.category) : (price ?? categoryLabel(item.category))}
+                    </small>
+                    <h3>{item.name}</h3>
+                    <p>
+                      {shop ? <MapPin size={14} /> : <Store size={14} />}
+                      {shop ? item.city : item.business_name}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </motion.div>
+        </AnimatePresence>
       )}
       <div className="front-paths">
         <div>
@@ -221,6 +233,6 @@ export function LandingDirectory() {
           </Link>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

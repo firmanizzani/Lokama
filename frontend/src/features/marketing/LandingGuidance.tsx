@@ -1,4 +1,5 @@
 import { CircleHelp } from 'lucide-react';
+import { motion, type Variants } from 'motion/react';
 import { Link } from 'react-router-dom';
 import {
   Accordion,
@@ -60,6 +61,27 @@ const questions = [
   },
 ];
 
+const easeOutSoft = [0.22, 1, 0.36, 1] as const;
+
+const faqListVariants: Variants = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const faqItemVariants: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: easeOutSoft },
+  },
+};
+
 export function LandingGuidance() {
   return (
     <div className="landing-guidance">
@@ -69,47 +91,54 @@ export function LandingGuidance() {
         id="faq"
       >
         <div className="container landing-faq-grid">
-          <header className="landing-faq-heading guidance-heading">
+          <motion.header
+            className="landing-faq-heading guidance-heading"
+            initial={{ opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.22, margin: '0px 0px -60px 0px' }}
+            transition={{ duration: 0.6, ease: easeOutSoft }}
+          >
             <span className="landing-faq-icon">
               <CircleHelp
-                size={16}
+                size={15}
                 aria-hidden="true"
-              />{' '}
+              />
               FAQ
             </span>
-            <h2 id="landing-faq-title">
-              Pertanyaan yang <span>sering diajukan</span>
-            </h2>
+            <h2 id="landing-faq-title">Pertanyaan yang Sering Diajukan</h2>
             <p>Temukan jawaban tentang akun, kemitraan, dan privasi di Lokama.</p>
-            <img
-              className="landing-faq-art"
-              src="/images/lokama-faq.webp"
-              width={620}
-              height={620}
-              alt=""
-              loading="lazy"
-            />
-          </header>
-          <Accordion
-            className="landing-faq-list"
-            type="single"
-            collapsible
+          </motion.header>
+          <motion.div
+            variants={faqListVariants}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.2, margin: '0px 0px -60px 0px' }}
           >
-            {questions.map(({ question, answer }) => (
-              <AccordionItem
-                className="landing-faq-item"
-                key={question}
-                value={question}
-              >
-                <AccordionTrigger className="landing-faq-trigger">{question}</AccordionTrigger>
-                <AccordionContent>
-                  <div className="landing-faq-answer">
-                    <p>{answer}</p>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+            <Accordion
+              className="landing-faq-list"
+              type="single"
+              collapsible
+            >
+              {questions.map(({ question, answer }) => (
+                <motion.div
+                  key={question}
+                  variants={faqItemVariants}
+                >
+                  <AccordionItem
+                    className="landing-faq-item"
+                    value={question}
+                  >
+                    <AccordionTrigger className="landing-faq-trigger">{question}</AccordionTrigger>
+                    <AccordionContent>
+                      <div className="landing-faq-answer">
+                        <p>{answer}</p>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </motion.div>
+              ))}
+            </Accordion>
+          </motion.div>
         </div>
       </section>
     </div>

@@ -340,6 +340,9 @@
 .front .landing-faq {
   background: var(--soft);
 }
+.front-band .front-section {
+  padding-top: clamp(80px, 8.5vw, 120px);
+}
 .front-steps,
 .front-opportunities {
   display: grid;
