@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
@@ -35,14 +36,15 @@ type product struct {
 }
 
 type catalogItem struct {
-	ID           string  `json:"id"`
-	Name         string  `json:"name"`
-	Category     string  `json:"category"`
-	Unit         string  `json:"unit"`
-	BusinessName string  `json:"business_name"`
-	BusinessSlug string  `json:"business_slug"`
-	ImageID      *string `json:"image_id,omitempty"`
-	PublicPrice  *int64  `json:"public_price,omitempty"`
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	Category     string    `json:"category"`
+	Unit         string    `json:"unit"`
+	BusinessName string    `json:"business_name"`
+	BusinessSlug string    `json:"business_slug"`
+	ImageID      *string   `json:"image_id,omitempty"`
+	PublicPrice  *int64    `json:"public_price,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 const ownProductColumns = "p.id::text, p.name, p.sku, p.category, p.unit, p.price_amount, p.visibility, p.archived, p.version, p.image_id"
@@ -268,7 +270,7 @@ func (a api) catalog(c fiber.Ctx) error {
 		return fail(c, 400, "INVALID_REQUEST", "Urutan katalog tidak valid.")
 	}
 	rows, err := a.store.pool.Query(c.Context(), `SELECT p.id::text,p.name,p.category,p.unit,b.name,b.slug,p.image_id,
- NULLIF(p.price_amount,0) AS public_price FROM lokama.products p
+ NULLIF(p.price_amount,0) AS public_price,p.created_at FROM lokama.products p
  JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE b.visibility='public' AND u.status='active' AND p.visibility='public' AND p.moderation_status='published' AND NOT p.archived
  AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR strpos(lower(b.name),lower($1))>0)

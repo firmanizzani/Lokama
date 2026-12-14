@@ -280,8 +280,8 @@
   font-weight: 800;
 }
 .map-popup-actions > a.map-popup-profile {
-  border-color: #5439cf;
-  background: #5439cf;
+  border-color: var(--primary);
+  background: var(--primary);
   color: #fff;
 }
 .map-popup-actions > a:hover {

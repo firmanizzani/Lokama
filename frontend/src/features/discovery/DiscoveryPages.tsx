@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, money, type Business, type Product } from '../../shared/lib/api';
+import { AddedDate } from '../../shared/components/AddedDate';
 import { fallbackCategories, useCategories, categoryLabel } from '../../shared/lib/categories';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CategorySelect } from '../../shared/components/CategorySelect';
@@ -531,6 +532,7 @@ function ProductCards({ products, view = 'grid' }: { products: Product[]; view?:
                 <span> / {product.unit}</span>
               </p>
             )}
+            <AddedDate value={product.created_at} />
           </div>
         </Link>
       ))}

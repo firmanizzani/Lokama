@@ -1,4 +1,5 @@
 export type Business = {
+  created_at?: string;
   slug: string;
   name: string;
   city: string;
@@ -29,6 +30,7 @@ export type Account = {
   business: OwnedBusiness | null;
 };
 export type Product = {
+  created_at?: string;
   id: string;
   name: string;
   sku?: string;

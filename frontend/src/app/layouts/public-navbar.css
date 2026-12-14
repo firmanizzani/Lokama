@@ -2,6 +2,7 @@ body:has(.public-floating-header) {
   background: #f4f1ff;
 }
 html:has(.public-floating-header) {
+  --public-content-width: min(1200px, calc(100% - 9vw));
   scroll-padding-top: 112px;
 }
 .site-header.public-floating-header {
@@ -54,14 +55,24 @@ html:has(.public-floating-header) {
   color: var(--deep);
 }
 @media (min-width: 1131px) {
+  .site-header.public-floating-header {
+    padding-inline: 0;
+  }
+  .site-header.public-floating-header > .header-inner {
+    --navbar-side-inset: clamp(25px, calc(4.5vw - 12px), 49px);
+    width: calc(var(--public-content-width) + 2 * var(--navbar-side-inset));
+    max-width: none;
+    padding-inline: calc(var(--navbar-side-inset) - 1px);
+    gap: 20px;
+  }
   .public-floating-header > .header-inner > .brand {
-    flex: 0 0 clamp(130px, 12vw, 180px);
+    flex: 0 0 auto;
   }
   .public-floating-header .navigation {
     display: flex;
     flex: 1;
     min-width: 0;
-    gap: 24px;
+    gap: 16px;
   }
   .public-floating-header .public-navigation-links {
     display: flex;
@@ -72,7 +83,6 @@ html:has(.public-floating-header) {
   }
   .public-floating-header .nav-account {
     justify-content: flex-end;
-    min-width: 170px;
     margin-left: 0;
   }
 }

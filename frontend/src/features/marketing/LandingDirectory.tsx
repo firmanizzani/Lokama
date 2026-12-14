@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MapPin, Search, Store } from 'lucide-react';
 import { type Business, type Product, api, money } from '../../shared/lib/api';
+import { AddedDate } from '../../shared/components/AddedDate';
 import { categoryLabel } from '../../shared/lib/categories';
 import { CatalogImage } from '../../shared/components/Media';
 
@@ -206,6 +207,7 @@ export function LandingDirectory() {
                       {shop ? <MapPin size={14} /> : <Store size={14} />}
                       {shop ? item.city : item.business_name}
                     </p>
+                    <AddedDate value={item.created_at} />
                   </div>
                 </Link>
               );

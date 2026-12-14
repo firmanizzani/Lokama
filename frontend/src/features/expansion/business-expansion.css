@@ -76,10 +76,14 @@
 }
 .business-expansion .button.primary,
 .business-expansion-modal .button.primary {
-  background: linear-gradient(130deg, #8b50ec, #6030cf); /* taste-skill-ignore: match the supplied reference and existing Laporan controls. */
+  background: var(--primary);
   color: #fff;
   border-color: transparent;
-} /* taste-skill-ignore: the supplied reference and existing Laporan use this treatment. */
+}
+.business-expansion .button.primary:not(:disabled):hover,
+.business-expansion-modal .button.primary:not(:disabled):hover {
+  background: var(--primary-hover);
+}
 .business-expansion .button.outline,
 .business-expansion-modal .button.outline {
   background: #fcfaff;

@@ -62,7 +62,7 @@
   min-width: 110px;
   min-height: 50px;
   border-radius: 14px;
-  background: #7027e9;
+  background: var(--primary);
   color: white;
   font-size: 0.94rem;
 }
@@ -104,8 +104,8 @@
   color: #7a2bf0;
 }
 .directory-positions > a[aria-current='page'] {
-  border-color: #7626ee;
-  background: #7626ee;
+  border-color: var(--primary);
+  background: var(--primary);
   color: white;
   box-shadow: 0 4px 10px #6a2bda25;
 }

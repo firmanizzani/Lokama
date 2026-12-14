@@ -20,6 +20,7 @@ import { categoryLabel, fallbackCategories, useCategories } from '../../shared/l
 import { shopIllustration } from '../../shared/lib/public-visuals';
 import { CatalogImage } from '../../shared/components/Media';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
+import { AddedDate } from '../../shared/components/AddedDate';
 import './directory.css';
 
 type DirectoryBusiness = Business & {
@@ -94,6 +95,7 @@ function DirectoryCard({ business }: { business: DirectoryBusiness }) {
           )}
           {business.open_for_partnership ? 'Terbuka untuk kemitraan' : 'Profil usaha publik'}
         </span>
+        <AddedDate value={business.created_at} />
         <div className="directory-card-footer">
           <div className="directory-card-stats">
             <span>

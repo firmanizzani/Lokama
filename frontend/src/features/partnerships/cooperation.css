@@ -382,8 +382,12 @@
 }
 .partnership-card-actions .button.primary,
 .partnership-panel-heading > .button.primary {
-  background: linear-gradient(120deg, #7a40e0, #5927c7);
+  background: var(--primary);
   color: #fff;
+}
+.partnership-card-actions .button.primary:not(:disabled):hover,
+.partnership-panel-heading > .button.primary:not(:disabled):hover {
+  background: var(--primary-hover);
 }
 .partnership-card-actions .button.outline {
   border: 1px solid #8747ff;

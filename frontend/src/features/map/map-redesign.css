@@ -61,9 +61,12 @@
   min-height: 48px;
   gap: 9px;
   border-radius: 13px;
-  background: linear-gradient(180deg, #8535ef, #591cbd);
+  background: var(--primary);
   box-shadow: 0 4px 10px #6330ba24;
   font-size: 0.9rem;
+}
+.public-map .map-my-location:not(:disabled):hover {
+  background: var(--primary-hover);
 }
 .map-filter-row {
   display: flex;

@@ -1,5 +1,5 @@
 ﻿.front {
-  --accent: #5434ce;
+  --accent: var(--primary);
   --purple-ink: #1b1746;
   --soft: #f6f4ff;
   --stroke: #e5e1f4;
@@ -7,7 +7,8 @@
   background: white;
 }
 .front .container {
-  width: min(1200px, calc(100% - 9vw));
+  width: var(--public-content-width, min(1200px, calc(100% - 9vw)));
+  max-width: none;
 }
 .front h1,
 .front h2,

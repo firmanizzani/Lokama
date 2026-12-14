@@ -193,11 +193,11 @@ button:disabled {
   min-height: calc(100vh - 67px);
 }
 .workspace-pages .primary {
-  background: var(--blue);
+  background: var(--primary);
   box-shadow: none;
 }
 .workspace-pages .primary:not(:disabled):hover {
-  background: var(--deep);
+  background: var(--primary-hover);
 }
 .workspace-pages .workspace {
   width: min(1380px, calc(100% - 64px));

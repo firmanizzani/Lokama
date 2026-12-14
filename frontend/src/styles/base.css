@@ -21,6 +21,8 @@
   --header-icon-border: #ded6f4;
   --header-icon-hover: #f3efff;
   --brand-gradient: linear-gradient(114deg, #3935bd 0%, #5135d3 54%, #633bc9 100%);
+  --primary: #6d28d9;
+  --primary-hover: #5b21b6;
   --violet-shadow: 0 14px 38px #3b288323;
 }
 * {
@@ -194,12 +196,12 @@ svg {
     border-color 0.15s;
 }
 .primary {
-  background: var(--brand-gradient);
+  background: var(--primary);
   color: white;
   box-shadow: 0 6px 15px #4f34c51f;
 }
 .primary:not(:disabled):hover {
-  background: var(--deep);
+  background: var(--primary-hover);
 }
 .outline {
   background: white;

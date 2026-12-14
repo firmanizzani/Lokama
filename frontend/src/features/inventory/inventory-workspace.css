@@ -77,9 +77,13 @@
 }
 .inventory-workspace .button.primary,
 .inventory-modal .button.primary {
-  background: linear-gradient(110deg, #8c4df1, #5e2bd0); /* taste-skill-ignore: match the reference and existing Laporan actions. */
+  background: var(--primary);
   color: #fff;
   border-color: transparent;
+}
+.inventory-workspace .button.primary:not(:disabled):hover,
+.inventory-modal .button.primary:not(:disabled):hover {
+  background: var(--primary-hover);
 }
 .inventory-primary {
   flex-shrink: 0;

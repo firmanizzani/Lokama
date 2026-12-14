@@ -616,19 +616,19 @@
   padding: 0 15px;
   border: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, #5e41d8, #4b31be);
+  background: var(--primary);
   color: #fff;
   font-size: 0.8rem;
   font-weight: 740;
   white-space: nowrap;
   box-shadow: 0 3px 10px rgba(79, 51, 194, 0.22);
   transition:
-    filter 150ms ease,
+    background 150ms ease,
     transform 100ms ease;
 }
 
 .admin-btn-primary:hover {
-  filter: brightness(1.06);
+  background: var(--primary-hover);
 }
 
 .admin-btn-soft {
@@ -943,7 +943,7 @@
   padding: 4px 8px;
   border: 0;
   border-radius: 7px;
-  background: linear-gradient(135deg, #5d40d8, #4b31be);
+  background: var(--primary);
   color: #fff;
   font-size: 0.73rem;
   font-weight: 740;
@@ -952,7 +952,7 @@
 }
 
 .admin-btn-xs-primary:hover {
-  filter: brightness(1.07);
+  background: var(--primary-hover);
 }
 
 .admin-btn-xs-danger {
