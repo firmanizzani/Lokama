@@ -197,7 +197,8 @@ svg {
   white-space: nowrap;
   transition:
     background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    color 0.15s;
 }
 .primary {
   background: var(--primary);
@@ -206,6 +207,16 @@ svg {
 }
 .primary:not(:disabled):hover {
   background: var(--primary-hover);
+}
+.soft {
+  background: #ffffff;
+  border-color: #8b6ce2;
+  color: #4e2cae;
+}
+.soft:not(:disabled):hover {
+  background: #f3eeff;
+  border-color: #6d47d6;
+  color: #3d1d99;
 }
 .outline {
   background: white;

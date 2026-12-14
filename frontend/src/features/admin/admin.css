@@ -638,21 +638,23 @@
   gap: 6px;
   min-height: 38px;
   padding: 0 14px;
-  border: 1px solid #d5cbf6;
+  border: 1.5px solid #8b6ce2;
   border-radius: 10px;
-  background: #f3effe;
-  color: #4930b6;
+  background: #ffffff;
+  color: #4e2cae;
   font-size: 0.8rem;
   font-weight: 740;
   white-space: nowrap;
   transition:
     background 150ms ease,
-    border-color 150ms ease;
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .admin-btn-soft:hover {
-  background: #eae2fd;
-  border-color: #c1b3f1;
+  background: #f3eeff;
+  border-color: #6d47d6;
+  color: #3d1d99;
 }
 
 .admin-toolbar-end {
@@ -919,18 +921,24 @@
   min-width: 102px;
   min-height: 30px;
   padding: 4px 8px;
-  border: 1px solid #d9cff8;
+  border: 1px solid #dcd6ee;
   border-radius: 7px;
-  background: #f2eeff;
-  color: #4a31b8;
+  background: #ffffff;
+  color: #3e3660;
   font-size: 0.73rem;
   font-weight: 740;
   text-align: center;
   white-space: nowrap;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .admin-btn-xs-soft:hover {
-  background: #e7dffb;
+  background: #f5f2ff;
+  border-color: #c5b8f0;
+  color: #2d1f6b;
 }
 
 .admin-btn-xs-primary {
@@ -941,18 +949,24 @@
   min-width: 102px;
   min-height: 30px;
   padding: 4px 8px;
-  border: 0;
+  border: 1.5px solid #8b6ce2;
   border-radius: 7px;
-  background: var(--primary);
-  color: #fff;
+  background: #ffffff;
+  color: #4e2cae;
   font-size: 0.73rem;
   font-weight: 740;
   text-align: center;
   white-space: nowrap;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .admin-btn-xs-primary:hover {
-  background: var(--primary-hover);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
 }
 
 .admin-btn-xs-danger {

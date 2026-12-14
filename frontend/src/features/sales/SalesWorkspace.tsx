@@ -335,7 +335,7 @@ function Cashier({ token, accountID }: Props) {
                       <div className="cashier-product-footer">
                         <strong>{money.format(offer.sale_price)}</strong>
                         <button
-                          className="button primary cashier-add"
+                          className="button soft cashier-add"
                           aria-label={'Tambah ' + offer.product_name}
                           disabled={pending || inCart >= offer.available_quantity}
                           onClick={() => update(offer, inCart + 1)}

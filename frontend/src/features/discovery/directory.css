@@ -58,12 +58,10 @@
 .directory-search input::placeholder {
   color: #51416f;
 }
-.public-pages .directory-search .button.primary {
+.public-pages .directory-search .button {
   min-width: 110px;
   min-height: 50px;
   border-radius: 14px;
-  background: var(--primary);
-  color: white;
   font-size: 0.94rem;
 }
 .directory-filter-row {
@@ -333,7 +331,7 @@
     padding-left: 7px;
     gap: 8px;
   }
-  .public-pages .directory-search .button.primary {
+  .public-pages .directory-search .button {
     min-width: 74px;
     gap: 6px;
     padding-inline: 12px;

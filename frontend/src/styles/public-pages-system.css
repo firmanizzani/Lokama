@@ -19,10 +19,12 @@ body .public-pages:has(
   :is(
     .directory-page,
     .browse-page,
+    .detail-page,
     .opp-pub,
     .lokama-editorial,
     .public-map,
     .exp-pub,
+    .exp-detail-page,
     .lokama-about,
     .info-page
   )
@@ -36,10 +38,12 @@ body
   > :is(
     .directory-page,
     .browse-page,
+    .detail-page,
     .opp-pub,
     .lokama-editorial,
     .public-map,
     .exp-pub,
+    .exp-detail-page,
     .lokama-about,
     .info-page
   ) {
@@ -134,8 +138,8 @@ body .public-pages .browse-page .browse-search input {
   font-size: 0.88rem;
 }
 
-body .public-pages .directory-search .button.primary,
-body .public-pages .browse-search .button.primary {
+body .public-pages .directory-search .button,
+body .public-pages .browse-search .button {
   min-width: 86px;
   min-height: 38px;
   padding: 0 16px;
@@ -363,7 +367,8 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
 
 .directory-card-top,
 .browse-card-top,
-.opp-pub-card-top {
+.opp-pub-card-top,
+.exp-pub-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -379,12 +384,19 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
   margin: 0;
 }
 
-.opp-pub-card-top {
+.opp-pub-card-top,
+.exp-pub-card-top {
   margin-bottom: 6px;
 }
 
-.opp-pub-card-top .opp-pub-cat-tag {
+.opp-pub-card-top .opp-pub-cat-tag,
+.exp-pub-card-top .exp-pub-cat-tag {
   margin-bottom: 0;
+}
+
+.opp-pub-card-top .browse-added-date.is-compact,
+.exp-pub-card-top .browse-added-date.is-compact {
+  margin-left: auto;
 }
 
 .public-map .map-results-list .browse-added-date.is-compact {

@@ -32,6 +32,17 @@
 .public-pages .button.primary:hover {
   background: var(--primary-hover);
 }
+.public-pages .button.soft {
+  box-shadow: none;
+  background: #ffffff;
+  border-color: #8b6ce2;
+  color: #4e2cae;
+}
+.public-pages .button.soft:not(:disabled):hover {
+  background: #f3eeff;
+  border-color: #6d47d6;
+  color: #3d1d99;
+}
 .public-pages .button.outline:not(:focus-visible) {
   outline: none;
 }
@@ -413,7 +424,7 @@
   padding-left: 3px;
   min-width: 0;
 }
-.browse-search .button.primary {
+.browse-search .button {
   min-width: 93px;
   border-radius: 19px;
 }
@@ -947,7 +958,7 @@
   line-height: 1.53;
 }
 @media (max-width: 460px) {
-  .browse-search .button.primary {
+  .browse-search .button {
     min-width: 65px;
   }
   .browse-intro > .button {

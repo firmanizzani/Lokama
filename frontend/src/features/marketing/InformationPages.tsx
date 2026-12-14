@@ -126,7 +126,7 @@ const aboutStats = [
 const lokamaTeam = [
   { name: 'Muhammad Firman Izzani', initials: 'FI', role: 'Fullstack Engineer' },
   { name: 'Ibnu Ahmad Fauzan', initials: 'IF', role: 'Product Analyst' },
-  { name: 'Muhammad Syarif Hidayah', initials: 'SH' },
+  { name: 'Muhammad Syarif Hidayah', initials: 'SH', role: 'QA & Research Analyst' },
 ];
 
 export function AboutLokama() {
@@ -139,9 +139,8 @@ export function AboutLokama() {
       <header className="page-intro lokama-about-intro">
         <h1 id="lokama-about-title">Tentang Kami</h1>
         <p>
-          Lokama mempertemukan produsen lokal dengan toko yang ingin menambah pilihan produk.
-          Keduanya bisa menjalin kemitraan titip jual dan mengelola stok, penjualan, serta setoran
-          dalam satu tempat.
+          Lokama menghubungkan produsen lokal, toko mitra, dan calon mitra modal untuk kemitraan
+          titip jual, pengelolaan stok dan setoran, hingga penjajakan ekspansi UMKM.
         </p>
       </header>
       <div className="lokama-about-principles">
@@ -161,7 +160,10 @@ export function AboutLokama() {
             />{' '}
             Visi
           </h2>
-          <p>Membuka akses kemitraan dan pasar yang lebih luas bagi UMKM Indonesia.</p>
+          <p>
+            Membuka akses kemitraan, pasar, dan peluang ekspansi yang lebih luas bagi UMKM
+            Indonesia.
+          </p>
         </article>
         <article className="lokama-about-panel lokama-about-principle">
           <h2>
@@ -172,9 +174,9 @@ export function AboutLokama() {
             Misi
           </h2>
           <ul>
-            <li>Menghubungkan produsen dan toko.</li>
-            <li>Memudahkan pengelolaan stok, penjualan, dan setoran.</li>
-            <li>Membantu UMKM menjangkau pelanggan baru.</li>
+            <li>Menghubungkan produsen dan toko lokal.</li>
+            <li>Memudahkan kelola stok, kasir, dan setoran.</li>
+            <li>Membuka ruang penjajakan ekspansi UMKM.</li>
           </ul>
         </article>
         <article className="lokama-about-panel lokama-about-principle">
@@ -185,7 +187,11 @@ export function AboutLokama() {
             />{' '}
             Nilai Kami
           </h2>
-          <p>Kolaborasi, kepercayaan, dan transparansi dalam setiap kemitraan.</p>
+          <ul>
+            <li>Kolaborasi antar pelaku UMKM.</li>
+            <li>Kepercayaan lewat pencatatan jelas.</li>
+            <li>Transparansi bagi hasil dan diskusi.</li>
+          </ul>
         </article>
       </div>
       <div className="lokama-about-details">

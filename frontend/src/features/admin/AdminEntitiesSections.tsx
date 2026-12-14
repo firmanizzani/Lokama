@@ -155,7 +155,7 @@ export function AdminUmkmSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
@@ -437,7 +437,7 @@ export function AdminInvestorSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
@@ -700,7 +700,7 @@ export function AdminProductsSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
@@ -973,7 +973,7 @@ export function AdminPartnershipsSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
@@ -1239,7 +1239,7 @@ export function AdminExpansionsSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter

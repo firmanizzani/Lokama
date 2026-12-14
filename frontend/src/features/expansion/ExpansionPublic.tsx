@@ -11,6 +11,7 @@ import {
   FileText,
   Handshake,
   Info,
+  Layers,
   MapPin,
   MessageCircle,
   Plus,
@@ -53,7 +54,7 @@ const percentFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 1,
 });
 
-const PLANS_PER_PAGE = 6;
+const PLANS_PER_PAGE = 20;
 
 function ExpansionRevenueSimulation() {
   const [currentInput, setCurrentInput] = useState('1000');
@@ -363,6 +364,12 @@ export function ExpansionPublic() {
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data?.length ? categoriesQuery.data : fallbackCategories;
 
+  const categoryLabels = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of categories) map.set(item.code, item.label);
+    return map;
+  }, [categories]);
+
   const allPlans = plans.data ?? [];
 
   const cities = useMemo(() => {
@@ -487,7 +494,7 @@ export function ExpansionPublic() {
             </label>
 
             <label className="exp-pub-select">
-              <Store
+              <Layers
                 size={16}
                 aria-hidden="true"
               />
@@ -569,108 +576,112 @@ export function ExpansionPublic() {
             ) : (
               <>
                 <div className="exp-pub-grid">
-                  {visiblePlans.map((plan) => (
-                    <article
-                      key={plan.id}
-                      className="exp-pub-card"
-                    >
-                      <div className="exp-pub-card-media">
-                        <BusinessPhoto
-                          name={plan.business_name}
-                          imageID={plan.image_id}
-                        />
-                        <span className="exp-pub-badge">Rencana Simulasi</span>
-                      </div>
-
-                      <div className="exp-pub-card-body">
-                        <h2 className="exp-pub-card-title">
-                          <Link to={'/ekspansi/' + plan.id}>{plan.title}</Link>
-                        </h2>
-
-                        <div className="exp-pub-card-meta">
-                          <span>
-                            <Store
-                              size={15}
-                              aria-hidden="true"
-                            />
-                            {plan.business_name}
-                          </span>
-                          <span>
-                            <MapPin
-                              size={15}
-                              aria-hidden="true"
-                            />
-                            {plan.city}
-                          </span>
-                          <AddedDate
-                            value={plan.published_at || plan.created_at}
-                            compact
+                  {visiblePlans.map((plan) => {
+                    const categoryLabel = plan.category
+                      ? categoryLabels.get(plan.category) || plan.category
+                      : '';
+                    return (
+                      <article
+                        key={plan.id}
+                        className="exp-pub-card"
+                      >
+                        <div className="exp-pub-card-media">
+                          <BusinessPhoto
+                            name={plan.business_name}
+                            imageID={plan.image_id}
                           />
+                          <span className="exp-pub-badge">Rencana Simulasi</span>
                         </div>
 
-                        <p className="exp-pub-card-summary">{plan.public_summary}</p>
-
-                        <div className="exp-pub-card-foot">
-                          <div className="exp-pub-card-fund">
-                            <span>Kebutuhan modal</span>
-                            <strong>{money.format(plan.funding_need)}</strong>
+                        <div className="exp-pub-card-body">
+                          <div className="exp-pub-card-top">
+                            {categoryLabel && (
+                              <span className="exp-pub-cat-tag">{categoryLabel}</span>
+                            )}
+                            <AddedDate
+                              value={plan.published_at || plan.created_at}
+                              compact
+                            />
                           </div>
-                          <Link
-                            className="exp-pub-card-go"
-                            to={'/ekspansi/' + plan.id}
-                            aria-label={`Lihat rencana ${plan.title}`}
-                          >
-                            <ArrowRight
-                              size={18}
-                              aria-hidden="true"
-                            />
-                          </Link>
+
+                          <h2 className="exp-pub-card-title">
+                            <Link to={'/ekspansi/' + plan.id}>{plan.title}</Link>
+                          </h2>
+
+                          <div className="exp-pub-card-meta">
+                            <span>
+                              <Store
+                                size={14}
+                                aria-hidden="true"
+                              />
+                              <span>{plan.business_name}</span>
+                            </span>
+                            <span>
+                              <MapPin
+                                size={14}
+                                aria-hidden="true"
+                              />
+                              <span>{plan.city}</span>
+                            </span>
+                          </div>
+
+                          <p className="exp-pub-card-summary">{plan.public_summary}</p>
+
+                          <div className="exp-pub-card-foot">
+                            <div className="exp-pub-card-fund">
+                              <span>Kebutuhan modal</span>
+                              <strong>{money.format(plan.funding_need)}</strong>
+                            </div>
+                            <Link
+                              className="exp-pub-card-go"
+                              to={'/ekspansi/' + plan.id}
+                              aria-label={`Lihat rencana ${plan.title}`}
+                            >
+                              <ArrowRight
+                                size={18}
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </div>
                         </div>
-                      </div>
-                    </article>
-                  ))}
+                      </article>
+                    );
+                  })}
                 </div>
 
-                <div className="exp-pub-pagination">
-                  <p className="exp-pub-count">
-                    Menampilkan {startIndex + 1} –{' '}
-                    {Math.min(startIndex + visiblePlans.length, filteredPlans.length)} dari{' '}
-                    {filteredPlans.length} rencana
-                  </p>
-                  {totalPages > 1 && (
-                    <nav
-                      className="exp-pub-pages"
-                      aria-label="Navigasi halaman rencana ekspansi"
-                    >
-                      {safePage > 1 && (
-                        <button
-                          type="button"
-                          className="button outline exp-pub-page-btn"
-                          onClick={() => setPage(safePage - 1)}
-                        >
-                          <ArrowLeft
-                            size={16}
-                            aria-hidden="true"
-                          />
-                          <span>Halaman sebelumnya</span>
-                        </button>
-                      )}
-                      {safePage < totalPages && (
-                        <button
-                          type="button"
-                          className="button outline exp-pub-page-btn"
-                          onClick={() => setPage(safePage + 1)}
-                        >
-                          <span>Halaman berikutnya</span>
-                          <ArrowRight
-                            size={16}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      )}
-                    </nav>
-                  )}
-                </div>
+                {totalPages > 1 && (
+                  <nav
+                    className="exp-pub-pagination"
+                    aria-label="Navigasi halaman rencana ekspansi"
+                  >
+                    {safePage > 1 && (
+                      <button
+                        type="button"
+                        className="button outline exp-pub-page-btn"
+                        onClick={() => setPage(safePage - 1)}
+                      >
+                        <ArrowLeft
+                          size={16}
+                          aria-hidden="true"
+                        />
+                        <span>Halaman sebelumnya</span>
+                      </button>
+                    )}
+                    {safePage < totalPages && (
+                      <button
+                        type="button"
+                        className="button outline exp-pub-page-btn"
+                        onClick={() => setPage(safePage + 1)}
+                      >
+                        <span>Halaman berikutnya</span>
+                        <ArrowRight
+                          size={16}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
+                  </nav>
+                )}
               </>
             )}
           </BrowseStatus>

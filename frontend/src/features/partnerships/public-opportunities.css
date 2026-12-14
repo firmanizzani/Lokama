@@ -443,10 +443,17 @@
 .opp-pub .opp-pub-apply {
   min-height: 38px;
   padding: 0 14px;
+  border-width: 1.5px;
   border-radius: 11px;
   font-size: 0.82rem;
   font-weight: 760;
   gap: 6px;
+}
+
+.public-pages .opp-pub .button.soft.opp-pub-apply:not(:disabled):hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
 }
 
 /* Empty & Pagination */

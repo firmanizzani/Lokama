@@ -3,18 +3,32 @@ export { ExpansionPublic } from './ExpansionPublic';
 import { InvestorRouteState } from './InvestorRouteState';
 import { WorkspaceFrame } from '../workspace/WorkspaceFrame';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
-import { publicImages } from '../../shared/lib/public-visuals';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Send } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileSearch,
+  Handshake,
+  Info,
+  MapPin,
+  MessageCircle,
+  Send,
+  Store,
+  Tag,
+} from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
+import { AddedDate } from '../../shared/components/AddedDate';
+import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
+import { categoryLabel } from '../../shared/lib/categories';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { InvestorDashboard, ShopPhoto, WatchPlanButton } from './InvestorDashboard';
 import { useAccount, useSession } from '../auth/session';
 import { privateQueryOptions, usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
+import './expansion-detail.css';
 
 type Props = { token: string; accountID: string };
 type PublicPlan = {
@@ -25,6 +39,8 @@ type PublicPlan = {
   business_name: string;
   image_id?: string | null;
   city: string;
+  category?: string;
+  published_at?: string;
   mode: 'simulation';
 };
 type DiscussionSummary = {
@@ -110,14 +126,27 @@ export function ExpansionDetail() {
       navigate('/mitra-modal/diskusi');
   }
   return (
-    <section className="container section info-page">
-      <Link
-        className="text-link"
-        to="/ekspansi"
-      >
-        <ArrowLeft size={17} /> Peluang Ekspansi
-      </Link>
-      <SimulationNotice />
+    <section className="container section exp-detail-page">
+      <div className="exp-detail-topbar">
+        <Link
+          className="exp-detail-back"
+          to="/ekspansi"
+        >
+          <ArrowLeft
+            size={15}
+            aria-hidden="true"
+          />
+          <span>Peluang Ekspansi</span>
+        </Link>
+        <span className="exp-detail-mode-pill">
+          <Info
+            size={14}
+            aria-hidden="true"
+          />
+          <span>Mode Simulasi · Tanpa transaksi nyata</span>
+        </span>
+      </div>
+
       <BrowseStatus
         error={plan.error}
         loading={plan.isPending}
@@ -125,64 +154,222 @@ export function ExpansionDetail() {
         retry={() => void plan.refetch()}
       >
         {plan.data && (
-          <div className="page-intro expansion-detail-visual">
-            <img
-              alt=""
-              width={760}
-              height={504}
-              src={publicImages.consignment}
-            />
-            <div>
-              <h1>{plan.data.title}</h1>
-              <p>
-                {plan.data.business_name} · {plan.data.city}
-              </p>
-              <p>{plan.data.public_summary}</p>
-              <p>Perkiraan kebutuhan modal {money.format(plan.data.funding_need)}</p>
+          <div className="exp-detail-layout">
+            <article className="exp-detail-main-card">
+              <div className="exp-detail-media">
+                <BusinessPhoto
+                  name={plan.data.business_name}
+                  imageID={plan.data.image_id}
+                />
+                <span className="exp-detail-sim-badge">Rencana Simulasi</span>
+              </div>
+
+              <div className="exp-detail-body">
+                <div className="exp-detail-meta-row">
+                  {plan.data.category && (
+                    <span className="exp-detail-cat">
+                      <Tag
+                        size={13}
+                        aria-hidden="true"
+                      />
+                      {categoryLabel(plan.data.category)}
+                    </span>
+                  )}
+                  <AddedDate
+                    value={plan.data.published_at}
+                    compact
+                  />
+                </div>
+
+                <h1>{plan.data.title}</h1>
+
+                <div className="exp-detail-biz-meta">
+                  <span>
+                    <Store
+                      size={15}
+                      aria-hidden="true"
+                    />
+                    {plan.data.business_name}
+                  </span>
+                  <span>
+                    <MapPin
+                      size={15}
+                      aria-hidden="true"
+                    />
+                    {plan.data.city}
+                  </span>
+                </div>
+
+                <div className="exp-detail-section">
+                  <h2>Ringkasan Rencana</h2>
+                  <p className="exp-detail-summary">{plan.data.public_summary}</p>
+                </div>
+
+                <div className="exp-detail-section">
+                  <h2>Alur Penjajakan Simulasi</h2>
+                  <ol className="exp-detail-steps">
+                    <li>
+                      <span
+                        className="exp-detail-step-icon"
+                        aria-hidden="true"
+                      >
+                        <FileSearch size={16} />
+                      </span>
+                      <strong>1. Nyatakan Minat</strong>
+                      <p>Kirim pengantar singkat sebagai calon mitra modal untuk membuka ruang diskusi.</p>
+                    </li>
+                    <li>
+                      <span
+                        className="exp-detail-step-icon"
+                        aria-hidden="true"
+                      >
+                        <MessageCircle size={16} />
+                      </span>
+                      <strong>2. Diskusi &amp; Akses Laporan</strong>
+                      <p>Tanyakan rencana pengembangan dan ajukan akses ringkasan laporan ke UMKM.</p>
+                    </li>
+                    <li>
+                      <span
+                        className="exp-detail-step-icon"
+                        aria-hidden="true"
+                      >
+                        <Handshake size={16} />
+                      </span>
+                      <strong>3. Catatan Hasil Diskusi</strong>
+                      <p>Penjajakan selesai pada kesepakatan catatan simulasi tanpa pemrosesan dana.</p>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+            </article>
+
+            <aside
+              className="exp-detail-aside"
+              aria-label="Ringkasan dan tindakan rencana ekspansi"
+            >
+              <div className="exp-detail-fund">
+                <span className="exp-detail-fund-label">Perkiraan kebutuhan modal</span>
+                <strong className="exp-detail-fund-amount">
+                  {money.format(plan.data.funding_need)}
+                </strong>
+                <span className="exp-detail-fund-note">
+                  Estimasi rencana pengembangan (simulasi)
+                </span>
+              </div>
+
+              <dl className="exp-detail-facts">
+                <div>
+                  <dt>UMKM</dt>
+                  <dd>{plan.data.business_name}</dd>
+                </div>
+                <div>
+                  <dt>Lokasi</dt>
+                  <dd>{plan.data.city}</dd>
+                </div>
+                {plan.data.category && (
+                  <div>
+                    <dt>Kategori</dt>
+                    <dd>{categoryLabel(plan.data.category)}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Status</dt>
+                  <dd>Terbuka untuk diskusi</dd>
+                </div>
+              </dl>
+
               {!current.session && (
-                <Link
-                  className="button primary"
-                  to={'/masuk?' + new URLSearchParams({ next: '/ekspansi/' + id })}
-                >
-                  Masuk untuk menyatakan minat
-                </Link>
+                <div className="exp-detail-cta-stack">
+                  <Link
+                    className="button primary"
+                    to={'/masuk?' + new URLSearchParams({ next: '/ekspansi/' + id })}
+                  >
+                    <span>Masuk untuk Menyatakan Minat</span>
+                    <ArrowRight
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  <Link
+                    className="button soft"
+                    to="/daftar/investor"
+                  >
+                    Daftar sebagai Mitra Modal
+                  </Link>
+                </div>
               )}
-            </div>
+
+              {current.session && account.data?.role === 'capital_partner' && (
+                <>
+                  <div className="exp-detail-cta-stack">
+                    <WatchPlanButton
+                      key={plan.data.id + current.session.user.id}
+                      accountID={current.session.user.id}
+                      plan={plan.data}
+                    />
+                  </div>
+                  <form
+                    className="exp-detail-interest-form"
+                    onSubmit={submit}
+                  >
+                    <h2>Minat Berdiskusi</h2>
+                    {action.feedback}
+                    <label>
+                      Pengantar simulasi
+                      <textarea
+                        name="intro"
+                        minLength={3}
+                        maxLength={1200}
+                        rows={3}
+                        placeholder="Perkenalkan diri dan hal yang ingin Anda diskusikan terkait rencana ekspansi ini..."
+                        required
+                      />
+                    </label>
+                    <button
+                      className="button primary"
+                      disabled={Boolean(action.pending)}
+                    >
+                      <span>Kirim Minat Berdiskusi</span>
+                      <Send
+                        size={15}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </form>
+                </>
+              )}
+
+              {current.session && account.data && account.data.role !== 'capital_partner' && (
+                <div className="exp-detail-cta-stack">
+                  <p className="exp-detail-role-note">
+                    Pengajuan minat diskusi pada rencana ekspansi tersedia khusus untuk akun Mitra
+                    Modal.
+                  </p>
+                  {account.data.role === 'business_manager' && (
+                    <Link
+                      className="button soft"
+                      to="/app/ekspansi"
+                    >
+                      Kelola Rencana Ekspansi Saya
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              <div className="exp-detail-disclaimer">
+                <Info
+                  size={16}
+                  aria-hidden="true"
+                />
+                <p>
+                  Seluruh rencana, data, dan diskusi di halaman ini merupakan simulasi. Penjajakan
+                  berakhir pada catatan hasil diskusi.
+                </p>
+              </div>
+            </aside>
           </div>
         )}
       </BrowseStatus>
-      {plan.data && current.session && account.data?.role === 'capital_partner' && (
-        <WatchPlanButton
-          key={plan.data.id + current.session.user.id}
-          accountID={current.session.user.id}
-          plan={plan.data}
-        />
-      )}
-      {plan.data && account.data?.role === 'capital_partner' && (
-        <form
-          className="editor form-stack"
-          onSubmit={submit}
-        >
-          <h2>Minat berdiskusi</h2>
-          {action.feedback}
-          <label>
-            Pengantar simulasi
-            <textarea
-              name="intro"
-              minLength={3}
-              maxLength={1200}
-              rows={3}
-              required
-            />
-          </label>
-          <button
-            className="button primary"
-            disabled={Boolean(action.pending)}
-          >
-            Kirim minat berdiskusi
-          </button>
-        </form>
-      )}
     </section>
   );
 }

@@ -204,7 +204,7 @@ export function PublicOpportunities() {
             />
           </label>
           <button
-            className="button primary opp-pub-search-btn"
+            className="button soft opp-pub-search-btn"
             type="submit"
           >
             Cari
@@ -393,7 +393,7 @@ export function PublicOpportunities() {
                           </Link>
                         )}
                         <Link
-                          className="button primary opp-pub-apply"
+                          className="button soft opp-pub-apply"
                           to={
                             '/app/kemitraan?' +
                             new URLSearchParams({

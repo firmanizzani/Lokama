@@ -7,10 +7,16 @@ import {
   ArrowRight,
   LayoutGrid,
   List,
+  Map,
   MapPin,
+  Navigation,
+  Package,
+  Phone,
   Search,
   SlidersHorizontal,
   Store,
+  Tag,
+  User,
 } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, money, type Business, type Product } from '../../shared/lib/api';
@@ -19,6 +25,7 @@ import { fallbackCategories, useCategories, categoryLabel } from '../../shared/l
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CategorySelect } from '../../shared/components/CategorySelect';
 import { useSession } from '../auth/session';
+import './business-detail.css';
 
 const ReportBusinessForm = lazy(() =>
   import('../platform/PlatformPages').then((m) => ({ default: m.ReportBusinessForm })),
@@ -523,7 +530,6 @@ function ProductCards({ products, view = 'grid' }: { products: Product[]; view?:
             <div className="browse-card-top">
               <div className="tags">
                 <span>{categoryLabel(product.category)}</span>
-                <span>{product.unit}</span>
               </div>
               <AddedDate
                 value={product.created_at}
@@ -625,14 +631,25 @@ export function BusinessDetail() {
   const ownerName = business.data?.owner_name;
   const ownerPhone =
     (session ? contact.data?.owner_phone : undefined) || business.data?.owner_phone;
+  const productCount = products.data?.data.length ?? 0;
+  const hasCoordinates =
+    business.data?.public_latitude != null && business.data?.public_longitude != null;
+
   return (
     <section className="container section detail-page">
-      <Link
-        className="text-link"
-        to="/umkm"
-      >
-        <ArrowLeft size={17} /> Direktori UMKM
-      </Link>
+      <div className="biz-detail-topbar">
+        <Link
+          className="biz-detail-back"
+          to="/umkm"
+        >
+          <ArrowLeft
+            size={15}
+            aria-hidden="true"
+          />
+          <span>Direktori UMKM</span>
+        </Link>
+      </div>
+
       <BrowseStatus
         loading={business.isPending}
         error={business.error}
@@ -641,23 +658,72 @@ export function BusinessDetail() {
       >
         {business.data && (
           <>
-            <div className="page-intro business-photo-lead">
-              <BrowseCover
-                kind="profile"
-                imageID={business.data.image_id}
-                source={shopIllustration(business.data)}
-                name={business.data.name}
-              />
-              <div>
+            <article className="biz-detail-hero">
+              <div className="biz-detail-media">
+                <BrowseCover
+                  kind="profile"
+                  imageID={business.data.image_id}
+                  source={shopIllustration(business.data)}
+                  name={business.data.name}
+                />
+                {(business.data.supplies_products || business.data.accepts_consignment) && (
+                  <div className="biz-detail-role-badges">
+                    {business.data.supplies_products && (
+                      <span className="biz-detail-role-badge is-producer">
+                        <Package
+                          size={12}
+                          aria-hidden="true"
+                        />
+                        Produsen
+                      </span>
+                    )}
+                    {business.data.accepts_consignment && (
+                      <span className="biz-detail-role-badge is-retailer">
+                        <Store
+                          size={12}
+                          aria-hidden="true"
+                        />
+                        Toko Penerima
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="biz-detail-main">
+                <div className="biz-detail-meta-top">
+                  {business.data.category && (
+                    <span className="biz-detail-cat">
+                      <Tag
+                        size={13}
+                        aria-hidden="true"
+                      />
+                      {categoryLabel(business.data.category)}
+                    </span>
+                  )}
+                  <span className="biz-detail-city">
+                    <MapPin
+                      size={14}
+                      aria-hidden="true"
+                    />
+                    {business.data.city}
+                  </span>
+                </div>
+
                 <h1>{business.data.name}</h1>
-                <p>
-                  <MapPin size={16} />
-                  {business.data.city} · {categoryLabel(business.data.category)}
-                </p>
-                <p>{business.data.description}</p>
-                <dl className="business-owner-contact">
+                {business.data.description && (
+                  <p className="biz-detail-desc">{business.data.description}</p>
+                )}
+
+                <dl className="biz-detail-specs">
                   <div>
-                    <dt>Alamat usaha</dt>
+                    <dt>
+                      <MapPin
+                        size={13}
+                        aria-hidden="true"
+                      />
+                      Alamat usaha
+                    </dt>
                     <dd>
                       {business.data.public_street_address
                         ? `${business.data.public_street_address}, ${business.data.city}`
@@ -665,14 +731,29 @@ export function BusinessDetail() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Nama pemilik</dt>
-                    <dd>{ownerName || 'Belum diisi'}</dd>
+                    <dt>
+                      <User
+                        size={13}
+                        aria-hidden="true"
+                      />
+                      Nama pemilik
+                    </dt>
+                    <dd>
+                      {ownerName || <span className="biz-detail-muted">Belum diisi</span>}
+                    </dd>
                   </div>
                   <div>
-                    <dt>Nomor telepon</dt>
+                    <dt>
+                      <Phone
+                        size={13}
+                        aria-hidden="true"
+                      />
+                      Nomor telepon
+                    </dt>
                     <dd>
                       {ownerPhone ? (
                         <a
+                          className="biz-detail-phone"
                           href={
                             'tel:' +
                             (ownerPhone.startsWith('62') ? '+' : '') +
@@ -682,72 +763,97 @@ export function BusinessDetail() {
                           {ownerPhone}
                         </a>
                       ) : contact.isFetching ? (
-                        'Memuat kontak…'
+                        <span className="biz-detail-muted">Memuat kontak…</span>
                       ) : (
-                        'Tidak ditampilkan'
+                        <span className="biz-detail-muted">Tidak ditampilkan</span>
                       )}
                     </dd>
                   </div>
                 </dl>
-                <div className="tags">
-                  {business.data.supplies_products && <span>Produsen</span>}
-                  {business.data.accepts_consignment && <span>Toko penerima</span>}
+
+                <div className="biz-detail-actions">
+                  <Link
+                    className="button primary"
+                    to={
+                      '/app/kemitraan?' +
+                      new URLSearchParams({
+                        target: slug,
+                        position: business.data.accepts_consignment ? 'producer' : 'retailer',
+                      })
+                    }
+                  >
+                    <span>Ajukan Kemitraan</span>
+                    <ArrowRight
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  {hasCoordinates && (
+                    <a
+                      className="button soft"
+                      href={
+                        'https://www.google.com/maps/dir/?' +
+                        new URLSearchParams({
+                          api: '1',
+                          destination: `${business.data.public_latitude},${business.data.public_longitude}`,
+                        })
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={'Petunjuk arah ke ' + business.data.name + ' di Google Maps'}
+                    >
+                      <Navigation
+                        size={15}
+                        aria-hidden="true"
+                      />
+                      <span>Petunjuk Arah</span>
+                    </a>
+                  )}
+                  {hasCoordinates && (
+                    <Link
+                      className="button outline"
+                      to={'/peta?' + new URLSearchParams({ q: business.data.name })}
+                    >
+                      <Map
+                        size={15}
+                        aria-hidden="true"
+                      />
+                      <span>Lihat di Peta</span>
+                    </Link>
+                  )}
                 </div>
               </div>
-            </div>
-            <div className="actions">
-              <Link
-                className="button primary"
-                to={
-                  '/app/kemitraan?' +
-                  new URLSearchParams({
-                    target: slug,
-                    position: business.data.accepts_consignment ? 'producer' : 'retailer',
-                  })
-                }
-              >
-                Ajukan kemitraan <ArrowRight size={16} />
-              </Link>
-              {business.data.public_latitude != null && business.data.public_longitude != null && (
-                <a
-                  className="button outline"
-                  href={
-                    'https://www.google.com/maps/dir/?' +
-                    new URLSearchParams({
-                      api: '1',
-                      destination: `${business.data.public_latitude},${business.data.public_longitude}`,
-                    })
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={'Petunjuk arah ke ' + business.data.name + ' di Google Maps'}
-                >
-                  <MapPin
-                    size={16}
-                    aria-hidden="true"
-                  />{' '}
-                  Petunjuk arah
-                </a>
-              )}
-            </div>
-            <h2 className="workspace-heading">Katalog {business.data.name}</h2>
-            <BrowseStatus
-              loading={products.isPending}
-              error={products.error}
-              empty={products.data?.data.length === 0}
-              retry={() => void products.refetch()}
+            </article>
+
+            <section
+              className="biz-detail-catalog"
+              aria-labelledby="biz-catalog-heading"
             >
-              <ProductCards products={products.data?.data || []} />
-              {Boolean(products.data?.data.length) && (
-                <Link
-                  className="text-link"
-                  to={'/produk?' + new URLSearchParams({ business: slug })}
-                >
-                  Lihat seluruh katalog <ArrowRight size={16} />
-                </Link>
-              )}
-            </BrowseStatus>
-            <ReportBusinessForm slug={slug} />
+              <div className="biz-detail-catalog-head">
+                <div>
+                  <div className="biz-detail-catalog-title">
+                    <h2 id="biz-catalog-heading">Katalog {business.data.name}</h2>
+                    {!products.isPending && productCount > 0 && (
+                      <span className="biz-detail-count">{productCount} produk</span>
+                    )}
+                  </div>
+                  <p>Daftar produk lokal yang tersedia untuk katalog publik dan titip jual.</p>
+                </div>
+              </div>
+
+              <BrowseStatus
+                loading={products.isPending}
+                error={products.error}
+                empty={products.data?.data.length === 0}
+                retry={() => void products.refetch()}
+              >
+                <ProductCards products={products.data?.data || []} />
+              </BrowseStatus>
+            </section>
+
+            <div className="biz-detail-footer">
+              <ReportBusinessForm slug={slug} />
+            </div>
           </>
         )}
       </BrowseStatus>

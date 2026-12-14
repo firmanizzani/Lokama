@@ -591,7 +591,7 @@ function Reports({ token, accountID }: Props) {
                   ))}
                 </select>
               </label>
-              <button className="button primary">Terapkan filter</button>
+              <button className="button soft">Terapkan filter</button>
             </form>
           </details>
           <button

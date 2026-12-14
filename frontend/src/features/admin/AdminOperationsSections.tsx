@@ -133,7 +133,7 @@ export function AdminReportsSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
@@ -391,7 +391,7 @@ export function AdminTicketsSection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
@@ -635,7 +635,7 @@ export function AdminActivitySection({
         </select>
         <button
           type="button"
-          className="admin-btn-primary"
+          className="admin-btn-soft"
           onClick={() => setPage(1)}
         >
           <Filter
