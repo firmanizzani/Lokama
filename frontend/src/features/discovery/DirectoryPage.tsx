@@ -9,7 +9,6 @@ import {
   Layers,
   MapPin,
   Search,
-  SlidersHorizontal,
   Store,
   Tag,
   Users,
@@ -58,13 +57,19 @@ function DirectoryCard({ business }: { business: DirectoryBusiness }) {
         }
       />
       <div className="directory-card-body">
-        <span className="directory-category">
-          <Tag
-            size={16}
-            aria-hidden="true"
+        <div className="directory-card-top">
+          <span className="directory-category">
+            <Tag
+              size={14}
+              aria-hidden="true"
+            />
+            {categoryLabel(business.category)}
+          </span>
+          <AddedDate
+            value={business.created_at}
+            compact
           />
-          {categoryLabel(business.category)}
-        </span>
+        </div>
         <h2>{business.name}</h2>
         <p className="directory-city">
           <MapPin
@@ -95,7 +100,6 @@ function DirectoryCard({ business }: { business: DirectoryBusiness }) {
           )}
           {business.open_for_partnership ? 'Terbuka untuk kemitraan' : 'Profil usaha publik'}
         </span>
-        <AddedDate value={business.created_at} />
         <div className="directory-card-footer">
           <div className="directory-card-stats">
             <span>
@@ -194,7 +198,7 @@ export function Directory() {
         <div className="directory-search">
           <label>
             <Search
-              size={24}
+              size={17}
               aria-hidden="true"
             />
             <span className="sr-only">Cari UMKM, produk, atau kota</span>
@@ -210,7 +214,7 @@ export function Directory() {
             type="submit"
           >
             <Search
-              size={20}
+              size={16}
               aria-hidden="true"
             />
             Cari
@@ -228,7 +232,7 @@ export function Directory() {
                 aria-current={(params.get('position') || '') === value ? 'page' : undefined}
               >
                 <Icon
-                  size={19}
+                  size={16}
                   aria-hidden="true"
                 />
                 {label}
@@ -239,7 +243,7 @@ export function Directory() {
               title="Temukan UMKM terdekat melalui peta"
             >
               <MapPin
-                size={19}
+                size={16}
                 aria-hidden="true"
               />
               Terdekat
@@ -253,7 +257,7 @@ export function Directory() {
           <div className="directory-selects">
             <label className="directory-filter-pill">
               <Layers
-                size={19}
+                size={16}
                 aria-hidden="true"
               />
               <span className="sr-only">Kategori usaha</span>
@@ -278,7 +282,7 @@ export function Directory() {
             </label>
             <label className="directory-filter-pill">
               <MapPin
-                size={19}
+                size={16}
                 aria-hidden="true"
               />
               <span className="sr-only">Kota</span>
@@ -295,24 +299,6 @@ export function Directory() {
                     {city}
                   </option>
                 ))}
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-              />
-            </label>
-            <label className="directory-filter-pill">
-              <SlidersHorizontal
-                size={19}
-                aria-hidden="true"
-              />
-              <span className="sr-only">Urutkan UMKM</span>
-              <select
-                name="sort"
-                defaultValue={params.get('sort') || ''}
-              >
-                <option value="">Urutkan: A–Z</option>
-                <option value="newest">Urutkan: Terbaru</option>
               </select>
               <ChevronDown
                 size={15}

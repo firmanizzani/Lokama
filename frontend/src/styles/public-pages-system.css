@@ -1,0 +1,401 @@
+/* Unified public inner-page design system (excludes Beranda / landing page) */
+:root {
+  --pub-bg: #f4f1ff;
+  --pub-surface: #fdfbff;
+  --pub-ink: #190d50;
+  --pub-muted: #35215c;
+  --pub-border: #d7c6ff;
+  --pub-pill-border: #ded0fb;
+  --pub-radius-card: 20px;
+  --pub-radius-media: 14px;
+  --pub-shadow-card: 0 6px 14px #5632a416;
+  --pub-shadow-control: 0 3px 8px #57329612;
+  --pub-h1: clamp(1.85rem, 2.9vw, 2.45rem);
+  --pub-subtitle: 0.95rem;
+}
+
+/* 1. Consistent canvas background across all public inner pages */
+body .public-pages:has(
+  :is(
+    .directory-page,
+    .browse-page,
+    .opp-pub,
+    .lokama-editorial,
+    .public-map,
+    .exp-pub,
+    .lokama-about,
+    .info-page
+  )
+) {
+  background: var(--pub-bg);
+}
+
+/* 2. Consistent container width, section spacing & clean unboxed page headers */
+body
+  .public-pages
+  > :is(
+    .directory-page,
+    .browse-page,
+    .opp-pub,
+    .lokama-editorial,
+    .public-map,
+    .exp-pub,
+    .lokama-about,
+    .info-page
+  ) {
+  width: var(--public-content-width, min(1200px, calc(100% - 9vw)));
+  margin-inline: auto;
+  padding-block: 20px 52px;
+  color: var(--pub-ink);
+}
+
+body
+  .public-pages
+  > :is(.browse-page, .lokama-editorial, .public-map, .lokama-about, .info-page)
+  > .page-intro,
+body .public-pages > .directory-page > .directory-intro,
+body .public-pages > .opp-pub > .opp-pub-head,
+body .public-pages > .exp-pub > .exp-pub-head {
+  margin-bottom: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+body
+  .public-pages
+  > :is(.browse-page, .lokama-editorial, .public-map, .lokama-about, .info-page)
+  > .page-intro
+  h1,
+body .public-pages > .directory-page > .directory-intro h1,
+body .public-pages > .opp-pub > .opp-pub-head h1,
+body .public-pages > .exp-pub > .exp-pub-head h1 {
+  margin: 0;
+  color: var(--pub-ink);
+  font-size: var(--pub-h1);
+  font-weight: 850;
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+}
+
+body
+  .public-pages
+  > :is(.browse-page, .lokama-editorial, .public-map, .lokama-about, .info-page)
+  > .page-intro
+  p,
+body .public-pages > .directory-page > .directory-intro p,
+body .public-pages > .opp-pub > .opp-pub-head p,
+body .public-pages > .exp-pub > .exp-pub-head p {
+  margin: 6px 0 0;
+  color: var(--pub-muted);
+  font-size: var(--pub-subtitle);
+  line-height: 1.55;
+  max-width: 66ch;
+}
+
+/* 3. Unified search bars & filter pills across Directory, Catalog, Map, Opportunities, Expansion */
+body .public-pages .directory-page .directory-search,
+body .public-pages .browse-page .browse-search {
+  min-height: 46px;
+  padding: 3px 4px 3px 14px;
+  border: 1px solid var(--pub-border);
+  border-radius: 16px;
+  background: var(--pub-surface);
+  box-shadow: var(--pub-shadow-control);
+}
+
+body .public-pages .directory-page .directory-search > label,
+body .public-pages .browse-page .browse-search > label {
+  gap: 9px;
+  padding-left: 0;
+}
+
+body .public-pages .directory-page .directory-search label > svg,
+body .public-pages .browse-page .browse-search label > svg,
+body .public-pages .directory-page .directory-positions > a:not([aria-current='page']) > svg,
+body .public-pages .directory-page .directory-filter-pill > svg,
+body .public-pages .directory-page .directory-city > svg,
+body .public-pages .public-map .map-explorer-search button,
+body .public-pages .public-map .map-filter-pill > svg,
+body .public-pages .public-map .map-extra-filters > summary > svg {
+  color: var(--primary);
+}
+
+body .public-pages .directory-page .directory-positions > a[aria-current='page'] > svg {
+  color: #ffffff;
+}
+
+body .public-pages .directory-page .directory-search input,
+body .public-pages .browse-page .browse-search input {
+  min-height: 38px;
+  height: 38px;
+  font-size: 0.88rem;
+}
+
+body .public-pages .directory-search .button.primary,
+body .public-pages .browse-search .button.primary {
+  min-width: 86px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 760;
+  box-shadow: none;
+}
+
+body .public-pages .directory-page .directory-filter-row {
+  justify-content: space-between;
+  margin-top: 14px;
+  gap: 10px 12px;
+}
+
+body .public-pages .directory-page .directory-selects {
+  padding-left: 0;
+  border-left: 0;
+}
+
+body .public-pages .directory-page .directory-filter-pill,
+body .public-pages .public-map .map-filter-pill,
+body .public-pages .public-map .map-extra-filters > summary {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--pub-pill-border);
+  border-radius: 999px;
+  background: var(--pub-surface);
+  color: #211153;
+  box-shadow: 0 2px 6px #49258310;
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+
+body .public-pages .directory-page .directory-filter-pill > select,
+body .public-pages .public-map .map-filter-pill > select {
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 0.8125rem;
+}
+
+/* 4. Unified Card & Panel Surfaces (20px radius, #fdfbff, white border, soft violet shadow) */
+body .public-pages .directory-page .directory-card,
+body .public-pages .browse-page .browse-card,
+body .public-pages .browse-page .browse-sidebar,
+body .public-pages .opp-pub .opp-pub-card,
+body .public-pages .opp-pub .opp-pub-empty,
+body .public-pages .exp-pub .exp-pub-card,
+body .public-pages .exp-pub .exp-pub-panel,
+body .public-pages .exp-pub .exp-pub-empty,
+body .public-pages .lokama-about .lokama-about-panel {
+  border: 1px solid #ffffff;
+  border-radius: var(--pub-radius-card);
+  background: var(--pub-surface);
+  box-shadow: var(--pub-shadow-card);
+}
+
+body .public-pages .directory-page .directory-cover,
+body .public-pages .browse-page .browse-cover,
+body .public-pages .opp-pub .opp-pub-card-media,
+body .public-pages .exp-pub .exp-pub-card-media,
+body .public-pages .lokama-about .lokama-about-photo {
+  border-radius: var(--pub-radius-media);
+}
+
+/* 5. Katalog Produk (/produk) harmonization */
+body .public-pages .browse-page .browse-card {
+  padding: 10px;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+body .public-pages .browse-page .browse-card:hover {
+  border-color: var(--pub-border);
+  box-shadow: 0 12px 24px #5632a420;
+  transform: translateY(-2px);
+}
+
+body .public-pages .browse-page .browse-sidebar {
+  padding: 18px;
+}
+
+body .public-pages .browse-page .browse-filter-title svg {
+  color: var(--primary);
+}
+
+body .public-pages .browse-page .browse-cards .tags span,
+body .public-pages .directory-page .directory-category {
+  background: #f0e7ff;
+  color: var(--primary);
+}
+
+/* 6. Cara Kerja Konsinyasi (/cara-kerja) upgrade to match modern card system */
+body .public-pages > .lokama-editorial .consignment-process {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 22px;
+}
+
+body .public-pages > .lokama-editorial .consignment-process li {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid #ffffff;
+  border-radius: var(--pub-radius-card);
+  background: var(--pub-surface);
+  box-shadow: var(--pub-shadow-card);
+}
+
+body .public-pages > .lokama-editorial .consignment-process li > span {
+  width: 34px;
+  height: 34px;
+  background: var(--primary);
+  font-size: 0.86rem;
+  font-weight: 820;
+}
+
+body .public-pages > .lokama-editorial .consignment-process h2 {
+  margin: 12px 0 6px;
+  color: var(--pub-ink);
+  font-size: 1.04rem;
+  font-weight: 820;
+  letter-spacing: -0.02em;
+}
+
+body .public-pages > .lokama-editorial .consignment-process p {
+  margin: 0;
+  color: var(--pub-muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+body .public-pages > .lokama-editorial .lokama-editorial-feature {
+  border: 1px solid #ffffff;
+  border-radius: var(--pub-radius-card);
+  background: var(--pub-surface);
+  box-shadow: var(--pub-shadow-card);
+}
+
+body .public-pages > .lokama-editorial .consignment-checks svg {
+  color: var(--primary);
+}
+
+@media (max-width: 960px) {
+  body .public-pages > .lokama-editorial .consignment-process {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  body .public-pages > .lokama-editorial .consignment-process {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 7. Peta UMKM (/peta) control & surface alignment */
+body .public-pages > .public-map .map-explorer-search input {
+  height: 44px;
+  min-height: 44px;
+  padding: 8px 14px 8px 44px;
+  border: 1px solid var(--pub-border);
+  border-radius: 16px;
+  background: var(--pub-surface);
+  box-shadow: var(--pub-shadow-control);
+  font-size: 0.88rem;
+}
+
+body .public-pages > .public-map .map-explorer-search button {
+  width: 40px;
+}
+
+body .public-pages > .public-map .map-my-location {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 0.86rem;
+  font-weight: 760;
+}
+
+body .public-pages > .public-map .map-stage,
+body .public-pages > .public-map .map-results-panel {
+  border-radius: var(--pub-radius-card);
+}
+
+/* 8. Tentang Kami (/tentang) token & card alignment */
+body .public-pages > .lokama-about {
+  --about-accent: var(--primary);
+  --about-ink: var(--pub-ink);
+  --about-muted: var(--pub-muted);
+  --about-line: #e5dcf8;
+}
+
+body .public-pages > .lokama-about .lokama-about-panel {
+  padding: clamp(18px, 2vw, 26px);
+}
+
+body .public-pages > .lokama-about .lokama-about-stats a {
+  border-radius: 14px;
+  background: #f5f2fd;
+}
+
+body .public-pages > .lokama-about .lokama-about-stats a:hover {
+  background: #ffffff;
+}
+
+/* 9. Compact metadata post date across all public listing cards */
+.browse-added-date.is-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0;
+  color: #6b5e94;
+  font-size: 0.74rem;
+  font-weight: 620;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.browse-added-date.is-compact svg {
+  color: #7c6cb0;
+  flex-shrink: 0;
+}
+
+.directory-card-top,
+.browse-card-top,
+.opp-pub-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.browse-card-top {
+  margin-bottom: 6px;
+}
+
+.browse-card-top .tags {
+  margin: 0;
+}
+
+.opp-pub-card-top {
+  margin-bottom: 6px;
+}
+
+.opp-pub-card-top .opp-pub-cat-tag {
+  margin-bottom: 0;
+}
+
+.public-map .map-results-list .browse-added-date.is-compact {
+  margin-top: 4px;
+  font-size: 0.72rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .public-pages .browse-page .browse-card {
+    transition: none;
+  }
+}

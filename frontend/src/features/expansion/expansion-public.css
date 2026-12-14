@@ -369,7 +369,7 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 999px;
+  border-radius: 11px;
   background: var(--primary);
   color: #fff;
   flex-shrink: 0;
@@ -400,39 +400,25 @@
 
 .exp-pub-pages {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-.exp-pub-page-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 8px;
-  border: 1px solid #ded0fb;
-  border-radius: 999px;
-  background: #fcfaff;
+.exp-pub .exp-pub-page-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-color: #d7c6ff;
+  border-radius: 11px;
+  background: #fdfbff;
   color: #211153;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 720;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
+  font-size: 0.85rem;
+  font-weight: 740;
 }
 
-.exp-pub-page-btn:hover:not(:disabled) {
+.exp-pub .exp-pub-page-btn:hover {
   border-color: #b597ee;
   background: #eee6ff;
-}
-
-.exp-pub-page-btn.is-current {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
 }
 
 .exp-pub-empty {

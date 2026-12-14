@@ -21,6 +21,7 @@ import './map.css';
 import './map-redesign.css';
 import mapLand from './map-land.json';
 import { api, apiURL, type Business } from '../../shared/lib/api';
+import { AddedDate } from '../../shared/components/AddedDate';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CatalogImage, isDemoIllustration } from '../../shared/components/Media';
 import { shopIllustration } from '../../shared/lib/public-visuals';
@@ -35,6 +36,7 @@ type Point = Pick<
   | 'image_id'
   | 'supplies_products'
   | 'accepts_consignment'
+  | 'created_at'
 > & {
   public_latitude: number;
   public_longitude: number;
@@ -724,6 +726,10 @@ export default function MapPage() {
                             {' dari lokasi Anda'}
                           </small>
                         )}
+                        <AddedDate
+                          value={point.created_at}
+                          compact
+                        />
                       </span>
                       <ChevronRight
                         size={21}

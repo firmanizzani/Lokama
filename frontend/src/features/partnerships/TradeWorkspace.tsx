@@ -16,14 +16,11 @@ import {
 import { PartnershipWizard } from './PartnershipWizard';
 import { categoryLabel } from '../../shared/lib/categories';
 import { OperationsSummary } from '../workspace/OperationsSummary';
-import { publicImages } from '../../shared/lib/public-visuals';
-import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
+export { PublicOpportunities } from './PublicOpportunities';
 import { CatalogImage } from '../../shared/components/Media';
 import { type FormEvent, type ReactNode, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
-  MapPin,
   Handshake,
   FileText,
   Truck,
@@ -35,7 +32,7 @@ import {
   CalendarDays,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, money } from '../../shared/lib/api';
+import { money } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { CategorySelect } from '../../shared/components/CategorySelect';
@@ -181,201 +178,6 @@ function Editor({
         {action}
       </button>
     </form>
-  );
-}
-
-export function PublicOpportunities() {
-  const [params, setParams] = useSearchParams();
-  const query = params.toString();
-  const result = useQuery({
-    queryKey: ['discovery', 'opportunities', query],
-    queryFn: ({ signal }) => api<Opportunity[]>('/opportunities?' + query, { signal }),
-  });
-  function search(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const values = new URLSearchParams();
-    for (const [name, value] of new FormData(e.currentTarget))
-      if (String(value).trim()) values.set(name, String(value).trim());
-    setParams(values);
-  }
-  function move(cursor?: string) {
-    const next = new URLSearchParams(params);
-    if (cursor) next.set('cursor', cursor);
-    else next.delete('cursor');
-    setParams(next);
-  }
-  return (
-    <section className="container section public-opportunities">
-      <div className="page-intro public-listing-intro">
-        <div>
-          <h1>Peluang kemitraan</h1>
-          <p>Lihat kebutuhan produk dan toko mitra yang sedang dibuka.</p>
-        </div>
-        <Link
-          className="button primary"
-          to="/app/peluang"
-        >
-          Buat peluang{' '}
-          <ArrowRight
-            size={16}
-            aria-hidden="true"
-          />
-        </Link>
-      </div>
-      <form
-        className="filter-bar"
-        onSubmit={search}
-        key={query.replace(/(^|&)cursor=[^&]*/, '')}
-      >
-        <label className="filter-search">
-          Pencarian
-          <input
-            name="q"
-            defaultValue={params.get('q') || ''}
-            maxLength={100}
-            placeholder="Cari peluang"
-          />
-        </label>
-        <label>
-          Wilayah
-          <input
-            name="region"
-            defaultValue={params.get('region') || ''}
-            maxLength={80}
-          />
-        </label>
-        <label>
-          Kebutuhan
-          <select
-            name="seeking"
-            defaultValue={params.get('seeking') || ''}
-          >
-            <option value="">Semua</option>
-            <option value="producer">Mencari produk</option>
-            <option value="retailer">Mencari toko</option>
-          </select>
-        </label>
-        <CategorySelect
-          name="category"
-          defaultValue={params.get('category') || ''}
-        />
-        <button className="button primary">Cari</button>
-        {params.size > 0 && (
-          <button
-            type="button"
-            className="button ghost"
-            onClick={() => setParams({})}
-          >
-            Reset
-          </button>
-        )}
-      </form>
-      <div className="public-deal-layout">
-        <div>
-          <BrowseStatus
-            error={result.error}
-            loading={result.isPending}
-            empty={result.data?.data.length === 0}
-            retry={() => void result.refetch()}
-          >
-            <div className="public-deal-list">
-              {result.data?.data.map((item) => (
-                <article
-                  className="editor opportunity public-visual-card"
-                  key={item.id}
-                >
-                  <BusinessPhoto
-                    name={item.business_name || 'UMKM'}
-                    imageID={item.business_image_id}
-                  />
-                  <div>
-                    <div className="tags">
-                      <span>{item.seeking === 'producer' ? 'Mencari produk' : 'Mencari toko'}</span>
-                    </div>
-                    <h2>{item.title}</h2>
-                    <p>
-                      <MapPin
-                        size={15}
-                        aria-hidden="true"
-                      />
-                      {item.region} · {item.quantity.toLocaleString('id-ID')} {item.unit}
-                    </p>
-                    <p>{item.schedule}</p>
-                    {item.requirements && <p>{item.requirements}</p>}
-                    <div className="actions">
-                      <Link
-                        className="text-link"
-                        to={'/umkm/' + item.business_slug}
-                      >
-                        {item.business_name}
-                      </Link>
-                      <Link
-                        className="button outline"
-                        to={
-                          '/app/kemitraan?' +
-                          new URLSearchParams({
-                            target: item.business_slug || '',
-                            opportunity: item.id,
-                            position: item.seeking,
-                          })
-                        }
-                      >
-                        Ajukan kemitraan{' '}
-                        <ArrowRight
-                          size={16}
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="actions">
-              {params.has('cursor') && (
-                <button
-                  className="button outline"
-                  onClick={() => move()}
-                >
-                  Halaman awal
-                </button>
-              )}
-              {result.data?.meta.next_cursor && (
-                <button
-                  className="button outline"
-                  onClick={() => move(result.data!.meta.next_cursor!)}
-                >
-                  Halaman berikutnya
-                </button>
-              )}
-            </div>
-          </BrowseStatus>
-        </div>
-        <aside className="public-discovery-aside">
-          <img
-            src={publicImages.consignment}
-            width={760}
-            height={504}
-            alt=""
-            loading="lazy"
-          />
-          <div>
-            <h2>Temukan rekomendasi mitra</h2>
-            <p>Lihat calon mitra berdasarkan kategori usaha dan wilayah dari profilmu.</p>
-            <Link
-              className="button primary"
-              to="/app/kemitraan/rekomendasi"
-            >
-              Buka rekomendasi{' '}
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
-        </aside>
-      </div>
-    </section>
   );
 }
 

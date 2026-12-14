@@ -2,12 +2,11 @@ import { type FormEvent, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
   BarChart3,
   Calculator,
-  ChevronLeft,
-  ChevronRight,
   FileSearch,
   FileText,
   Handshake,
@@ -21,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
+import { AddedDate } from '../../shared/components/AddedDate';
 import { fallbackCategories, useCategories } from '../../shared/lib/categories';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
@@ -35,6 +35,8 @@ type PublicPlan = {
   image_id?: string | null;
   city: string;
   category?: string;
+  published_at?: string;
+  created_at?: string;
   mode: 'simulation';
 };
 
@@ -600,6 +602,10 @@ export function ExpansionPublic() {
                             />
                             {plan.city}
                           </span>
+                          <AddedDate
+                            value={plan.published_at || plan.created_at}
+                            compact
+                          />
                         </div>
 
                         <p className="exp-pub-card-summary">{plan.public_summary}</p>
@@ -636,42 +642,32 @@ export function ExpansionPublic() {
                       className="exp-pub-pages"
                       aria-label="Navigasi halaman rencana ekspansi"
                     >
-                      <button
-                        type="button"
-                        className="exp-pub-page-btn"
-                        aria-label="Halaman sebelumnya"
-                        disabled={safePage === 1}
-                        onClick={() => setPage(safePage - 1)}
-                      >
-                        <ChevronLeft size={16} />
-                      </button>
-                      {Array.from({ length: totalPages }, (_, index) => {
-                        const pageNumber = index + 1;
-                        return (
-                          <button
-                            key={pageNumber}
-                            type="button"
-                            className={
-                              pageNumber === safePage
-                                ? 'exp-pub-page-btn is-current'
-                                : 'exp-pub-page-btn'
-                            }
-                            aria-current={pageNumber === safePage ? 'page' : undefined}
-                            onClick={() => setPage(pageNumber)}
-                          >
-                            {pageNumber}
-                          </button>
-                        );
-                      })}
-                      <button
-                        type="button"
-                        className="exp-pub-page-btn"
-                        aria-label="Halaman berikutnya"
-                        disabled={safePage === totalPages}
-                        onClick={() => setPage(safePage + 1)}
-                      >
-                        <ChevronRight size={16} />
-                      </button>
+                      {safePage > 1 && (
+                        <button
+                          type="button"
+                          className="button outline exp-pub-page-btn"
+                          onClick={() => setPage(safePage - 1)}
+                        >
+                          <ArrowLeft
+                            size={16}
+                            aria-hidden="true"
+                          />
+                          <span>Halaman sebelumnya</span>
+                        </button>
+                      )}
+                      {safePage < totalPages && (
+                        <button
+                          type="button"
+                          className="button outline exp-pub-page-btn"
+                          onClick={() => setPage(safePage + 1)}
+                        >
+                          <span>Halaman berikutnya</span>
+                          <ArrowRight
+                            size={16}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
                     </nav>
                   )}
                 </div>

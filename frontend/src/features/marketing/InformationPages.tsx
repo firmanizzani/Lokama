@@ -38,7 +38,7 @@ export function ConsignmentGuide() {
   return (
     <section className="container section lokama-editorial">
       <div className="page-intro">
-        <h1>Cara kerja konsinyasi</h1>
+        <h1>Cara Kerja Konsinyasi</h1>
         <p>
           Produsen menitipkan barang kepada toko mitra dan menerima bagian penjualan sesuai
           kesepakatan.
@@ -145,7 +145,7 @@ export function AboutLokama() {
         <article className="lokama-about-panel lokama-about-principle">
           <h2>
             <Handshake
-              size={24}
+              size={20}
               aria-hidden="true"
             />{' '}
             Visi
@@ -155,7 +155,7 @@ export function AboutLokama() {
         <article className="lokama-about-panel lokama-about-principle">
           <h2>
             <Target
-              size={24}
+              size={20}
               aria-hidden="true"
             />{' '}
             Misi
@@ -169,7 +169,7 @@ export function AboutLokama() {
         <article className="lokama-about-panel lokama-about-principle">
           <h2>
             <HeartHandshake
-              size={24}
+              size={20}
               aria-hidden="true"
             />{' '}
             Nilai Kami

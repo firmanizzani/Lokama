@@ -294,16 +294,17 @@ func (a api) catalog(c fiber.Ctx) error {
 }
 
 type mapPoint struct {
-	PublicStreetAddress string  `json:"public_street_address"`
-	Slug                string  `json:"slug"`
-	Name                string  `json:"name"`
-	City                string  `json:"city"`
-	Latitude            float64 `json:"public_latitude"`
-	Longitude           float64 `json:"public_longitude"`
-	Category            string  `json:"category"`
-	ImageID             *string `json:"image_id,omitempty"`
-	Producer            bool    `json:"supplies_products"`
-	Retailer            bool    `json:"accepts_consignment"`
+	PublicStreetAddress string    `json:"public_street_address"`
+	Slug                string    `json:"slug"`
+	Name                string    `json:"name"`
+	City                string    `json:"city"`
+	Latitude            float64   `json:"public_latitude"`
+	Longitude           float64   `json:"public_longitude"`
+	Category            string    `json:"category"`
+	ImageID             *string   `json:"image_id,omitempty"`
+	Producer            bool      `json:"supplies_products"`
+	Retailer            bool      `json:"accepts_consignment"`
+	CreatedAt           time.Time `json:"created_at"`
 }
 
 func (a api) mapBusinesses(c fiber.Ctx) error {
@@ -331,7 +332,7 @@ func (a api) mapBusinesses(c fiber.Ctx) error {
 			return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
 		}
 	}
-	rows, err := a.store.pool.Query(c.Context(), `SELECT b.public_street_address,b.slug,b.name,b.city,b.public_latitude,b.public_longitude,b.category,b.image_id,b.supplies_products,b.accepts_consignment`+directoryTable+directoryFilter+`
+	rows, err := a.store.pool.Query(c.Context(), `SELECT b.public_street_address,b.slug,b.name,b.city,b.public_latitude,b.public_longitude,b.category,b.image_id,b.supplies_products,b.accepts_consignment,b.created_at`+directoryTable+directoryFilter+`
  AND b.public_longitude BETWEEN $5 AND $7 AND b.public_latitude BETWEEN $6 AND $8 ORDER BY b.slug LIMIT 100`,
 		q, city, position, category, bounds[0], bounds[1], bounds[2], bounds[3])
 	if err != nil {

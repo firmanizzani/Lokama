@@ -220,7 +220,7 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
         <div className="browse-search">
           <label>
             <Search
-              size={20}
+              size={17}
               aria-hidden="true"
             />
             <span className="sr-only">Pencarian</span>
@@ -520,19 +520,24 @@ function ProductCards({ products, view = 'grid' }: { products: Product[]; view?:
             source={productIllustration(product.name, product.category)}
           />
           <div className="result-content">
+            <div className="browse-card-top">
+              <div className="tags">
+                <span>{categoryLabel(product.category)}</span>
+                <span>{product.unit}</span>
+              </div>
+              <AddedDate
+                value={product.created_at}
+                compact
+              />
+            </div>
             <h2>{product.name}</h2>
             <p>{product.business_name}</p>
-            <div className="tags">
-              <span>{categoryLabel(product.category)}</span>
-              <span>{product.unit}</span>
-            </div>
             {product.public_price != null && (
               <p className="catalog-price">
                 <strong>{money.format(product.public_price)}</strong>
                 <span> / {product.unit}</span>
               </p>
             )}
-            <AddedDate value={product.created_at} />
           </div>
         </Link>
       ))}
@@ -562,7 +567,7 @@ export function Catalog() {
     <section className="container section browse-page">
       <div className="page-intro browse-intro">
         <div>
-          <h1>{businessName ? 'Katalog ' + businessName : 'Katalog produk'}</h1>
+          <h1>{businessName ? 'Katalog ' + businessName : 'Katalog Produk'}</h1>
           <p>Lihat produk yang ditawarkan untuk kerja sama titip jual.</p>
         </div>
         <Link
