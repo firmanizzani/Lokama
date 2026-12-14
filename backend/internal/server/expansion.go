@@ -48,7 +48,7 @@ func (a api) sandboxActor(c fiber.Ctx) (tradeActor, error) {
 	return tradeActor{UserID: user.ID}, nil
 }
 
-const publicPlanFields = `p.id,p.title,p.public_summary,p.funding_need,p.mode,p.published_at,b.name AS business_name,b.city,CASE WHEN b.visibility='public' THEN b.image_id END AS image_id`
+const publicPlanFields = `p.id,p.title,p.public_summary,p.funding_need,p.mode,p.published_at,b.name AS business_name,b.city,b.category,CASE WHEN b.visibility='public' THEN b.image_id END AS image_id`
 const publicPlanSource = ` FROM lokama.expansion_plans p JOIN lokama.businesses b ON b.id=p.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE p.status='published' AND p.review_status='approved' AND u.status='active' AND u.sandbox_participant`
 
