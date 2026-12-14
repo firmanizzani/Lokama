@@ -781,8 +781,20 @@ body:has(.front) .public-floating-header.is-scrolled {
     padding-top: 56px;
   }
   .front-heading {
-    gap: 6px 12px;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     margin-bottom: 18px;
+  }
+  .front-heading h2 {
+    min-width: 0;
+  }
+  .front-heading .front-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.84rem;
+    gap: 4px;
   }
   .front-toolbar {
     flex-wrap: wrap;
@@ -845,10 +857,12 @@ body:has(.front) .public-floating-header.is-scrolled {
   .front h3 {
     font-size: 1.04rem;
   }
-  .front-heading {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+  .front-heading h2 {
+    font-size: clamp(1.2rem, 5vw, 1.5rem);
+    line-height: 1.2;
+  }
+  .front-heading .front-link {
+    font-size: 0.8rem;
   }
   .front-rail {
     grid-auto-columns: 82%;

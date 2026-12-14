@@ -413,9 +413,13 @@ export function Landing() {
                 <strong>
                   {typeof stats.data?.[key] === 'number'
                     ? stats.data[key].toLocaleString('id-ID')
-                    : navigationLabel}
+                    : stats.isPending
+                      ? '…'
+                      : navigationLabel}
                 </strong>
-                {typeof stats.data?.[key] === 'number' && <small>{caption}</small>}
+                {(typeof stats.data?.[key] === 'number' || stats.isPending) && (
+                  <small>{caption}</small>
+                )}
               </span>
               <ArrowUpRight
                 size={16}
