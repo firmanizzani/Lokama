@@ -89,7 +89,26 @@ export function Layout() {
   }, []);
   useEffect(() => {
     setOpen(false);
-    if (!location.hash) window.scrollTo(0, 0);
+    if (!location.hash) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    const id = decodeURIComponent(location.hash.slice(1));
+    let attempts = 0;
+    let timer = 0;
+    const scrollToTarget = () => {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (attempts < 10) {
+        attempts += 1;
+        timer = window.setTimeout(scrollToTarget, 60);
+      }
+    };
+    scrollToTarget();
+    return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash]);
   const workspace = /^\/(app|admin|mitra-modal|diskusi)(\/|$)/.test(location.pathname);
   const umkmWorkspace = /^\/app(\/|$)/.test(location.pathname);

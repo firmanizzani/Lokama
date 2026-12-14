@@ -9,6 +9,7 @@
 .landing-faq {
   background: #f1ecfb;
   padding-block: clamp(35px, 5vw, 66px);
+  scroll-margin-top: 76px;
 }
 .guidance-heading h2 {
   margin: 0;

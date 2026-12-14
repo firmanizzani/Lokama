@@ -3,11 +3,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  CircleHelp,
+  Flag,
   Handshake,
+  Headphones,
   HeartHandshake,
   MapPin,
   Package,
+  ShieldAlert,
   Store,
   Target,
 } from 'lucide-react';
@@ -17,6 +19,7 @@ import { useSession } from '../auth/session';
 import { Notice } from '../../shared/components/Notice';
 import { useDiscoveryStats } from './useDiscoveryStats';
 import '../support/support-center.css';
+import './information-pages.css';
 
 const SupportCenter = lazy(() =>
   import('../support/SupportCenter').then((m) => ({ default: m.SupportCenter })),
@@ -227,47 +230,118 @@ export function AboutLokama() {
   );
 }
 
-export const info = {
+type InfoSection = {
+  id: string;
+  title: string;
+  paragraphs: string[];
+  bullets?: Array<{ label: string; detail: string }>;
+};
+
+type InfoDocument = {
+  title: string;
+  text: string;
+  meta: string[];
+  sections: InfoSection[];
+};
+
+export const info: Record<'privasi' | 'ketentuan', InfoDocument> = {
   privasi: {
-    title: 'Privasi profil usaha',
-    text: 'Profil usaha disimpan privat sampai kamu memublikasikannya.',
-    entries: [
-      [
-        'Data direktori',
-        'Nama, kota, kategori, deskripsi, foto, dan jenis kemitraan tampil saat profil diterbitkan. Produk dan harga jualnya ikut tampil jika produk dipublikasikan.',
-      ],
-      [
-        'Lokasi perkiraan',
-        'Titik perkiraan hanya muncul jika kamu mengisinya dan profil dipublikasikan.',
-      ],
+    title: 'Kebijakan Privasi',
+    text: 'Ringkasan data yang disimpan Lokama dan cara Anda mengatur privasi usaha.',
+    meta: ['Privasi profil: privat secara bawaan', 'Kontrol penuh di menu Pengaturan'],
+    sections: [
+      {
+        id: 'data-dikumpulkan',
+        title: '1. Data yang Dikumpulkan',
+        paragraphs: ['Lokama hanya menyimpan data yang diperlukan untuk akun dan direktori usaha.'],
+        bullets: [
+          { label: 'Akun', detail: 'Nama, email, kata sandi terenkripsi, dan peran akun.' },
+          { label: 'Profil & produk', detail: 'Nama usaha, kota, kategori, foto, dan daftar produk.' },
+          { label: 'Lokasi perkiraan', detail: 'Titik peta usaha jika Anda mengisinya.' },
+        ],
+      },
+      {
+        id: 'visibilitas-profil',
+        title: '2. Visibilitas Profil',
+        paragraphs: [
+          'Profil usaha tersimpan privat sampai Anda menerbitkannya. Status Publik atau Privat bisa diubah kapan saja di Pengaturan → Profil usaha.',
+        ],
+      },
+      {
+        id: 'data-operasional',
+        title: '3. Data Transaksi & Chat',
+        paragraphs: [
+          'Catatan stok, konsinyasi, setoran, dan pesan chat hanya dapat dilihat oleh akun yang terlibat dalam kerja sama tersebut.',
+        ],
+      },
+      {
+        id: 'akses-investor',
+        title: '4. Akses Laporan Investor',
+        paragraphs: [
+          'Investor simulasi hanya bisa melihat ringkasan laporan usaha jika Anda menyetujui permintaan aksesnya.',
+        ],
+      },
+      {
+        id: 'hak-pengguna',
+        title: '5. Perubahan & Bantuan Data',
+        paragraphs: [
+          'Ubah data profil langsung dari dashboard, atau hubungi admin lewat Pusat Bantuan untuk koreksi maupun penonaktifan akun.',
+        ],
+      },
     ],
   },
   ketentuan: {
-    title: 'Ketentuan penggunaan',
-    text: 'Pakai Lokama untuk kemitraan usaha dan pencatatan yang disetujui pihak terkait.',
-    entries: [
-      [
-        'Profil dan produk',
-        'Masukkan informasi yang akurat dan publikasikan materi yang berhak kamu bagikan.',
-      ],
-      ['Simulasi ekspansi', 'Penjajakan modal di Lokama menggunakan data dan alur simulasi.'],
-    ],
-  },
-  bantuan: {
-    title: 'Bantuan',
-    text: 'Gunakan panduan ini untuk memulai profil usaha dan menemukan mitra.',
-    entries: [
-      [
-        'Membuat profil',
-        'Masuk, lengkapi profil usaha, lalu pilih terbitkan saat siap menampilkannya di direktori.',
-      ],
-      [
-        'Lupa kata sandi',
-        'Buka halaman masuk dan pilih lupa kata sandi untuk meminta tautan pemulihan.',
-      ],
+    title: 'Syarat dan Ketentuan',
+    text: 'Aturan ringkas penggunaan Lokama untuk kemitraan UMKM dan simulasi ekspansi.',
+    meta: ['Berlaku untuk seluruh pengguna Lokama', 'Ekspansi investor bersifat simulasi'],
+    sections: [
+      {
+        id: 'cakupan-layanan',
+        title: '1. Layanan Lokama',
+        paragraphs: [
+          'Lokama menyediakan direktori UMKM, pencatatan konsinyasi, kasir, setoran, dan ruang simulasi ekspansi.',
+        ],
+      },
+      {
+        id: 'akun-keamanan',
+        title: '2. Akun & Keamanan',
+        paragraphs: ['Gunakan data usaha yang benar dan jaga kerahasiaan akses akun Anda.'],
+        bullets: [
+          { label: 'Informasi akurat', detail: 'Pastikan data usaha, harga, dan foto resmi milik Anda.' },
+          { label: 'Keamanan login', detail: 'Gunakan fitur lupa kata sandi jika mencurigai akses tidak sah.' },
+        ],
+      },
+      {
+        id: 'kemitraan-konsinyasi',
+        title: '3. Kemitraan Konsinyasi',
+        paragraphs: [
+          'Harga jual, bagi hasil, retur, dan jadwal setoran disepakati langsung oleh produsen dan toko mitra. Lokama hanya menyediakan alat pencatatannya.',
+        ],
+      },
+      {
+        id: 'simulasi-investor',
+        title: '4. Simulasi Ekspansi Investor',
+        paragraphs: [
+          'Diskusi dan permintaan laporan investor berjalan dalam mode simulasi tanpa transaksi dana atau investasi nyata.',
+        ],
+      },
+      {
+        id: 'larangan-moderasi',
+        title: '5. Moderasi Konten',
+        paragraphs: [
+          'Konten menyesatkan, spam, atau penyalahgunaan fitur dapat dilaporkan lewat Pusat Bantuan dan ditindak oleh tim admin.',
+        ],
+      },
     ],
   },
 };
+
+const quickHelpLinks = [
+  { label: 'Lihat FAQ', to: '/#faq' },
+  { label: 'Cara kerja konsinyasi', to: '/cara-kerja' },
+  { label: 'Lupa kata sandi', to: '/masuk' },
+] as const;
+
 export function InfoPage({ name }: { name: keyof typeof info }) {
   const page = info[name];
   return (
@@ -276,42 +350,68 @@ export function InfoPage({ name }: { name: keyof typeof info }) {
         <h1>{page.title}</h1>
         <p>{page.text}</p>
       </div>
-      <div className="steps">
-        {page.entries.map(([title, text]) => (
-          <article key={title}>
-            <CircleHelp size={20} />
-            <h2>{title}</h2>
-            <p>{text}</p>
-          </article>
+      <article className="info-doc-body">
+        <div className="info-doc-meta">
+          {page.meta.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+        {page.sections.map((section) => (
+          <section
+            key={section.id}
+            id={section.id}
+            className="info-doc-section"
+          >
+            <h2>{section.title}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            {section.bullets && (
+              <ul>
+                {section.bullets.map((bullet) => (
+                  <li key={bullet.label}>
+                    <strong>{bullet.label}:</strong> {bullet.detail}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         ))}
-      </div>
-      <Link
-        className="text-link"
-        to="/umkm"
-      >
-        Jelajahi UMKM <ArrowRight size={16} />
-      </Link>
+        <div className="info-doc-footer">
+          <p>Masih ada pertanyaan terkait {page.title.toLowerCase()}?</p>
+          <Link
+            className="button outline"
+            to="/bantuan"
+          >
+            Buka Pusat Bantuan <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      </article>
     </section>
   );
 }
 
 export function PublicSupportPage() {
-  const page = info.bantuan;
   const { session, loading } = useSession();
 
   return (
     <section className="container section info-page">
       <div className="page-intro">
-        <h1>Pusat Bantuan & Laporan</h1>
-        <p>{page.text}</p>
+        <h1>Pusat Bantuan &amp; Laporan</h1>
+        <p>Panduan singkat fitur Lokama serta layanan tiket bantuan dan pelaporan UMKM.</p>
       </div>
-      <div className="steps">
-        {page.entries.map(([title, text]) => (
-          <article key={title}>
-            <CircleHelp size={20} />
-            <h2>{title}</h2>
-            <p>{text}</p>
-          </article>
+      <div
+        className="support-quick-links"
+        aria-label="Tautan bantuan cepat"
+      >
+        <span>Panduan cepat:</span>
+        {quickHelpLinks.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+          >
+            {item.label} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
         ))}
       </div>
 
@@ -325,29 +425,82 @@ export function PublicSupportPage() {
           />
         </Suspense>
       ) : (
-        <div className="support-auth-gate">
-          <div>
-            <h2>Butuh bantuan lebih lanjut atau ingin melaporkan UMKM?</h2>
-            <p>
-              Masuk ke akun Lokama Anda untuk mengirim tiket bantuan, memantau balasan admin, atau
-              melaporkan profil UMKM yang bermasalah.
-            </p>
+        <>
+          <div className="support-auth-gate">
+            <div className="support-auth-copy">
+              <h2>
+                <ShieldAlert
+                  size={18}
+                  aria-hidden="true"
+                />
+                Butuh bantuan atau ingin melaporkan UMKM?
+              </h2>
+              <p>
+                Masuk ke akun Lokama untuk mengirim tiket bantuan ke admin atau melaporkan profil UMKM
+                yang bermasalah.
+              </p>
+            </div>
+            <div className="support-auth-actions">
+              <Link
+                className="button primary"
+                to="/masuk?next=/bantuan"
+              >
+                Masuk untuk Kirim Tiket
+              </Link>
+              <Link
+                className="button outline"
+                to="/daftar"
+              >
+                Daftar Akun
+              </Link>
+            </div>
           </div>
-          <div className="support-auth-actions">
-            <Link
-              className="button primary"
-              to="/masuk?next=/bantuan"
-            >
-              Masuk untuk Kirim Tiket
-            </Link>
-            <Link
-              className="button outline"
-              to="/daftar"
-            >
-              Daftar Akun
-            </Link>
+          <div
+            className="support-overview-grid"
+            aria-label="Layanan yang tersedia setelah masuk"
+          >
+            <article className="support-overview-card">
+              <div className="support-overview-head">
+                <span
+                  className="support-overview-icon"
+                  aria-hidden="true"
+                >
+                  <Headphones size={18} />
+                </span>
+                <h2>Tiket Bantuan Admin</h2>
+              </div>
+              <p>Kirim pertanyaan atau kendala akun langsung ke tim admin dan pantau balasannya.</p>
+              <ul>
+                <li>
+                  <strong>Kategori:</strong> Akun &amp; Profil, Verifikasi, Fitur &amp; Layanan, Peluang Ekspansi.
+                </li>
+                <li>
+                  <strong>Alur status:</strong> Menunggu balasan → Diproses → Selesai.
+                </li>
+              </ul>
+            </article>
+            <article className="support-overview-card">
+              <div className="support-overview-head">
+                <span
+                  className="support-overview-icon"
+                  aria-hidden="true"
+                >
+                  <Flag size={18} />
+                </span>
+                <h2>Pelaporan Profil UMKM</h2>
+              </div>
+              <p>Bantu jaga direktori tetap aman dengan melaporkan profil yang melanggar ketentuan.</p>
+              <ul>
+                <li>
+                  <strong>Kategori:</strong> Konten Menyesatkan, Spam, Penyalahgunaan Akun, Lainnya.
+                </li>
+                <li>
+                  <strong>Alur status:</strong> Diterima → Ditinjau → Selesai.
+                </li>
+              </ul>
+            </article>
           </div>
-        </div>
+        </>
       )}
     </section>
   );
