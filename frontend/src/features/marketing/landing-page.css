@@ -652,16 +652,9 @@
 }
 body:has(.front) .public-floating-header {
   background: #f6f4ff;
-  height: 80px;
-  padding-block: 6px;
 }
 body:has(.front) .public-floating-header.is-scrolled {
   background: transparent;
-}
-body:has(.front) .public-floating-header > .header-inner {
-  min-height: 68px;
-  width: min(1248px, 100%);
-  border-radius: 16px;
 }
 @media (max-width: 1000px) {
   .front-rail {

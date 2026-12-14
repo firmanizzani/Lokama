@@ -616,7 +616,7 @@ svg {
   border-top: 1px solid var(--line);
   background: linear-gradient(180deg, #fff, #f7f5ff);
   color: #504c69;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 .site-footer .container {
   width: min(1200px, 91%);
@@ -691,7 +691,7 @@ svg {
 @media (max-width: 600px) {
   .footer-content {
     grid-template-columns: repeat(2, 1fr);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .footer-content nav:last-child {
     grid-column: 1 / -1;
