@@ -1,4 +1,4 @@
-import { ArrowRight, CircleHelp } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Accordion,
@@ -64,67 +64,6 @@ export function LandingGuidance() {
   return (
     <div className="landing-guidance">
       <section
-        className="container lokama-section landing-examples"
-        aria-labelledby="examples-title"
-      >
-        <header className="lokama-section-heading">
-          <h2 id="examples-title">Contoh penggunaan Lokama</h2>
-          <p>Tiga skenario untuk melihat apa yang bisa dilakukan tiap peran.</p>
-        </header>
-        <ul>
-          <li>
-            <h3>Produsen mencari toko</h3>
-            <p>
-              Dapur Nabila mencari toko yang menerima titipan, lalu memantau pengiriman dan setoran.
-            </p>
-            <Link
-              className="text-link"
-              to="/umkm/demo-dapur-nabila-tebet"
-            >
-              Lihat profil demo{' '}
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-              />
-            </Link>
-          </li>
-          <li>
-            <h3>Toko menjual produk titipan</h3>
-            <p>
-              Kopi Sudut Tebet dapat mencatat penjualan kopi sendiri dan camilan titipan dalam satu
-              transaksi.
-            </p>
-            <Link
-              className="text-link"
-              to="/umkm/demo-kopi-sudut-tebet"
-            >
-              Lihat profil demo{' '}
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-              />
-            </Link>
-          </li>
-          <li>
-            <h3>Investor meninjau rencana</h3>
-            <p>
-              Investor simulasi dapat menyimpan peluang yang menarik, membaca rencana publik, dan
-              memulai diskusi dengan pemilik usaha.
-            </p>
-            <Link
-              className="text-link"
-              to="/ekspansi"
-            >
-              Lihat peluang ekspansi{' '}
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-              />
-            </Link>
-          </li>
-        </ul>
-      </section>
-      <section
         className="landing-faq"
         aria-labelledby="landing-faq-title"
         id="faq"
@@ -139,7 +78,7 @@ export function LandingGuidance() {
               FAQ
             </span>
             <h2 id="landing-faq-title">
-              Pertanyaan yang <span>Sering Diajukan</span>
+              Pertanyaan yang <span>sering diajukan</span>
             </h2>
             <p>Temukan jawaban tentang akun, kemitraan, dan privasi di Lokama.</p>
             <img

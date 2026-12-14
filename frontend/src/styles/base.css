@@ -614,26 +614,97 @@ svg {
 }
 .site-footer {
   border-top: 1px solid var(--line);
-  background: #fff;
+  background: linear-gradient(180deg, #fff, #f7f5ff);
+  color: #504c69;
+  font-size: 0.9rem;
+}
+.site-footer .container {
+  width: min(1200px, 91%);
 }
 .footer-content {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr 1.2fr 1fr;
+  gap: 4vw;
+  padding-block: clamp(36px, 5vw, 68px);
+}
+.footer-content nav {
   display: flex;
-  align-items: center;
-  gap: 19px;
-  flex-wrap: wrap;
-  padding-block: 25px;
-  color: var(--muted);
-  font-size: 0.84rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.footer-content h2 {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 750;
+  margin: 6px 0;
 }
 .footer-content .brand {
   color: var(--ink);
 }
-.footer-content > div {
-  margin-left: auto;
+.footer-content p {
+  margin: 14px 0;
+  line-height: 1.7;
+  max-width: 34ch;
+}
+.site-footer a:hover {
+  color: #5434ce;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.footer-legal {
   display: flex;
-  gap: 19px;
+  align-items: center;
   flex-wrap: wrap;
-  font-weight: 690;
+  gap: 16px 28px;
+  border-top: 1px solid var(--line);
+  padding-block: 22px;
+  font-size: 0.83rem;
+}
+.footer-legal small {
+  font-size: inherit;
+  margin-right: auto;
+}
+.footer-content > div > a:last-child,
+.footer-legal a:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #5434ce;
+}
+@media (max-width: 880px) {
+  .footer-content {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px 16px;
+  }
+  .footer-content > div {
+    grid-column: 1 / -1;
+  }
+  .footer-content p {
+    max-width: 56ch;
+  }
+  .footer-legal small {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .footer-content {
+    grid-template-columns: repeat(2, 1fr);
+    font-size: 0.85rem;
+  }
+  .footer-content nav:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 16px;
+  }
+  .footer-content nav:last-child h2 {
+    grid-column: 1 / -1;
+  }
+  .footer-legal {
+    gap: 14px;
+  }
 }
 .page-intro {
   margin-bottom: 24px;
@@ -1059,12 +1130,6 @@ fieldset p {
   }
   .final-cta {
     margin-bottom: 34px;
-  }
-  .footer-content {
-    gap: 12px;
-  }
-  .footer-content > div {
-    margin-left: 0;
   }
   .map-canvas {
     height: 340px;

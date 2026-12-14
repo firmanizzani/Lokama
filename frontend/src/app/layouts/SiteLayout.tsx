@@ -1,6 +1,6 @@
 import { BrandIcon } from '../../shared/components/BrandIcon';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowUp, ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSession } from '../../features/auth/session';
 import { WorkspaceHeaderActions } from '../../features/workspace/WorkspaceFrame';
@@ -226,14 +226,53 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        <div className="container footer-content">
-          <Brand />
-          <p>Platform kemitraan dan operasional UMKM.</p>
-          <div>
-            <Link to="/tentang">Tentang</Link>
-            <Link to="/privasi">Privasi</Link>
-            <Link to="/ketentuan">Ketentuan</Link>
-            <Link to="/bantuan">Bantuan</Link>
+        <div className="container">
+          <div className="footer-content">
+            <div>
+              <Brand />
+              <p>
+                Lokama membantu produsen lokal dan toko menemukan mitra, mengelola titip jual, dan
+                mencatat hasil penjualan.
+              </p>
+              <Link to="/tentang">Tentang Lokama</Link>
+            </div>
+            <nav aria-label="Jelajahi Lokama">
+              <h2>Jelajahi</h2>
+              <Link to="/umkm">Direktori UMKM</Link>
+              <Link to="/produk">Katalog Produk</Link>
+              <Link to="/peta">Peta UMKM</Link>
+            </nav>
+            <nav aria-label="Kemitraan dan ekspansi">
+              <h2>Kemitraan</h2>
+              <Link to="/cara-kerja">Cara Kerja Konsinyasi</Link>
+              <Link to="/kemitraan/peluang">Peluang Kemitraan</Link>
+              <Link to="/ekspansi">Peluang Ekspansi</Link>
+            </nav>
+            <nav aria-label="Akun dan bantuan">
+              <h2>Akun &amp; Bantuan</h2>
+              {session ? (
+                <Link to="/dashboard">Dashboard</Link>
+              ) : (
+                <>
+                  <Link to="/masuk">Masuk</Link>
+                  <Link to="/daftar/umkm">Daftar UMKM</Link>
+                  <Link to="/daftar/investor">Daftar Investor</Link>
+                </>
+              )}
+              <Link to="/bantuan">Pusat Bantuan</Link>
+            </nav>
+          </div>
+          <div className="footer-legal">
+            <small>© {new Date().getFullYear()} Lokama. Hak cipta dilindungi.</small>
+            <Link to="/privasi">Kebijakan Privasi</Link>
+            <Link to="/ketentuan">Syarat dan Ketentuan</Link>
+            <a href="#konten">
+              Kembali ke atas{' '}
+              <ArrowUp
+                size={16}
+                aria-hidden="true"
+              />
+            </a>
           </div>
         </div>
       </footer>
