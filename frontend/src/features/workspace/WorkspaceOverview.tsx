@@ -32,6 +32,7 @@ type Summary = {
 };
 type Batch = {
   id: string;
+  product_id?: string;
   product_name: string;
   image_id?: string | null;
   lot_code: string;
@@ -368,9 +369,38 @@ export function WorkspaceOverview({ token, accountID }: { token: string; account
       meta: 'Tercatat melalui kasir',
     },
   ];
-  const lowStock = (inventory.data?.own ?? [])
-    .filter((batch) => batch.available_quantity <= lowStockLimit)
-    .sort((a, b) => a.available_quantity - b.available_quantity);
+  const stockByProduct = new Map<
+    string,
+    {
+      key: string;
+      product_name: string;
+      image_id?: string | null;
+      unit: string;
+      total_quantity: number;
+      batch_count: number;
+    }
+  >();
+  for (const batch of inventory.data?.own ?? []) {
+    const key = batch.product_id || batch.product_name;
+    const existing = stockByProduct.get(key);
+    if (existing) {
+      existing.total_quantity += batch.available_quantity;
+      existing.batch_count += 1;
+      if (!existing.image_id && batch.image_id) existing.image_id = batch.image_id;
+    } else {
+      stockByProduct.set(key, {
+        key,
+        product_name: batch.product_name,
+        image_id: batch.image_id,
+        unit: batch.unit,
+        total_quantity: batch.available_quantity,
+        batch_count: 1,
+      });
+    }
+  }
+  const lowStock = [...stockByProduct.values()]
+    .filter((item) => item.total_quantity <= lowStockLimit)
+    .sort((a, b) => a.total_quantity - b.total_quantity);
   const actions = (
     <div className="overview-title-actions">
       <ReportPeriodSelect
@@ -521,7 +551,7 @@ export function WorkspaceOverview({ token, accountID }: { token: string; account
           }
         >
           <p className="overview-note">
-            Batch stok sendiri dengan sisa maksimal {lowStockLimit} unit.
+            Produk stok sendiri dengan total sisa maksimal {lowStockLimit} unit.
           </p>
           <div className="overview-list-body">
             <DataState
@@ -530,27 +560,29 @@ export function WorkspaceOverview({ token, accountID }: { token: string; account
               retry={() => void inventory.refetch()}
             />
             {inventory.isSuccess && !lowStock.length && (
-              <p className="overview-state">Tidak ada batch stok sendiri yang menipis.</p>
+              <p className="overview-state">Tidak ada produk stok sendiri yang menipis.</p>
             )}
             <ul className="overview-rows">
-              {lowStock.slice(0, 3).map((batch) => (
-                <li key={batch.id}>
+              {lowStock.slice(0, 3).map((item) => (
+                <li key={item.key}>
                   <div>
                     <span className="overview-batch-identity">
                       <CatalogImage
                         kind="product"
-                        imageID={batch.image_id}
+                        imageID={item.image_id}
                         token={token}
                         className="overview-batch-photo"
                         fallback={<Package size={17} />}
                       />
                       <span>
-                        <strong>{batch.product_name}</strong>
-                        <small>Batch {batch.lot_code}</small>
+                        <strong>{item.product_name}</strong>
+                        <small>{item.batch_count} batch</small>
                       </span>
                     </span>
                     <em className="stock-warning">
-                      Sisa {batch.available_quantity} {batch.unit}
+                      {item.total_quantity <= 0
+                        ? 'Stok habis'
+                        : `Sisa ${integer.format(item.total_quantity)} ${item.unit}`}
                     </em>
                   </div>
                 </li>

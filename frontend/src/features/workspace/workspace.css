@@ -1929,6 +1929,23 @@ button:disabled {
   align-items: center;
   gap: 14px;
 }
+.product-stock-cell {
+  display: inline-grid;
+  justify-items: end;
+  gap: 2px;
+}
+.product-stock-value {
+  font-weight: 760;
+  color: var(--ink);
+}
+.product-stock-value.is-low {
+  color: #9a4127;
+}
+.product-stock-cell small {
+  color: var(--muted);
+  font-size: 0.71rem;
+  font-weight: 500;
+}
 .cashier-product-image {
   display: grid;
   place-items: center;

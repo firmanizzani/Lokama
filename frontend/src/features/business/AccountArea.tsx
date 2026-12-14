@@ -4,11 +4,12 @@ import { InventoryWorkspace } from '../inventory/InventoryWorkspace';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
 import { CatalogImage, ImageFileField, saveImage } from '../../shared/components/Media';
-import { type FormEvent, useEffect, useRef, useState, lazy } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState, lazy } from 'react';
 import { Archive, MoreHorizontal, Package, Plus } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type OwnedBusiness, type Product } from '../../shared/lib/api';
+import { usePrivate } from '../../shared/hooks/usePrivate';
 import { supabase, useAccount, useSession } from '../auth/session';
 import { Notice } from '../../shared/components/Notice';
 import { preloadWorkspaceData, WorkspaceFrame } from '../workspace/WorkspaceFrame';
@@ -472,6 +473,8 @@ function ProductEditor({
   );
 }
 
+const stockFormat = new Intl.NumberFormat('id-ID');
+
 function Products({ token, userID }: { token: string; userID: string }) {
   const [selected, setSelected] = useState<Product | null | undefined>();
   const [cursor, setCursor] = useState('');
@@ -483,6 +486,26 @@ function Products({ token, userID }: { token: string; userID: string }) {
     queryFn: ({ signal }) =>
       api<Product[]>('/products?' + new URLSearchParams({ cursor }), { token, signal }),
   });
+  const inventory = usePrivate<{
+    own: Array<{ product_id?: string; available_quantity: number }>;
+  }>('/inventory/balances', token, userID);
+  const stockByProduct = useMemo(() => {
+    const map = new Map<string, { total: number; batches: number }>();
+    for (const batch of inventory.data?.own ?? []) {
+      if (!batch.product_id) continue;
+      const existing = map.get(batch.product_id);
+      if (existing) {
+        existing.total += batch.available_quantity;
+        existing.batches += 1;
+      } else {
+        map.set(batch.product_id, {
+          total: batch.available_quantity,
+          batches: 1,
+        });
+      }
+    }
+    return map;
+  }, [inventory.data]);
   async function archive(product: Product) {
     if (!window.confirm('Arsipkan ' + product.name + ' dari katalog aktif?')) return;
     setArchiving(product.id);
@@ -513,7 +536,7 @@ function Products({ token, userID }: { token: string; userID: string }) {
         <div>
           <WorkspacePageHeading>
             <h1>Produk</h1>
-            <p>Kelola produk sendiri, harga jual, dan visibilitas di katalog mitra.</p>
+            <p>Kelola produk sendiri, total stok, harga jual, dan visibilitas di katalog mitra.</p>
           </WorkspacePageHeading>
         </div>
         <div className="workspace-page-actions product-page-actions">
@@ -547,6 +570,12 @@ function Products({ token, userID }: { token: string; userID: string }) {
                       scope="col"
                       className="numeric"
                     >
+                      Stok
+                    </th>
+                    <th
+                      scope="col"
+                      className="numeric"
+                    >
                       Harga jual
                     </th>
                     <th scope="col">
@@ -555,113 +584,136 @@ function Products({ token, userID }: { token: string; userID: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {products.data.data.map((product) => (
-                    <tr key={product.id}>
-                      <th scope="row">
-                        <span className="product-table-identity">
-                          <CatalogImage
-                            kind="product"
-                            imageID={product.image_id}
-                            token={token}
-                            className="catalog-thumbnail"
-                            fallback={
-                              <Package
-                                size={16}
-                                aria-hidden="true"
-                              />
-                            }
-                          />
-                          <span>
-                            {product.name}
-                            <small>
-                              {product.sku || '—'} · {product.unit}
-                            </small>
-                          </span>
-                        </span>
-                      </th>
-                      <td>
-                        <span
-                          className={
-                            product.visibility === 'public' && !product.archived
-                              ? 'status-pill positive'
-                              : 'status-pill'
-                          }
-                        >
-                          {product.archived
-                            ? 'Diarsipkan'
-                            : product.visibility === 'public'
-                              ? 'Publik'
-                              : 'Privat'}
-                        </span>
-                      </td>
-                      <td className="numeric">{money.format(product.price_amount ?? 0)}</td>
-                      <td>
-                        {!product.archived && (
-                          <div className="workspace-page-actions table-actions">
-                            <button
-                              className="text-link"
-                              disabled={!!archiving}
-                              type="button"
-                              aria-label={'Edit ' + product.name}
-                              onClick={() => setSelected(product)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              className="product-more-button"
-                              disabled={!!archiving}
-                              type="button"
-                              aria-label={'Aksi lainnya untuk ' + product.name}
-                              title="Aksi lainnya"
-                              popoverTarget={'product-actions-' + product.id}
-                              onClick={(event) => {
-                                const bounds = event.currentTarget.getBoundingClientRect();
-                                const popover = document.getElementById(
-                                  'product-actions-' + product.id,
-                                );
-                                if (popover) {
-                                  popover.style.top =
-                                    Math.max(
-                                      8,
-                                      Math.min(bounds.bottom + 4, window.innerHeight - 64),
-                                    ) + 'px';
-                                  popover.style.left = Math.max(8, bounds.right - 160) + 'px';
-                                }
-                              }}
-                            >
-                              <MoreHorizontal
-                                size={19}
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <div
-                              id={'product-actions-' + product.id}
-                              className="product-actions-popover"
-                              popover="auto"
-                            >
-                              <button
-                                type="button"
-                                disabled={!!archiving}
-                                aria-label={'Arsipkan ' + product.name}
-                                onClick={(event) => {
-                                  event.currentTarget
-                                    .closest<HTMLElement>('[popover]')
-                                    ?.hidePopover();
-                                  void archive(product);
-                                }}
-                              >
-                                <Archive
+                  {products.data.data.map((product) => {
+                    const stockInfo = stockByProduct.get(product.id);
+                    const stockTotal = stockInfo?.total ?? 0;
+                    const lowStock = !product.archived && stockTotal <= 5;
+                    return (
+                      <tr key={product.id}>
+                        <th scope="row">
+                          <span className="product-table-identity">
+                            <CatalogImage
+                              kind="product"
+                              imageID={product.image_id}
+                              token={token}
+                              className="catalog-thumbnail"
+                              fallback={
+                                <Package
                                   size={16}
                                   aria-hidden="true"
                                 />
-                                Arsipkan
+                              }
+                            />
+                            <span>
+                              {product.name}
+                              <small>
+                                {product.sku || '—'} · {product.unit}
+                              </small>
+                            </span>
+                          </span>
+                        </th>
+                        <td>
+                          <span
+                            className={
+                              product.visibility === 'public' && !product.archived
+                                ? 'status-pill positive'
+                                : 'status-pill'
+                            }
+                          >
+                            {product.archived
+                              ? 'Diarsipkan'
+                              : product.visibility === 'public'
+                                ? 'Publik'
+                                : 'Privat'}
+                          </span>
+                        </td>
+                        <td className="numeric">
+                          {inventory.isPending || inventory.isError ? (
+                            '—'
+                          ) : (
+                            <span className="product-stock-cell">
+                              <strong
+                                className={
+                                  lowStock ? 'product-stock-value is-low' : 'product-stock-value'
+                                }
+                              >
+                                {stockFormat.format(stockTotal)} {product.unit}
+                              </strong>
+                              {stockInfo && stockInfo.batches > 1 && (
+                                <small>{stockInfo.batches} batch</small>
+                              )}
+                            </span>
+                          )}
+                        </td>
+                        <td className="numeric">{money.format(product.price_amount ?? 0)}</td>
+                        <td>
+                          {!product.archived && (
+                            <div className="workspace-page-actions table-actions">
+                              <button
+                                className="text-link"
+                                disabled={!!archiving}
+                                type="button"
+                                aria-label={'Edit ' + product.name}
+                                onClick={() => setSelected(product)}
+                              >
+                                Edit
                               </button>
+                              <button
+                                className="product-more-button"
+                                disabled={!!archiving}
+                                type="button"
+                                aria-label={'Aksi lainnya untuk ' + product.name}
+                                title="Aksi lainnya"
+                                popoverTarget={'product-actions-' + product.id}
+                                onClick={(event) => {
+                                  const bounds = event.currentTarget.getBoundingClientRect();
+                                  const popover = document.getElementById(
+                                    'product-actions-' + product.id,
+                                  );
+                                  if (popover) {
+                                    popover.style.top =
+                                      Math.max(
+                                        8,
+                                        Math.min(bounds.bottom + 4, window.innerHeight - 64),
+                                      ) + 'px';
+                                    popover.style.left = Math.max(8, bounds.right - 160) + 'px';
+                                  }
+                                }}
+                              >
+                                <MoreHorizontal
+                                  size={19}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <div
+                                id={'product-actions-' + product.id}
+                                className="product-actions-popover"
+                                popover="auto"
+                              >
+                                <button
+                                  type="button"
+                                  disabled={!!archiving}
+                                  aria-label={'Arsipkan ' + product.name}
+                                  onClick={(event) => {
+                                    event.currentTarget
+                                      .closest<HTMLElement>('[popover]')
+                                      ?.hidePopover();
+                                    void archive(product);
+                                  }}
+                                >
+                                  <Archive
+                                    size={16}
+                                    aria-hidden="true"
+                                  />
+                                  Arsipkan
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
