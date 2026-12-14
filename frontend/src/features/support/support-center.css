@@ -513,19 +513,27 @@
   font-size: 0.75rem;
 }
 @media (max-width: 760px) {
+  .support-center .support-tabs {
+    width: 100%;
+  }
   .support-history {
-    padding: 12px;
+    padding: 14px;
+    border-radius: 16px;
   }
   .support-callout {
     flex-wrap: wrap;
-    gap: 10px;
-    padding: 12px;
+    align-items: flex-start;
+    gap: 10px 12px;
+    padding: 14px;
   }
   .support-callout > div {
     flex-basis: calc(100% - 54px);
   }
-  .support-callout .button {
-    margin-left: 52px;
+  .support-center .support-callout .button {
+    width: 100%;
+    min-height: 40px;
+    margin-left: 0;
+    justify-content: center;
   }
   .support-list-filters {
     grid-template-columns: minmax(0, 1fr);

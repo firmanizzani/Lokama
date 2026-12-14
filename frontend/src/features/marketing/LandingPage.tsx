@@ -8,7 +8,6 @@ import {
   Handshake,
   MapPin,
   PackageOpen,
-  Play,
   ShoppingBag,
   Sparkles,
   Store,
@@ -478,12 +477,6 @@ export function Landing() {
           {...fadeUp}
         >
           <h2>Fitur Lengkap Lokama</h2>
-          <a
-            className="front-link"
-            href="#demo-kasir"
-          >
-            <Play size={16} /> Coba demo kasir
-          </a>
         </motion.div>
         <motion.div
           className="front-tools"

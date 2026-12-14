@@ -216,24 +216,27 @@ export function LandingDirectory() {
         </AnimatePresence>
       )}
       <div className="front-paths">
-        <div>
-          Punya produk?{' '}
-          <Link
-            className="front-link"
-            to="/umkm?position=retailer"
-          >
-            Cari toko penerima titipan <ArrowRight size={15} />
-          </Link>
-        </div>
-        <div>
-          Punya toko?{' '}
-          <Link
-            className="front-link"
-            to="/umkm?position=producer"
-          >
-            Cari produsen <ArrowRight size={15} />
-          </Link>
-        </div>
+        {products ? (
+          <div>
+            Punya produk?{' '}
+            <Link
+              className="front-link"
+              to="/umkm?position=retailer"
+            >
+              Cari toko penerima titipan <ArrowRight size={15} />
+            </Link>
+          </div>
+        ) : (
+          <div>
+            Punya toko?{' '}
+            <Link
+              className="front-link"
+              to="/umkm?position=producer"
+            >
+              Cari produsen <ArrowRight size={15} />
+            </Link>
+          </div>
+        )}
       </div>
     </motion.section>
   );

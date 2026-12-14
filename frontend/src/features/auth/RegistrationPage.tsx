@@ -429,6 +429,23 @@ export function RegistrationPage() {
           <p className="registration-note">
             Nomor WhatsApp tersimpan bersama data pendaftaran akun.
           </p>
+          <label className="auth-consent">
+            <input
+              type="checkbox"
+              name="consent"
+              required
+            />
+            <span>
+              Saya menyetujui <Link to="/ketentuan">Syarat dan Ketentuan</Link> serta{' '}
+              <Link to="/privasi">Kebijakan Privasi</Link> Lokama.{' '}
+              <span
+                className="registration-required"
+                aria-hidden="true"
+              >
+                *
+              </span>
+            </span>
+          </label>
           <div className="registration-actions">
             <button
               type="button"

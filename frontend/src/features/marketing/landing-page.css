@@ -798,15 +798,25 @@ body:has(.front) .public-floating-header.is-scrolled {
   }
   .front-toolbar {
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .front-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .front-switch button {
+    width: 100%;
+    padding-inline: 12px;
   }
   .front-toolbar form {
-    order: 3;
+    order: 2;
     width: 100%;
     margin-left: 0;
   }
   .front-arrows {
-    margin-left: auto;
+    display: none;
   }
   .front-rail {
     grid-auto-columns: calc((100% - 14px) / 2);
@@ -828,11 +838,32 @@ body:has(.front) .public-floating-header.is-scrolled {
   }
   .front-tools,
   .front-opportunities {
-    gap: 12px;
+    gap: 10px;
   }
   .front-tools > a {
-    padding: 16px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: start;
+    padding: 13px 14px;
     gap: 12px;
+    border-radius: 14px;
+  }
+  .front-tools > a > div {
+    grid-area: auto;
+  }
+  .front-tools > a > svg:first-child {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    border-radius: 11px;
+  }
+  .front-tools > a p {
+    margin-top: 3px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+  .front-opportunities > a {
+    padding: 15px 16px;
+    border-radius: 14px;
   }
   .front-expansion img {
     max-height: 280px;
