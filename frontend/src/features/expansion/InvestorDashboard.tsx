@@ -847,6 +847,8 @@ export function InvestorDashboard({
       displayName={displayName}
       query={query}
       setQuery={setQuery}
+      token={token}
+      accountID={accountID}
       onSignOut={() => void signOut()}
       leaving={leaving}
     >

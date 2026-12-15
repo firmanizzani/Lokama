@@ -19,8 +19,21 @@ import {
   X,
 } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { BrandIcon } from '../../shared/components/BrandIcon';
+import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import './investor.css';
+
+const investorPreloads: Record<string, readonly string[]> = {
+  '': ['/expansion/discussions'],
+  '/minat': ['/expansion/discussions'],
+  '/laporan': ['/expansion/discussions'],
+  '/pertemuan': ['/expansion/discussions'],
+  '/riwayat': ['/expansion/discussions'],
+  '/diskusi': ['/expansion/discussions'],
+  '/notifikasi': ['/notifications'],
+  '/bantuan': ['/support/tickets', '/moderation/reports/me'],
+};
 
 const base = '/mitra-modal';
 const mobile = () => window.matchMedia('(max-width: 760px)').matches;
@@ -59,6 +72,8 @@ export function InvestorFrame({
   displayName = 'Investor',
   query = '',
   setQuery = () => {},
+  token,
+  accountID,
   onSignOut,
   leaving,
   children,
@@ -67,11 +82,24 @@ export function InvestorFrame({
   displayName?: string;
   query?: string;
   setQuery?: (value: string) => void;
+  token?: string;
+  accountID?: string;
   onSignOut?: () => void;
   leaving?: boolean;
   children: ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(() => !mobile());
+
+  function preload(path: string) {
+    if (!token || !accountID) return;
+    for (const endpoint of investorPreloads[path] ?? []) {
+      void queryClient.prefetchQuery(privateQueryOptions(endpoint, token, accountID));
+    }
+    if (path === '/bantuan') {
+      void import('../support/SupportCenter');
+    }
+  }
   useEffect(() => {
     const viewport = window.matchMedia('(max-width: 760px)');
     const sync = () => setOpen(!viewport.matches);
@@ -141,6 +169,10 @@ export function InvestorFrame({
             aria-label="Ruang Diskusi"
             title="Ruang Diskusi"
             aria-current={sectionName === 'diskusi' ? 'page' : undefined}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') preload('/diskusi');
+            }}
+            onFocus={() => preload('/diskusi')}
           >
             <MessageSquare
               size={19}
@@ -153,6 +185,10 @@ export function InvestorFrame({
             aria-label="Notifikasi"
             title="Notifikasi"
             aria-current={sectionName === 'notifikasi' ? 'page' : undefined}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') preload('/notifikasi');
+            }}
+            onFocus={() => preload('/notifikasi')}
           >
             <Bell
               size={19}
@@ -223,6 +259,10 @@ export function InvestorFrame({
                     to={base + path}
                     aria-label={label}
                     title={!open ? label : undefined}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === 'mouse') preload(path);
+                    }}
+                    onFocus={() => preload(path)}
                   >
                     <Icon
                       size={17}

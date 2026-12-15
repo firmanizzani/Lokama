@@ -7,6 +7,13 @@ import { accountHome, readRememberedAccountHome } from '../../features/auth/acco
 import { WorkspaceHeaderActions } from '../../features/workspace/WorkspaceFrame';
 import './public-navbar.css';
 
+function prefetchRouteChunk(path: string) {
+  if (path === '/peta') void import('../../features/map/MapPage');
+  else if (path === '/ekspansi' || path === '/mitra-modal')
+    void import('../../features/expansion/ExpansionWorkspace');
+  else if (path === '/admin') void import('../../features/platform/PlatformPages');
+}
+
 function Brand() {
   return (
     <Link
@@ -210,8 +217,20 @@ export function Layout() {
                   ['Cara Kerja Konsinyasi', '/cara-kerja'],
                 ]}
               />
-              <NavLink to="/peta">Peta UMKM</NavLink>
-              <NavLink to="/ekspansi">Peluang Ekspansi</NavLink>
+              <NavLink
+                to="/peta"
+                onPointerEnter={() => prefetchRouteChunk('/peta')}
+                onFocus={() => prefetchRouteChunk('/peta')}
+              >
+                Peta UMKM
+              </NavLink>
+              <NavLink
+                to="/ekspansi"
+                onPointerEnter={() => prefetchRouteChunk('/ekspansi')}
+                onFocus={() => prefetchRouteChunk('/ekspansi')}
+              >
+                Peluang Ekspansi
+              </NavLink>
               <NavLink to="/tentang">Tentang Kami</NavLink>
             </div>
             <div className="nav-account">
@@ -219,6 +238,8 @@ export function Layout() {
                 <Link
                   className="button primary"
                   to={dashboardPath}
+                  onPointerEnter={() => prefetchRouteChunk(dashboardPath)}
+                  onFocus={() => prefetchRouteChunk(dashboardPath)}
                 >
                   Dashboard
                 </Link>

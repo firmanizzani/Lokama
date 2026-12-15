@@ -44,6 +44,7 @@ func (a api) registerImages(v1 fiber.Router) {
 	v1.Get("/media/:kind/:image", a.publicImage)
 	v1.Get("/media/:kind/:image/link", a.authorize, a.privateImage)
 	v1.Post("/media/links", a.authorize, a.batchPrivateImages)
+	v1.Post("/media/public-links", a.batchPublicImages)
 }
 
 func (a api) changeImage(kind string) fiber.Handler {
@@ -243,7 +244,24 @@ func (a api) readImage(c fiber.Ctx, businessID string, admin bool) error {
 
 const maxBatchImageItems = 60
 
+func (a api) batchPublicImages(c fiber.Ctx) error {
+	return a.batchImages(c, false, "", true)
+}
+
 func (a api) batchPrivateImages(c fiber.Ctx) error {
+	isAdmin := c.Locals("account").(account).Role == "admin"
+	businessID := ""
+	if !isAdmin {
+		actor, err := a.businessActor(c)
+		if err != nil {
+			return tradeError(c, err)
+		}
+		businessID = actor.BusinessID
+	}
+	return a.batchImages(c, isAdmin, businessID, false)
+}
+
+func (a api) batchImages(c fiber.Ctx, isAdmin bool, businessID string, publicOnly bool) error {
 	var in struct {
 		Items []struct {
 			Kind string `json:"kind"`
@@ -255,15 +273,6 @@ func (a api) batchPrivateImages(c fiber.Ctx) error {
 	}
 	if a.store.pool == nil || a.storage == nil {
 		return imageUnavailable(c)
-	}
-	isAdmin := c.Locals("account").(account).Role == "admin"
-	businessID := ""
-	if !isAdmin {
-		actor, err := a.businessActor(c)
-		if err != nil {
-			return tradeError(c, err)
-		}
-		businessID = actor.BusinessID
 	}
 
 	profileSeen := make(map[string]struct{})
@@ -295,7 +304,11 @@ func (a api) batchPrivateImages(c fiber.Ctx) error {
 	if len(profileIDs) > 0 {
 		var rows pgx.Rows
 		var err error
-		if isAdmin {
+		if publicOnly {
+			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT b.image_id FROM lokama.businesses b
+				JOIN lokama.profiles u ON u.user_id=b.owner_id
+				WHERE b.image_id = ANY($1::text[]) AND b.visibility='public' AND u.status='active'`, profileIDs)
+		} else if isAdmin {
 			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT image_id FROM lokama.businesses WHERE image_id = ANY($1::text[])`, profileIDs)
 		} else {
 			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT image_id FROM lokama.businesses WHERE image_id = ANY($1::text[]) AND id=$2::uuid`, profileIDs, businessID)
@@ -319,7 +332,12 @@ func (a api) batchPrivateImages(c fiber.Ctx) error {
 	if len(productIDs) > 0 {
 		var rows pgx.Rows
 		var err error
-		if isAdmin {
+		if publicOnly {
+			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT p.image_id FROM lokama.products p
+				JOIN lokama.businesses b ON b.id=p.business_id
+				JOIN lokama.profiles u ON u.user_id=b.owner_id
+				WHERE p.image_id = ANY($1::text[]) AND NOT p.archived AND p.visibility='public' AND b.visibility='public' AND u.status='active'`, productIDs)
+		} else if isAdmin {
 			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT image_id FROM lokama.products WHERE image_id = ANY($1::text[])`, productIDs)
 		} else {
 			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT p.image_id FROM lokama.products p

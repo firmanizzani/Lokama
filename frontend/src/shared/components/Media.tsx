@@ -24,8 +24,10 @@ type MediaBatchQueue = {
 
 const mediaQueues = new Map<string, MediaBatchQueue>();
 
-function flushMediaQueue(token: string) {
-  const queue = mediaQueues.get(token);
+const publicQueueKey = '__public__';
+
+function flushMediaQueue(queueKey: string) {
+  const queue = mediaQueues.get(queueKey);
   if (!queue) return;
   if (queue.timer !== null) {
     clearTimeout(queue.timer);
@@ -33,14 +35,17 @@ function flushMediaQueue(token: string) {
   }
   const entries = [...queue.items.entries()];
   queue.items.clear();
-  mediaQueues.delete(token);
+  mediaQueues.delete(queueKey);
   if (!entries.length) return;
+
+  const isPublic = queueKey === publicQueueKey;
+  const endpoint = isPublic ? '/media/public-links' : '/media/links';
 
   for (let offset = 0; offset < entries.length; offset += maxMediaBatchSize) {
     const chunk = entries.slice(offset, offset + maxMediaBatchSize);
-    void api<{ urls: Record<string, string> }>('/media/links', {
+    void api<{ urls: Record<string, string> }>(endpoint, {
       method: 'POST',
-      token,
+      token: isPublic ? undefined : queueKey,
       body: { items: chunk.map(([, entry]) => ({ kind: entry.kind, id: entry.id })) },
     })
       .then((response) => {
@@ -51,11 +56,19 @@ function flushMediaQueue(token: string) {
         }
       })
       .catch((error) => {
+        if (isPublic) {
+          // Graceful fallback to direct redirect endpoint if batch public-links is unavailable.
+          for (const [, entry] of chunk) {
+            const direct = apiURL('/media/' + entry.kind + '/' + encodeURIComponent(entry.id));
+            for (const waiter of entry.waiters) waiter.resolve(direct);
+          }
+          return;
+        }
         // Fallback to single-item endpoint only if batch endpoint is unavailable on an older backend.
         if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
           for (const [, entry] of chunk) {
             const path = '/media/' + entry.kind + '/' + encodeURIComponent(entry.id) + '/link';
-            void api<{ url: string }>(path, { token })
+            void api<{ url: string }>(path, { token: queueKey })
               .then((res) => {
                 for (const waiter of entry.waiters) waiter.resolve(res.data.url);
               })
@@ -72,12 +85,13 @@ function flushMediaQueue(token: string) {
   }
 }
 
-function requestBatchedMediaLink(kind: ImageKind, id: string, token: string): Promise<string> {
+function requestBatchedMediaLink(kind: ImageKind, id: string, token?: string): Promise<string> {
+  const queueKey = token || publicQueueKey;
   return new Promise<string>((resolve, reject) => {
-    let queue = mediaQueues.get(token);
+    let queue = mediaQueues.get(queueKey);
     if (!queue) {
       queue = { timer: null, items: new Map() };
-      mediaQueues.set(token, queue);
+      mediaQueues.set(queueKey, queue);
     }
     const key = kind + ':' + id;
     const existing = queue.items.get(key);
@@ -87,9 +101,9 @@ function requestBatchedMediaLink(kind: ImageKind, id: string, token: string): Pr
       queue.items.set(key, { kind, id, waiters: [{ resolve, reject }] });
     }
     if (queue.items.size >= maxMediaBatchSize) {
-      flushMediaQueue(token);
+      flushMediaQueue(queueKey);
     } else if (queue.timer === null) {
-      queue.timer = setTimeout(() => flushMediaQueue(token), mediaBatchDelayMs);
+      queue.timer = setTimeout(() => flushMediaQueue(queueKey), mediaBatchDelayMs);
     }
   });
 }
@@ -111,16 +125,17 @@ export function CatalogImage({
   fallback?: ReactNode;
   illustrationLabel?: boolean;
 }) {
-  const path = '/media/' + kind + '/' + encodeURIComponent(imageID ?? '');
   const [failedURL, setFailedURL] = useState('');
+  const [retriedID, setRetriedID] = useState('');
+  const scope = token ? 'private' : 'public';
   const link = useQuery({
-    queryKey: ['media', kind, imageID],
-    enabled: Boolean(token && imageID),
-    queryFn: () => requestBatchedMediaLink(kind, imageID!, token!),
+    queryKey: ['media', scope, kind, imageID],
+    enabled: Boolean(imageID),
+    queryFn: () => requestBatchedMediaLink(kind, imageID!, token),
     staleTime: 10 * 60_000,
     gcTime: 20 * 60_000,
   });
-  const src = !imageID ? '' : token ? (link.data ?? '') : apiURL(path);
+  const src = !imageID ? '' : (link.data ?? '');
   return (
     <span
       className={className}
@@ -134,7 +149,14 @@ export function CatalogImage({
             loading={token ? 'eager' : 'lazy'}
             decoding="async"
             referrerPolicy="no-referrer"
-            onError={() => setFailedURL(src)}
+            onError={() => {
+              if (imageID && retriedID !== imageID) {
+                setRetriedID(imageID);
+                void link.refetch();
+                return;
+              }
+              setFailedURL(src);
+            }}
           />
           {illustrationLabel && isDemoIllustration(imageID) && (
             <small className="illustration-label">Ilustrasi</small>
