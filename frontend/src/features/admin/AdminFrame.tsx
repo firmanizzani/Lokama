@@ -14,7 +14,6 @@ import {
   Settings,
   Store,
   TrendingUp,
-  UserRound,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,7 +34,7 @@ type NavEntry = {
 const ADMIN_NAV_GROUPS: { title: string; items: NavEntry[] }[] = [
   {
     title: 'Utama',
-    items: [{ id: 'ringkasan', title: 'Ringkasan', path: '/admin', icon: LayoutDashboard }],
+    items: [{ id: 'ringkasan', title: 'Dashboard', path: '/admin', icon: LayoutDashboard }],
   },
   {
     title: 'Data & Ekosistem',
@@ -85,18 +84,15 @@ export function AdminFrame({
   const sidebarMenuRef = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(() => !isMobileViewport());
   const [bellOpen, setBellOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [signOutError, setSignOutError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
 
   const bellWrapRef = useRef<HTMLDivElement>(null);
-  const profileWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isMobileViewport()) setOpen(false);
     if (sidebarMenuRef.current) sidebarMenuRef.current.open = false;
     setBellOpen(false);
-    setProfileMenuOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -104,9 +100,6 @@ export function AdminFrame({
       const target = event.target as Node;
       if (bellWrapRef.current && !bellWrapRef.current.contains(target)) {
         setBellOpen(false);
-      }
-      if (profileWrapRef.current && !profileWrapRef.current.contains(target)) {
-        setProfileMenuOpen(false);
       }
     }
     document.addEventListener('mousedown', handleOutsideClick);
@@ -153,7 +146,6 @@ export function AdminFrame({
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           setBellOpen(false);
-          setProfileMenuOpen(false);
           if (open && isMobileViewport()) {
             setOpen(false);
             toggleBtnRef.current?.focus();
@@ -193,13 +185,10 @@ export function AdminFrame({
               className="admin-circle-btn"
               aria-label="Notifikasi admin"
               aria-expanded={bellOpen}
-              onClick={() => {
-                setBellOpen((prev) => !prev);
-                setProfileMenuOpen(false);
-              }}
+              onClick={() => setBellOpen((prev) => !prev)}
             >
               <Bell
-                size={17}
+                size={19}
                 aria-hidden="true"
               />
               {unreadAlerts.length > 0 && <span className="admin-bell-dot" />}
@@ -215,96 +204,25 @@ export function AdminFrame({
                   <span className="admin-pill purple">{unreadAlerts.length} Baru</span>
                 </div>
                 <div className="admin-popover-list">
-                  {unreadAlerts.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="admin-popover-item"
-                      onClick={() => {
-                        setBellOpen(false);
-                        navigate(item.target);
-                      }}
-                    >
-                      <strong>{item.title}</strong>
-                      <small>{item.time}</small>
-                    </button>
-                  ))}
+                  {unreadAlerts.length === 0 ? (
+                    <p className="admin-empty-cell">Tidak ada notifikasi moderasi baru.</p>
+                  ) : (
+                    unreadAlerts.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="admin-popover-item"
+                        onClick={() => {
+                          setBellOpen(false);
+                          navigate(item.target);
+                        }}
+                      >
+                        <strong>{item.title}</strong>
+                        <small>{item.time}</small>
+                      </button>
+                    ))
+                  )}
                 </div>
-              </div>
-            )}
-          </div>
-
-          <div
-            className="admin-header-popover-wrap"
-            ref={profileWrapRef}
-          >
-            <button
-              type="button"
-              className="admin-profile-btn"
-              aria-label="Menu profil admin"
-              aria-expanded={profileMenuOpen}
-              onClick={() => {
-                setProfileMenuOpen((prev) => !prev);
-                setBellOpen(false);
-              }}
-            >
-              <span className="admin-profile-avatar-sm">
-                {profile.photoPreview ? (
-                  <img
-                    src={profile.photoPreview}
-                    alt={profile.fullName}
-                  />
-                ) : (
-                  <UserRound
-                    size={16}
-                    aria-hidden="true"
-                  />
-                )}
-              </span>
-              <ChevronDown
-                size={14}
-                aria-hidden="true"
-              />
-            </button>
-            {profileMenuOpen && (
-              <div
-                className="admin-popover compact"
-                role="menu"
-              >
-                <Link
-                  className="admin-popover-menu-item"
-                  to="/admin/pengaturan"
-                  onClick={() => setProfileMenuOpen(false)}
-                >
-                  <Settings
-                    size={15}
-                    aria-hidden="true"
-                  />
-                  Profil & Pengaturan
-                </Link>
-                <Link
-                  className="admin-popover-menu-item"
-                  to="/umkm"
-                  onClick={() => setProfileMenuOpen(false)}
-                >
-                  <Store
-                    size={15}
-                    aria-hidden="true"
-                  />
-                  Direktori UMKM
-                </Link>
-                <button
-                  type="button"
-                  className="admin-popover-menu-item"
-                  disabled={signingOut}
-                  onClick={() => void handleSignOut()}
-                >
-                  <LogOut
-                    size={15}
-                    aria-hidden="true"
-                  />
-                  Keluar
-                </button>
               </div>
             )}
           </div>

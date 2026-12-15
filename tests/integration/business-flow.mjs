@@ -10,7 +10,7 @@ const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
 await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text NOT NULL DEFAULT '')")
 for(const id of Object.values(identities))await db.query('INSERT INTO auth.users (id) VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql','0018_public_business_addresses.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql','0018_public_business_addresses.sql','0019_ai_conversations.sql','0020_umkm_sandbox_participant.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
 const uploadedImages = new Map()
@@ -120,6 +120,9 @@ try {
  investorIntent.delete('retailer')
  const grants=(await db.query("SELECT has_function_privilege('anon','lokama.register_sandbox_investor(uuid)','EXECUTE') AS anon, has_function_privilege('authenticated','lokama.register_sandbox_investor(uuid)','EXECUTE') AS authenticated, has_function_privilege('lokama_app','lokama.register_sandbox_investor(uuid)','EXECUTE') AS app")).rows[0]
  assert.deepEqual(grants,{anon:false,authenticated:false,app:true})
+ const umkmGrants=(await db.query("SELECT has_function_privilege('anon','lokama.register_sandbox_business_manager(uuid)','EXECUTE') AS anon, has_function_privilege('authenticated','lokama.register_sandbox_business_manager(uuid)','EXECUTE') AS authenticated, has_function_privilege('lokama_app','lokama.register_sandbox_business_manager(uuid)','EXECUTE') AS app")).rows[0]
+ assert.deepEqual(umkmGrants,{anon:false,authenticated:false,app:true})
+ assert.equal((await db.query('SELECT sandbox_participant FROM lokama.profiles WHERE user_id=$1',[identities.retailer])).rows[0].sandbox_participant,true)
  console.log('LULUS: pendaftaran investor setelah verifikasi, peran tetap, dan hak eksekusi sandbox.')
  const product=await api('producer','/products',201,{name:'Brownies',sku:'BR-01',category:'makanan',unit:'kotak',price_amount:12000,visibility:'public'})
  assert.equal((await api('producer','/products/public?sort=name&min_price=12000&max_price=12000'))[0].public_price,12000)
@@ -389,6 +392,7 @@ try {
  assert.equal(analysis.metrics.retailer_share,3000)
  await api('retailer','/ai/record/parse',503,{text:'Stok awal kopi 20 batch KOPI-01'})
  await db.query("UPDATE lokama.profiles SET sandbox_participant=true WHERE user_id IN ($1,$2)",[identities.producer,identities.capital])
+ await db.query("UPDATE lokama.profiles SET sandbox_participant=false WHERE user_id=$1",[identities.outsider])
  await db.query("UPDATE lokama.profiles SET role='capital_partner' WHERE user_id=$1",[identities.capital])
  await db.query("UPDATE lokama.profiles SET role='admin' WHERE user_id=$1",[identities.admin])
  // Admin photos must use the same Storage objects as the owning business,

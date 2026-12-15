@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Filter, Plus, Search } from 'lucide-react';
+import { Plus, RotateCcw, Search } from 'lucide-react';
 import type { ExpansionRow, InvestorRow, PartnershipRow, ProductRow, UmkmRow } from './admin-data';
 import {
   AdminEntityPhoto,
@@ -8,18 +8,6 @@ import {
   StatusPill,
   useResponsivePageSize,
 } from './AdminUiPrimitives';
-
-function useSelection(ids: string[]) {
-  const [selected, setSelected] = useState<string[]>([]);
-  const allChecked = ids.length > 0 && ids.every((id) => selected.includes(id));
-  function toggleAll() {
-    setSelected(allChecked ? [] : ids);
-  }
-  function toggleOne(id: string) {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  }
-  return { selected, allChecked, toggleAll, toggleOne };
-}
 
 export function AdminUmkmSection({
   token,
@@ -79,7 +67,6 @@ export function AdminUmkmSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const { selected, allChecked, toggleAll, toggleOne } = useSelection(displayRows.map((r) => r.id));
 
   return (
     <section
@@ -153,17 +140,25 @@ export function AdminUmkmSection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || status !== 'all' || category !== 'all' || region !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setStatus('all');
+              setCategory('all');
+              setRegion('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-soft admin-toolbar-end"
@@ -181,14 +176,6 @@ export function AdminUmkmSection({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua UMKM"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                />
-              </th>
               <th>Nama UMKM</th>
               <th>Pemilik</th>
               <th>Kategori</th>
@@ -203,7 +190,7 @@ export function AdminUmkmSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Memuat data UMKM dari server…
@@ -212,7 +199,7 @@ export function AdminUmkmSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -231,7 +218,7 @@ export function AdminUmkmSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Tidak ada UMKM yang sesuai dengan filter.
@@ -240,14 +227,6 @@ export function AdminUmkmSection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.name}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() => toggleOne(row.id)}
-                    />
-                  </td>
                   <td>
                     <div className="admin-cell-entity">
                       <AdminEntityPhoto
@@ -367,7 +346,6 @@ export function AdminInvestorSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const { selected, allChecked, toggleAll, toggleOne } = useSelection(displayRows.map((r) => r.id));
 
   return (
     <section
@@ -435,17 +413,25 @@ export function AdminInvestorSection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || status !== 'all' || type !== 'all' || region !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setStatus('all');
+              setType('all');
+              setRegion('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-soft admin-toolbar-end"
@@ -463,14 +449,6 @@ export function AdminInvestorSection({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua investor"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                />
-              </th>
               <th>Nama Investor</th>
               <th>Email</th>
               <th>Tipe Investor</th>
@@ -485,7 +463,7 @@ export function AdminInvestorSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Memuat data investor dari server…
@@ -494,7 +472,7 @@ export function AdminInvestorSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -513,7 +491,7 @@ export function AdminInvestorSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Tidak ada investor yang sesuai dengan filter.
@@ -522,14 +500,6 @@ export function AdminInvestorSection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.handle}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() => toggleOne(row.id)}
-                    />
-                  </td>
                   <td>
                     <div className="admin-cell-entity">
                       <EntityAvatar
@@ -642,7 +612,6 @@ export function AdminProductsSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const { selected, allChecked, toggleAll, toggleOne } = useSelection(displayRows.map((r) => r.id));
 
   return (
     <section
@@ -698,17 +667,24 @@ export function AdminProductsSection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || status !== 'all' || category !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setStatus('all');
+              setCategory('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-soft admin-toolbar-end"
@@ -726,14 +702,6 @@ export function AdminProductsSection({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua produk"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                />
-              </th>
               <th>Produk</th>
               <th>Kategori</th>
               <th>Pemilik UMKM</th>
@@ -746,7 +714,7 @@ export function AdminProductsSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={6}
                   className="admin-empty-cell"
                 >
                   Memuat katalog produk dari server…
@@ -755,7 +723,7 @@ export function AdminProductsSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={6}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -774,7 +742,7 @@ export function AdminProductsSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={6}
                   className="admin-empty-cell"
                 >
                   Tidak ada produk yang sesuai dengan filter.
@@ -783,14 +751,6 @@ export function AdminProductsSection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.name}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() => toggleOne(row.id)}
-                    />
-                  </td>
                   <td>
                     <div className="admin-cell-entity">
                       <AdminEntityPhoto
@@ -865,6 +825,8 @@ export function AdminProductsSection({
 }
 
 export function AdminPartnershipsSection({
+  token,
+  umkmPhotoMap,
   rows,
   globalSearch,
   loading,
@@ -874,6 +836,8 @@ export function AdminPartnershipsSection({
   onOpenReview,
   onAddNote,
 }: {
+  token?: string;
+  umkmPhotoMap?: Record<string, string | null | undefined>;
   rows: PartnershipRow[];
   globalSearch: string;
   loading?: boolean;
@@ -914,7 +878,6 @@ export function AdminPartnershipsSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const { selected, allChecked, toggleAll, toggleOne } = useSelection(displayRows.map((r) => r.id));
 
   return (
     <section
@@ -971,17 +934,24 @@ export function AdminPartnershipsSection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || status !== 'all' || type !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setStatus('all');
+              setType('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-soft admin-toolbar-end"
@@ -999,14 +969,6 @@ export function AdminPartnershipsSection({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua kemitraan"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                />
-              </th>
               <th>ID Kemitraan</th>
               <th>UMKM</th>
               <th>Mitra UMKM</th>
@@ -1021,7 +983,7 @@ export function AdminPartnershipsSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Memuat data kemitraan dari server…
@@ -1030,7 +992,7 @@ export function AdminPartnershipsSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -1049,7 +1011,7 @@ export function AdminPartnershipsSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Tidak ada kemitraan yang sesuai dengan filter.
@@ -1058,19 +1020,29 @@ export function AdminPartnershipsSection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.code}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() => toggleOne(row.id)}
-                    />
-                  </td>
                   <td className="admin-code-cell">{row.code}</td>
                   <td>
-                    <strong>{row.umkmName}</strong>
+                    <div className="admin-cell-entity">
+                      <AdminEntityPhoto
+                        kind="profile"
+                        imageID={umkmPhotoMap?.[row.umkmName.trim().toLowerCase()]}
+                        name={row.umkmName}
+                        token={token}
+                      />
+                      <strong>{row.umkmName}</strong>
+                    </div>
                   </td>
-                  <td>{row.partnerName}</td>
+                  <td>
+                    <div className="admin-cell-entity">
+                      <AdminEntityPhoto
+                        kind="profile"
+                        imageID={umkmPhotoMap?.[row.partnerName.trim().toLowerCase()]}
+                        name={row.partnerName}
+                        token={token}
+                      />
+                      <span>{row.partnerName}</span>
+                    </div>
+                  </td>
                   <td>{row.partnershipType}</td>
                   <td>
                     <StatusPill label={row.status} />
@@ -1131,6 +1103,8 @@ export function AdminPartnershipsSection({
 }
 
 export function AdminExpansionsSection({
+  token,
+  umkmPhotoMap,
   rows,
   globalSearch,
   loading,
@@ -1140,6 +1114,8 @@ export function AdminExpansionsSection({
   onOpenAction,
   onAddExpansion,
 }: {
+  token?: string;
+  umkmPhotoMap?: Record<string, string | null | undefined>;
   rows: ExpansionRow[];
   globalSearch: string;
   loading?: boolean;
@@ -1180,7 +1156,6 @@ export function AdminExpansionsSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const { selected, allChecked, toggleAll, toggleOne } = useSelection(displayRows.map((r) => r.id));
 
   return (
     <section
@@ -1237,17 +1212,24 @@ export function AdminExpansionsSection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || status !== 'all' || sector !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setStatus('all');
+              setSector('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-soft admin-toolbar-end"
@@ -1265,14 +1247,6 @@ export function AdminExpansionsSection({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua peluang ekspansi"
-                  checked={allChecked}
-                  onChange={toggleAll}
-                />
-              </th>
               <th>Judul Peluang Ekspansi</th>
               <th>UMKM Pengaju</th>
               <th>Sektor</th>
@@ -1286,7 +1260,7 @@ export function AdminExpansionsSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={7}
                   className="admin-empty-cell"
                 >
                   Memuat peluang ekspansi dari server…
@@ -1295,7 +1269,7 @@ export function AdminExpansionsSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={7}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -1314,7 +1288,7 @@ export function AdminExpansionsSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={7}
                   className="admin-empty-cell"
                 >
                   Tidak ada peluang ekspansi yang sesuai dengan filter.
@@ -1324,23 +1298,26 @@ export function AdminExpansionsSection({
               displayRows.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.title}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() => toggleOne(row.id)}
-                    />
-                  </td>
-                  <td>
                     <div className="admin-cell-stack">
                       <strong>{row.title}</strong>
                       <small>{row.code}</small>
                     </div>
                   </td>
                   <td>
-                    <div className="admin-cell-stack">
-                      <strong>{row.umkmName}</strong>
-                      <small>{row.umkmCode}</small>
+                    <div className="admin-cell-entity">
+                      <AdminEntityPhoto
+                        kind="profile"
+                        imageID={
+                          umkmPhotoMap?.[row.umkmCode] ??
+                          umkmPhotoMap?.[row.umkmName.trim().toLowerCase()]
+                        }
+                        name={row.umkmName}
+                        token={token}
+                      />
+                      <div className="admin-cell-stack">
+                        <strong>{row.umkmName}</strong>
+                        <small>{row.umkmCode}</small>
+                      </div>
                     </div>
                   </td>
                   <td>{row.sector}</td>

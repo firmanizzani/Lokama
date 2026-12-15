@@ -1,71 +1,132 @@
-# Lokama
+﻿# Lokama
 
-Lokama membantu produsen dan toko UMKM membangun saluran distribusi melalui konsinyasi. Rincian produk tersedia di PRD_Lokama.md dan build.md pada folder proyek.
+Lokama is a consignment management platform for Indonesian micro, small, and medium enterprises (UMKM). It helps local producers find stores willing to carry their products and gives both sides a shared record of stock, sales, and settlements.
 
-## Jalankan lokal
+In a consignment partnership, a producer leaves goods with a store and receives their agreed share when the goods sell. Lokama connects that workflow from partner discovery through payment confirmation. It also includes a separate sandbox where businesses and prospective investors can simulate expansion discussions.
 
-1. Siapkan Go sesuai go.mod dan Node.js 24.
-2. Salin backend/.env.example ke backend/.env dan frontend/.env.example ke frontend/.env. Kedua file .env lokal diabaikan oleh Git.
-3. Isi SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY dan DATABASE_URL di backend/.env. Gunakan publishable atau anon key pada VITE_SUPABASE_ANON_KEY di frontend/.env. Isi juga VITE_SUPABASE_URL dengan URL proyek yang sama.
-4. Untuk migrasi, isi MIGRATION_DATABASE_URL dengan koneksi langsung atau session pooler yang punya izin migrasi. Jalankan go run ./backend/cmd/migrate untuk memeriksa skema, lalu go run ./backend/cmd/migrate -apply untuk menerapkan migrasi berurutan. Runner mencatat checksum setiap migrasi.
-5. Untuk runtime, buat login PostgreSQL dengan keanggotaan role lokama_app dan pakai TLS. Simpan koneksi login tersebut pada DATABASE_URL. Backend memakai pgx tanpa prepared statement tersimpan agar sesuai dengan transaction pooler.
-6. Daftarkan redirect /app dan /atur-kata-sandi untuk URL lokal dan preview dalam pengaturan Supabase Auth. Dari folder backend, jalankan go run . (atau go run ./backend dari akar proyek). Pada terminal kedua di akar proyek, jalankan npm ci --prefix frontend dan npm run dev --prefix frontend.
+## Features
 
-Vite meneruskan /api/v1 ke Fiber di port 8080. Tabel aplikasi berada di schema lokama. Pilih schema itu di Table Editor Supabase. Kategori awal dimasukkan oleh migrasi. Profil dan produk muncul setelah akun masuk dan menyimpan data.
+| Area | What you can do |
+| --- | --- |
+| Public discovery | Browse the UMKM directory, product catalog, and map. Explore public profiles and find businesses looking for consignment partners. |
+| Partnerships | Publish opportunities, send applications, and agree on prices and revenue shares. Both parties approve the same agreement version before activation. |
+| Inventory and consignment | Track stock by batch, record shipments and partial receipts, request replenishment, handle returns, reconcile inventory, and monitor expiry dates. |
+| Point of sale | Sell store-owned and consigned products in the same checkout. View transaction history, print receipts, and record corrections. |
+| Settlements | Create invoices from consignment sales, log payments, attach evidence, and confirm receipts. |
+| Reports and AI | Review sales, inventory, and partnership performance. When enabled, the AI assistant can answer supported operational questions and prepare opening-stock drafts for review. |
+| Expansion sandbox | Publish expansion plans, express interest, discuss proposals privately, and grant or revoke access to business report summaries. The sandbox does not process real investments or fund transfers. |
+| Communication and support | Chat with partners, receive notifications, submit support tickets, and report public profiles. Administrators can review reports and moderate accounts or content. |
 
-## Alur
+The platform has separate workspaces for **UMKM operators**, **prospective investors**, and **administrators**. Public visitors can use the directory, catalog, and map without signing in.
 
-- Buat akun dan usaha, terbitkan profil, kelola katalog, lalu temukan calon mitra di direktori atau peta.
-- Buat peluang, ajukan kemitraan, lalu aktifkan kesepakatan setelah kedua pihak menyetujui versi yang sama.
-- Catat stok batch, kirim produk, konfirmasi penerimaan sebagian, dan lihat saldo dalam perjalanan.
-- Catat kasir campuran, cetak struk, kelola koreksi, retur, dan rekonsiliasi. Terbitkan tagihan dari penjualan titipan dan konfirmasi setoran yang dilaporkan.
-- Pantau laporan, kedaluwarsa, kesehatan kemitraan, rekomendasi mitra, dan pemenuhan pasokan.
-- Susun rencana ekspansi simulasi, catat minat dan hasil diskusi privat, serta berikan atau cabut izin laporan.
-- Tinjau notifikasi dan laporkan profil ke admin. Role admin ditetapkan melalui pengelolaan database internal.
+## Tech stack
 
-## Konfigurasi opsional dan data demo
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, React Router, and TanStack Query |
+| Interface | Tailwind CSS, project CSS, Radix UI Accordion, Lucide icons, and Motion |
+| Backend | Go 1.26, Fiber v3, and pgx v5 |
+| Database, authentication, and files | Supabase PostgreSQL, Supabase Auth, and Supabase Storage |
+| Maps | Leaflet, OpenStreetMap tiles, and a configurable geocoder that defaults to Photon |
+| Optional AI | OpenAI or Gemini, as configured on the backend |
+| Deployment | Vercel serves the React build and routes API requests to the Go handler |
 
-- Untuk AI, isi AI_PROVIDER=openai, AI_MODEL, dan AI_API_KEY di backend. Aktifkan AI_RECORD_ENABLED atau AI_ANALYZE_ENABLED per kebutuhan. AI Pencatatan saat ini menyiapkan draf stok awal. Tanpa model, analisis menggunakan ringkasan laporan dan stok dapat dicatat manual.
-- Isi SUPABASE_STORAGE_SERVER_CREDENTIAL dengan secret key Supabase di backend/.env dan pada variabel backend Vercel. Migrasi menyiapkan bucket privat lokama-images untuk foto profil dan produk serta lokama-payment-evidence untuk bukti setoran.
-- Unggah foto profil dari Pengaturan > Profil usaha dan foto produk dari Tambah produk atau Edit. Foto menerima JPG, PNG, atau WebP sampai 2 MB. Foto tampil di direktori dan katalog sesuai visibilitas profil dan produk. Tautan gambar dan bukti setoran berlaku dua menit.
-- Nama pemilik, nomor telepon, dan visibilitas nomor diatur melalui Pengaturan > Profil usaha. Nama tampil di detail profil publik. Nomor publik dapat dilihat tanpa login; nomor khusus mitra hanya diberikan kepada pemilik dan mitra aktif melalui API terautentikasi.
-- Untuk melengkapi kontak pada dataset lomba, jalankan `go run ./backend/cmd/seed-owner-contacts` untuk memeriksa data, lalu tambahkan `-apply` untuk menyimpan. Runner mengisi bagian kontak yang kosong dengan nama contoh dan nomor contoh berupa angka berawalan `62`, mempertahankan kontak yang sudah ada, serta mengatur nomor contoh menjadi publik. Flag `-use-runtime-url` memakai `DATABASE_URL` secara eksplisit.
-- Untuk mengisi demo Supabase, siapkan akun Auth `umkm@lokama.com` (atau `toko@example.invalid`), lalu jalankan `go run ./backend/cmd/seed-demo -apply` dari akar proyek. Runner memakai `MIGRATION_DATABASE_URL`, atau `DATABASE_URL` jika kosong, dengan izin mengisi `auth.users` dan schema `lokama`. Tanpa `-apply`, runner hanya memeriksa akun demo dan jumlah data.
-- Seed menyiapkan enam UMKM publik, 18 produk, stok dan mutasinya, tiga kemitraan aktif, 60 struk campuran selama 30 hari terakhir, tagihan, setoran lunas/sebagian/menunggu konfirmasi, permintaan pasokan, peringatan kedaluwarsa, serta rencana ekspansi. Akun UMKM yang sudah ada tetap memakai nama, profil, dan kata sandinya. Lima pemilik usaha fiktif menggunakan alamat `example.invalid` tanpa kata sandi atau identitas login.
-- Seed dapat dijalankan ulang tanpa menggandakan transaksi atau mengatur ulang stok; tanggal data awal tetap dipertahankan. Gunakan `EXPANSION_SANDBOX=true` untuk membuka fitur simulasi. Signup publik tidak memberikan akses calon mitra modal atau admin. Validasi seed dengan `node tests/integration/demo-seed.mjs` setelah dependensi integrasi dipasang.
-- Tambahan demo Jabodetabek: jalankan `go run ./backend/cmd/seed-jabodetabek` untuk memeriksa rencana, atau tambahkan `-apply -verify-login` untuk membuat 25 akun demo, 25 UMKM publik, 150 produk dengan stok, 300 transaksi, dan 25 peluang kemitraan. Fixture berada di `database/seeds/jabodetabek.json` dan `jabodetabek-products.json`, dengan satu produk khas tambahan per usaha di `regional-specialties.json`; setiap usaha memiliki 1–2 tetangga dalam radius 2 km di sembilan kelompok wilayah. Koordinat merupakan lokasi simulasi, bukan alamat usaha nyata.
-- Akun tambahan memakai format singkat `raihan@lokama.com` dan kata sandi demo bersama `demo1234`, sesuai kebutuhan pengujian. Alamat tersebut hanya identitas akun demo Lokama, bukan kotak email yang disediakan. Runner memakai Supabase Admin API dengan kredensial server, mengonfirmasi akun demo tanpa mengirim email, dan menandainya dengan `app_metadata.lokama_demo_batch`. Akun lain dan pengaturan verifikasi signup publik tidak diubah. Daftar akun dibuat di `output/demo/akun-jabodetabek.csv`. Jalankan `node tests/integration/jabodetabek-seed.mjs` untuk memverifikasi fixture, mutasi stok, dan keamanan pengulangan seed.
-- Perluasan Sumatra, Jawa, Bali, dan Lombok: jalankan runner yang sama dengan `-region nusantara -target-public 65 -apply -verify-login`. Fixture `database/seeds/nusantara.json` menambah 34 UMKM, 204 produk dan 408 transaksi; 28 usaha tambahan berada di kategori fesyen, kerajinan, rumah tangga, atau lainnya. Setiap usaha memiliki satu tetangga dalam radius 2 km di 17 kelompok kota. Target 65 menghitung profil publik untuk direktori/peta; profil privat pengguna tetap dipertahankan. `-target-total` tersedia jika ingin memeriksa jumlah seluruh profil, termasuk privat.
-- Akun Nusantara juga memakai format `nama@lokama.com` dengan kata sandi yang sama dan marker `nusantara-v1`; daftar tersedia di `output/demo/akun-nusantara.csv`. Kedua wilayah menggunakan seed SQL bersama dengan namespace ID yang terpisah, sehingga seed ulang tidak menggandakan stok atau transaksi. Uji perluasan dengan `node tests/integration/jabodetabek-seed.mjs nusantara`.
-- Untuk memperpendek email akun demo lama, jalankan `go run ./backend/cmd/seed-jabodetabek -shorten-emails -verify-login` lalu ulangi dengan `-region nusantara`. Runner memeriksa marker dan benturan alamat sebelum memperbarui satu batch melalui Admin API. ID pengguna, password, kepemilikan usaha, katalog dan transaksi dipertahankan; tidak ada email konfirmasi yang dikirim. Jangan gabungkan `-shorten-emails` dengan `-apply`. Pengulangan migrasi akan melewati alamat yang sudah diperbarui.
+## Run locally
 
-## Demo kerja sama dua akun
+### Prerequisites
 
-Pada proyek demo yang sudah disiapkan, gunakan halaman **Masuk** dengan password `demo1234`:
+- Go 1.26, as specified in [go.mod](go.mod)
+- Node.js 24 and npm
+- A Supabase project with Auth, PostgreSQL, and Storage access
 
-| Akun | Email | Peran dalam kerja sama |
-| --- | --- | --- |
-| Toko Roti | `umkm@lokama.com` | Toko penerima titipan dan pencatat penjualan |
-| Brownies Bu Rina | `burina@lokama.com` | Produsen pengirim brownies dan penerima setoran |
+Run commands from the repository root. In PowerShell, create the local environment files:
 
-Buka akun toko di browser biasa dan akun Bu Rina di browser lain atau jendela incognito agar sesi terpisah. Keduanya sudah memiliki kerja sama aktif untuk Brownies Cokelat. Harga jual Rp24.000 per kotak, bagian produsen Rp18.000, dan margin toko Rp6.000. Data contoh mencakup pengiriman, penjualan, tagihan, dan permintaan pasokan; jumlah serta status berubah saat tim bertransaksi.
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
+```
 
-1. Di kedua akun, buka **Kemitraan** untuk melihat mitra dan kesepakatan yang sama.
-2. Di akun Bu Rina, buka **Konsinyasi → Pengiriman** dan kirim stok brownies. Di akun toko, buka halaman yang sama untuk mengonfirmasi penerimaan.
-3. Di akun toko, buka **Kasir**, jual brownies titipan, lalu periksa **Riwayat transaksi**. Lihat perubahan stok serta laporan dari kedua akun.
-4. Di akun Bu Rina, buka **Setoran** untuk menerbitkan tagihan atas penjualan yang belum ditagihkan. Di akun toko, laporkan setoran, lalu kembali ke akun Bu Rina untuk mengonfirmasinya.
-5. Di akun toko, buka **Konsinyasi → Pasokan** untuk meminta tambahan stok. Akun Bu Rina dapat menindaklanjuti permintaan tersebut.
+| File | Variables to configure |
+| --- | --- |
+| `backend/.env` | Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `DATABASE_URL`. Set `MIGRATION_DATABASE_URL` to a direct or session pooler connection with migration permissions. |
+| `frontend/.env` | Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the same Supabase project. Use a publishable or anon key. Leave `VITE_API_BASE_URL` at `/api/v1` for local development. |
 
-Akun `investor@lokama.com` tetap terpisah untuk demo mitra modal. Seed memakai email baru Bu Rina dan tetap mengenali email demo lama tanpa menggandakan usaha atau transaksi. Seed SQL tidak membuat password maupun identitas login Supabase.
+Keep server credentials in backend environment variables. Use a dedicated PostgreSQL runtime login with membership in `lokama_app` and a TLS connection for `DATABASE_URL`. The local `.env` files are ignored by Git.
 
-Untuk riwayat chat contoh, jalankan `go run ./backend/cmd/seed-chat -apply` setelah migrasi dan akun demo siap. Tambahkan `-use-runtime-url` bila ingin memakai `DATABASE_URL`. Seed menambah delapan pesan Toko Roti–Bu Rina serta delapan pesan UMKM–investor dalam rencana simulasi penambahan etalase Toko Roti. Akun `umkm@lokama.com` melihatnya di Chat (tab Mitra dan Investor), sedangkan `investor@lokama.com` melihat percakapan yang sama di Diskusi. Pengulangan seed mempertahankan pesan dan status baca yang sudah ada.
+Inspect and apply the SQL migrations:
 
-Halaman Kemitraan memiliki tab Mitra Aktif, Pengajuan, Peluang Kemitraan, Rekomendasi Mitra, dan Kondisi Mitra. Detail mitra menampilkan Ringkasan, Produk, Kesepakatan, serta Riwayat dari kerja sama yang dipilih. Pengajuan baru memakai tiga langkah: Data Pengajuan, Detail Produk, dan Konfirmasi; setiap produk menghasilkan satu pengajuan. Usulan harga bersifat opsional dan dicantumkan pada pesan, sementara harga final mengikuti kesepakatan bersama.
+```sh
+go run ./backend/cmd/migrate
+go run ./backend/cmd/migrate -apply
+```
 
-Nama, kategori, dan foto usaha memakai profil toko yang sama di setiap halaman. Saldo setoran mencakup penjualan yang belum ditagihkan, dikurangi pembayaran yang sudah dikonfirmasi. Data pengajuan, kemitraan, pengiriman, pasokan, tagihan, dan notifikasi diperbarui otomatis setiap 15 detik selama halaman aktif. Untuk tombol Hubungi Mitra, pastikan migrasi `0013_partner_chat.sql` sudah diterapkan; akses percakapan dibatasi pada mitra yang terhubung.
+The migration runner records checksums and applies migrations in order. The application tables live in the `lokama` schema.
 
-## Uji dan deploy
+Add `http://localhost:5173/app` and `http://localhost:5173/atur-kata-sandi` to the allowed redirect URLs in Supabase Auth. Then start the API and frontend in separate terminals:
 
-Jalankan go test ./..., go vet ./..., dan npm run build --prefix frontend. Untuk regresi lintas modul, pasang dependensi tests/integration, bangun backend ke direktori temporer, lalu jalankan node tests/integration/business-flow.mjs dengan path executable. Suite memakai PostgreSQL dan layanan Auth/Storage tiruan di localhost.
+```sh
+go run ./backend
+```
 
-Handler Go untuk Vercel berada di api/index.go. Hubungkan repo dengan root project pada akar repo, isi variabel backend dan VITE_ melalui pengaturan Vercel, lalu uji URL preview untuk deep link, endpoint /api/v1/ready, email Auth, dan transaksi fiktif. Tinjau akses bucket dan gunakan kredensial runtime khusus sebelum membuka preview ke publik.
+```sh
+npm ci --prefix frontend
+npm run dev --prefix frontend
+```
+
+Open [localhost:5173](http://localhost:5173). Vite proxies `/api/v1` to Fiber on port `8080`. Use `/api/v1/health` to check whether the API is responding and `/api/v1/ready` to check database readiness.
+
+### Optional configuration
+
+- **Media uploads.** Set `SUPABASE_STORAGE_SERVER_CREDENTIAL` on the backend. The migrations configure private buckets for profile and product images (`lokama-images`) and settlement evidence (`lokama-payment-evidence`).
+- **AI assistant.** Set `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` on the backend. Enable `AI_RECORD_ENABLED` or `AI_ANALYZE_ENABLED` for the capabilities you want to use.
+- **Expansion sandbox.** Set `EXPANSION_SANDBOX=true` to enable simulation features.
+
+## Demo workflow
+
+Use a dedicated demo database. After running migrations and setting up the demo Auth accounts, run `go run ./backend/cmd/seed-demo` to inspect the seed plan. Add `-apply` to load sample businesses, products, inventory, and transactions. The runner expects an existing Auth user for `umkm@lokama.com` or `toko@example.invalid`. You can use `go run ./backend/cmd/seed-chat -apply` to add sample conversations once the required demo accounts are ready.
+
+With the Toko Roti and Brownies Bu Rina accounts in separate browser sessions, follow one box of brownies through the workflow:
+
+1. Open **Kemitraan** in both accounts to see the active agreement.
+2. Record a shipment from the producer and confirm receipt from the store in **Konsinyasi → Pengiriman**.
+3. Sell the consigned product in the store's **Kasir** and review its receipt and stock movement.
+4. Issue an invoice from the producer, record the payment from the store, and confirm it from the producer in **Setoran**.
+
+Additional synthetic datasets and media notes live in [database/seeds](database/seeds).
+
+## Checks
+
+Run the backend tests, static checks, and production frontend build from the repository root:
+
+```sh
+go test ./...
+go vet ./...
+npm run build --prefix frontend
+```
+
+To exercise the two-party business workflow using embedded PostgreSQL and mock Auth and Storage services:
+
+```sh
+npm ci --prefix tests/integration
+go build -o ./lokama-integration.exe ./backend
+node tests/integration/business-flow.mjs ./lokama-integration.exe
+```
+
+The integration suite uses local ports `44071` and `44072`. You can delete the generated executable after the test run.
+
+## Deployment
+
+Set the Vercel project root to the repository root. [vercel.json](vercel.json) defines the frontend build and rewrites, and [api/index.go](api/index.go) is the Go entry point. Configure backend and frontend environment variables in Vercel, apply migrations to the target Supabase project, and add the deployment's Auth redirect URLs. On a preview deployment, check a direct link to a frontend route, `/api/v1/ready`, and the sign-in or password-reset flow.
+
+## Repository structure
+
+| Path | Contents |
+| --- | --- |
+| [frontend/](frontend/) | Public pages and role-specific workspaces |
+| [backend/internal/server/](backend/internal/server/) | API routes, authorization, and business logic |
+| [backend/cmd/](backend/cmd/) | Migration and demo data commands |
+| [database/migrations/](database/migrations/) | Versioned PostgreSQL migrations |
+| [database/seeds/](database/seeds/) | Demo fixtures |
+| [tests/](tests/) | Unit and integration checks |
+
+See [PRD_Lokama.md](PRD_Lokama.md) for product requirements and [build.md](build.md) for implementation notes.

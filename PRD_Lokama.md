@@ -1,20 +1,20 @@
-# PRD Lokama v2.0 — Product & Technical Specification
+# PRD Lokama — Kebutuhan Produk dan Spesifikasi Teknis
 
 Dokumen kebutuhan produk untuk pembangunan aplikasi web kompetisi Techcomfest 2027, subtema Economy and Digital Empowerment.
 
 | Informasi | Nilai |
 | --- | --- |
 | Nama produk | Lokama; menggantikan nama kerja TemuLapak |
-| Versi | 2.0 (usulan pengembangan dari v1.0) |
-| Tanggal | 30 November 2026 |
-| Status | Draft siap review teknis; belum diuji atau disetujui sebagai skema final |
+| Versi | 2.1 (pembaruan sesuai aplikasi web) |
+| Tanggal | 14 Desember 2026 |
+| Status | Sinkronisasi dengan kode aplikasi. Hasil uji rilis dicatat terpisah. |
 | Cakupan | Seluruh kebutuhan v1.0, desain data logis, API, transaksi, UI, pengujian, dan deployment |
 | Pengguna dokumen | Tim produk, desain, frontend, backend, dan penguji |
 | Format | Markdown; tidak dibuatkan PDF |
 
 Lokama membantu UMKM menemukan mitra penjualan, menjalankan konsinyasi, serta mencatat penjualan produk sendiri dan titipan dalam satu aplikasi. Rekam usaha digunakan untuk analisis AI, evaluasi kemitraan, dan penyusunan rencana ekspansi. Penjajakan pendanaan pada versi lomba menggunakan simulasi dan belum memproses investasi nyata.
 
-Dokumen ini menggantikan acuan nama dan cakupan pada PDF TemuLapak versi 1.0. PDF dan mockup lama tidak diubah. Perubahan paling baru yang harus dibawa ke implementasi adalah kasir campuran, penyederhanaan role, penambahan rekomendasi mitra, monitor kemitraan, peringatan kedaluwarsa, serta nama Lokama.
+Revisi ini mencatat perilaku yang tersedia pada aplikasi web Lokama. Kebutuhan produk dan skenario penerimaan yang masih relevan dipertahankan. Rancangan teknik dan rencana rilis lama diberi konteks historis agar tidak dibaca sebagai kontrak aplikasi saat ini.
 
 **Panduan baca:** bagian 1-9 menjelaskan produk dan pengalaman pengguna; bagian 10-12 memuat kebutuhan serta aturan bisnis; bagian 13-19 menjadi acuan data dan teknis; bagian 20-27 menjelaskan evaluasi, pengujian, pembangunan, risiko, dan keputusan terbuka.
 
@@ -36,9 +36,9 @@ Dokumen ini menggantikan acuan nama dan cakupan pada PDF TemuLapak versi 1.0. PD
 - [Urutan pembangunan](#23-tahapan-pelaksanaan-dan-gerbang-kualitas).
 - [Keputusan yang masih terbuka](#25-keputusan-yang-masih-terbuka).
 
-### Tambahan v2.0 — panduan implementasi
+### Acuan implementasi dan rancangan teknis
 
-Bagian 1–27 dipertahankan dari PRD v1.0 sebagai baseline kebutuhan. Bagian 28–39 memperinci desain teknis sebagai **usulan implementasi**, bukan keputusan baru yang sudah disetujui. Nama brand resmi adalah **Lokama** (L kapital, tanpa titik). Nama tabel, rute dan identifier kode boleh memakai huruf kecil sesuai konvensi. AI Pencatatan dan AI Analis tetap dua fungsi terpisah. Jika tambahan teknis bertentangan dengan baseline, ikuti FR dan aturan bisnis v1.0 sampai tim menyetujui perubahan.
+Bagian 1–27 menjelaskan kebutuhan dan perilaku produk. Bagian 28–39 memuat rancangan teknis baseline dengan pembaruan pada halaman dan AI. Rancangan yang belum diverifikasi tetap berstatus usulan. Saat ada perbedaan, gunakan [router frontend](frontend/src/app/App.tsx), [handler API](backend/internal/server), dan [migrasi SQL](database/migrations) untuk mengetahui implementasi saat ini. Ikuti [README](README.md) untuk menjalankan proyek.
 
 - [28. Arsitektur implementasi](#28-arsitektur-implementasi)
 - [29. ERD dan kamus data](#29-erd-dan-kamus-data)
@@ -159,7 +159,7 @@ Semua fitur inti yang disepakati tetap dalam target produk. Prioritas menentukan
 | Prioritas | Modul |
 | --- | --- |
 | P0 | Auth dan usaha; produk dan stok; direktori serta peta; peluang; pengajuan dan kesepakatan; pengiriman dan penerimaan; kasir campuran; retur, selisih, dan setoran; laporan dasar serta isolasi data |
-| P1 | Rekomendasi mitra; monitor kemitraan; peringatan kedaluwarsa; AI teks dan AI analis; permintaan pasokan; notifikasi; impor produk; admin minimum |
+| P1 | Rekomendasi mitra; monitor kemitraan; peringatan kedaluwarsa; AI teks dan AI analis; permintaan pasokan; notifikasi; bantuan dan moderasi admin |
 | P2 | Rencana ekspansi, akses laporan, ruang diskusi, dan hasil diskusi simulasi |
 
 Jika waktu tidak cukup, kurangi keluasan demo dan laporkan fitur yang belum selesai. Jangan menampilkan tombol seolah berfungsi jika belum diimplementasikan. Ekspansi menunggu operasional dan laporan stabil.
@@ -168,98 +168,59 @@ Jika waktu tidak cukup, kurangi keluasan demo dan laporkan fitur yang belum sele
 
 ### 7.1 Navigasi publik
 
-**Lokama | Beranda | Jelajahi | Kemitraan | Peta UMKM | Peluang Ekspansi | Tentang Kami | Masuk | Daftar UMKM**
+Logo Lokama, Beranda, dropdown Jelajahi (Direktori UMKM dan Katalog Produk), dropdown Kemitraan (Peluang Kemitraan dan Cara Kerja Konsinyasi), Peta UMKM, Peluang Ekspansi, dan Tentang Kami. Pengunjung melihat Masuk dan Daftar. Pengguna yang sudah masuk melihat akses Dashboard sesuai akun. Navbar tetap di atas saat menggulir dan memakai menu ringkas pada layar kecil. Pada desktop, batas konten navbar sejajar dengan hero dan bidang putih saat menggulir lebih lebar dari kontennya.
 
-| Menu | Isi |
-| --- | --- |
-| Beranda | Landing page |
-| Jelajahi, dropdown | Direktori UMKM; katalog produk untuk kemitraan |
-| Kemitraan, dropdown | Peluang kerja sama; cara kerja konsinyasi |
-| Peta UMKM | Halaman peta tersendiri, bukan hero landing |
-| Peluang Ekspansi | Ringkasan rencana simulasi yang disetujui untuk dibagikan |
-| Tentang Kami | Tujuan, alur, dan batas layanan |
-| Masuk atau Daftar UMKM | Auth serta onboarding |
-
-Pada layar kecil, menu masuk ke drawer yang dapat diakses keyboard. Setelah login, tampilkan Dashboard dan menu akun. Pengguna yang sudah memiliki usaha tidak perlu melihat CTA pendaftaran usaha sebagai aksi utama.
+Footer publik memuat identitas Lokama, tautan jelajah, kemitraan, akun dan bantuan, Kebijakan Privasi, Syarat dan Ketentuan, serta Kembali ke atas.
 
 ### 7.2 Navigasi dashboard UMKM
 
-- Ringkasan.
-- Kasir.
-- Produk dan Stok: produk sendiri, titipan masuk, titipan keluar, batch, impor.
-- Kemitraan: pengajuan, mitra aktif, kesepakatan, kondisi kemitraan.
-- Konsinyasi: pengiriman, penerimaan, penjualan, retur, rekonsiliasi.
-- Setoran: kewajiban sebagai toko dan tagihan sebagai produsen.
-- Laporan.
-- AI Analis dan Catat dengan AI.
-- Permintaan Pasokan.
-- Ekspansi.
-- Notifikasi dan Pengaturan.
-
-Kasir adalah halaman untuk mencatat transaksi. Dashboard adalah ringkasan hasil dan tindak lanjut. Keduanya memakai data yang sama tanpa input ulang.
-
-### 7.3 Daftar halaman dan usulan rute
-
-| Halaman | Usulan rute |
+| Kelompok | Modul |
 | --- | --- |
-| Beranda | `/` |
-| Direktori, katalog, detail usaha | `/umkm`, `/produk`, `/umkm/:slug` |
-| Peta | `/peta` |
-| Peluang dan detail | `/kemitraan/peluang`, `/kemitraan/peluang/:id` |
-| Cara kerja dan tentang | `/cara-kerja`, `/tentang` |
-| Peluang ekspansi dan detail | `/ekspansi`, `/ekspansi/:id` |
-| Auth | `/masuk`, `/daftar`, `/lupa-kata-sandi` |
-| Onboarding | `/onboarding` |
-| Ringkasan dan kasir | `/app`, `/app/kasir` |
-| Produk, stok, dan impor | `/app/produk`, `/app/stok`, `/app/produk/impor` |
-| Kemitraan dan detail | `/app/kemitraan`, `/app/kemitraan/:id` |
-| Pengiriman, retur, rekonsiliasi | `/app/konsinyasi/pengiriman`, `/app/konsinyasi/retur`, `/app/konsinyasi/rekonsiliasi` |
-| Setoran dan laporan | `/app/setoran`, `/app/laporan` |
-| AI | `/app/ai` |
-| Pasokan dan ekspansi | `/app/pasokan`, `/app/ekspansi` |
-| Diskusi | `/app/diskusi/:id` |
-| Pengaturan dan notifikasi | `/app/pengaturan`, `/app/notifikasi` |
-| Area calon mitra modal | `/mitra-modal`, `/mitra-modal/diskusi` |
-| Admin | `/admin` |
+| Penjualan | Dashboard, Kasir, Riwayat transaksi, dan koreksi |
+| Inventori | Produk dan Persediaan. Persediaan memiliki Stok Sendiri, Titipan Masuk, Titipan Keluar, Mutasi Stok, Kedaluwarsa, dan Rekonsiliasi |
+| Kemitraan | Mitra Aktif, Pengajuan, Peluang Kemitraan, Rekomendasi Mitra, dan Kondisi Mitra. Konsinyasi mencakup Pengiriman, Retur, dan Permintaan Barang. Setoran mencakup Tagihan Masuk, Tagihan Keluar, dan Riwayat Setoran |
+| Analisis & Pertumbuhan | Laporan dan Ekspansi |
+| Lintas modul | Chat mitra dan investor, notifikasi, Asisten AI, bantuan, pengaturan profil usaha, dan keamanan akun |
 
-Rute adalah usulan implementasi. Dropdown tidak boleh berisi menu buntu. Semua aksi privat membawa pengguna ke login dan mengembalikannya ke tujuan awal setelah login berhasil.
+### 7.3 Daftar halaman dan rute
+
+| Halaman | Rute yang tersedia |
+| --- | --- |
+| Beranda, direktori, katalog, detail usaha, peta | `/`, `/umkm`, `/produk`, `/umkm/:slug`, `/peta` |
+| Peluang kemitraan, cara kerja, tentang | `/kemitraan/peluang`, `/cara-kerja`, `/tentang` |
+| Peluang ekspansi publik dan detail | `/ekspansi`, `/ekspansi/:id` |
+| Privasi, ketentuan, pusat bantuan | `/privasi`, `/ketentuan`, `/bantuan` |
+| Akun dan onboarding | `/masuk`, `/daftar`, `/daftar/umkm`, `/daftar/investor`, `/lupa-kata-sandi`, `/atur-kata-sandi`, `/onboarding` |
+| Dashboard, kasir, riwayat, koreksi | `/app`, `/app/kasir`, `/app/kasir/riwayat`, `/app/kasir/riwayat/:id`, `/app/kasir/koreksi` |
+| Produk, persediaan, kedaluwarsa, rekonsiliasi | `/app/produk`, `/app/stok`, `/app/stok/kedaluwarsa`, `/app/konsinyasi/rekonsiliasi` |
+| Kemitraan dan peluang | `/app/kemitraan`, `/app/peluang`, `/app/kemitraan/rekomendasi`, `/app/kemitraan/kondisi` |
+| Pengiriman, retur, permintaan barang, setoran | `/app/konsinyasi/pengiriman`, `/app/konsinyasi/retur`, `/app/pasokan`, `/app/setoran` |
+| Laporan, AI, ekspansi, diskusi | `/app/laporan`, `/app/ai`, `/app/ekspansi`, `/app/diskusi/:id` |
+| Chat, notifikasi, bantuan, pengaturan | `/app/chat`, `/app/notifikasi`, `/app/bantuan`, `/app/pengaturan` |
+| Investor | `/mitra-modal`, `/mitra-modal/:section`, `/mitra-modal/diskusi/:id` |
+| Admin | `/admin`, `/admin/:section` |
+
+Acuan rute aktif ada di [App.tsx](frontend/src/app/App.tsx).
 
 ## 8. Landing page dan sistem visual
 
-### 8.1 Arah desain yang disepakati
+### 8.1 Identitas visual
 
-Referensi terakhir memakai biru elektrik, indigo, lavender, sudut membulat, foto UMKM, dan gradasi lembut. Gunakan identitas **Lokama**, bukan TemuLapak atau nama produk referensi. Jangan kembali ke rancangan serif dan teal pertama.
-
-Usulan token warna untuk implementasi:
-
-| Peran | Warna |
-| --- | --- |
-| Primary | `#2454F5` |
-| Indigo pendukung | `#4338DC` |
-| Lavender | `#B7B5F5` |
-| Teks utama | `#172B4D` |
-| Latar | `#FFFFFF` dan `#F3F6FB` |
-| Sukses | Hijau dengan kontras memadai |
-| Peringatan dan kesalahan | Warna semantik disertai teks dan ikon, tidak hanya warna |
-
-Hex biru, indigo, dan lavender adalah perkiraan arah visual dari referensi, bukan hasil sampel piksel. Gradasi boleh dipakai sebagai aksen hero dan CTA sesuai preferensi pengguna; area tabel serta formulir tetap tenang dan terbaca. Usulan font: Plus Jakarta Sans. Pilihan font final harus memeriksa lisensi dan keterbacaan.
+Lokama menggunakan Plus Jakarta Sans, aksen ungu, latar lavender lembut, kartu terang, serta ikon Lucide. Ilustrasi hero memperlihatkan dua pelaku usaha lokal menyerahkan produk. Aksen ungu menonjolkan frasa “kembangkan usaha”. Dashboard UMKM, investor, dan admin menggunakan pola navigasi ruang kerja yang serupa dengan isi sesuai peran.
 
 ### 8.2 Susunan landing
 
-1. Navbar berfungsi.
-2. Hero dua kolom, copy kiri dan foto atau ilustrasi UMKM kanan.
-3. Pencarian usaha, produk, atau kota.
-4. Dua jalur: Punya produk dan Punya toko. Keduanya mengarah ke kebutuhan awal, bukan memisahkan role akun permanen.
-5. Contoh peluang kemitraan.
-6. Cuplikan kasir campuran, konsinyasi, stok, dan setoran.
-7. Rekomendasi mitra, kondisi kemitraan, dan kedaluwarsa.
-8. Contoh AI pencatatan dan analis.
-9. Penjelasan singkat rencana ekspansi simulasi.
-10. CTA pendaftaran dan footer tentang, privasi, ketentuan, bantuan.
+1. Navbar publik.
+2. Hero “Temukan mitra, kembangkan usaha bersama.” dengan Mulai Sekarang dan Jelajahi UMKM.
+3. Statistik direktori dari data aplikasi.
+4. Cara Kerja Titip Jual.
+5. Delapan fitur utama: Kasir Digital, Manajemen Persediaan, Kemitraan, Konsinyasi, Setoran, Laporan & Analisis, Asisten AI, dan Ekspansi Usaha.
+6. Demo interaktif kasir dan dashboard Kedai Sore. Jumlah brownies dapat diubah untuk melihat total dan pembagian hasil pada kedua cuplikan. Angka ini adalah data contoh.
+7. Jelajahi UMKM dan produk lokal dengan pencarian, kartu, tautan katalog, serta jalur Punya produk dan Punya toko.
+8. Peluang Titip Jual dan pengenalan Ekspansi Usaha.
+9. FAQ, ajakan mendaftar, dan footer publik.
 
-Usulan copy hero: **Perluas pasar, kelola toko, tumbuh bersama mitra.** Pendukung: **Temukan mitra titip jual, catat penjualan produk sendiri dan titipan, serta pahami perkembangan usahamu melalui Lokama.** CTA: Daftar UMKM dan Lihat Demo.
-
-Tidak ada angka adopsi, testimoni, badge verifikasi, peningkatan penjualan, atau janji hasil tanpa dasar. Contoh UI diberi label Data contoh. Peta ada di halaman terpisah. Data fiktif tidak otomatis menjawab interpretasi panitia tentang larangan promosi; jangan mengklaim kepatuhan lomba yang belum dikonfirmasi.
+Peta tetap memiliki halaman mandiri. Statistik yang tercakup pada data demo tidak digunakan sebagai klaim adopsi atau dampak bisnis.
 
 ## 9. Alur pengguna menyeluruh
 
@@ -269,11 +230,11 @@ Daftar → lengkapi usaha → buat produk → cari toko/direktori/peta/rekomenda
 
 ### 9.2 Toko menjalankan penjualan
 
-Daftar → masukkan produk sendiri atau impor → pasang peluang mencari produk → sepakati kemitraan → terima titipan → lakukan satu transaksi kasir campuran → stok dan kewajiban terbarui → tangani kedaluwarsa/retur/selisih → bayar setoran di luar aplikasi dan catat → produsen konfirmasi → ajukan tambahan pasokan.
+Daftar → tambahkan produk sendiri → pasang peluang mencari produk → sepakati kemitraan → terima titipan → lakukan satu transaksi kasir campuran → stok dan kewajiban terbarui → tangani kedaluwarsa/retur/selisih → bayar setoran di luar aplikasi dan catat → produsen konfirmasi → ajukan tambahan pasokan.
 
 ### 9.3 Penjajakan ekspansi simulasi
 
-UMKM membuat rencana → memilih ringkasan yang dibagikan → calon mitra modal meminta diskusi → UMKM menerima atau menolak → memberi izin laporan tertentu → pesan, dokumen, dan jadwal pertemuan → hasil diskusi: perlu perbaikan, ditutup, atau lanjut pemeriksaan usaha. Tidak ada komitmen investasi, kontrak, atau pencairan.
+UMKM membuat rencana → memilih ringkasan yang dibagikan → calon mitra modal meminta diskusi → ruang diskusi privat tersedia → UMKM dapat memberi izin laporan tertentu → pesan, dokumen, dan jadwal pertemuan → hasil diskusi: perlu perbaikan, ditutup, atau lanjut pemeriksaan usaha. Tidak ada komitmen investasi, kontrak, atau pencairan.
 
 ## 10. Kebutuhan fungsional
 
@@ -282,16 +243,17 @@ Setiap ID di bagian ini adalah kebutuhan yang harus dapat diuji. Kriteria peneri
 ### FR-01 Akun dan onboarding
 
 - Login, pendaftaran email dan kata sandi, keluar, pemulihan kata sandi, serta verifikasi email menggunakan Supabase Auth.
-- Pilihan Pengelola UMKM atau Calon Mitra Modal. Admin hanya ditetapkan melalui mekanisme internal.
+- Pendaftaran terpisah untuk UMKM dan investor simulasi. Pendaftaran investor mengikuti status sandbox di server. Admin ditetapkan melalui mekanisme internal. Login Google tersedia jika penyedia OAuth terkonfigurasi.
 - Pengelola melengkapi satu usaha; draft profil dapat disimpan sebelum dipublikasikan.
-- Detail wajib usulan: nama usaha, kategori, kota/wilayah, penanggung jawab, dan kontak bisnis. Alamat lengkap tidak otomatis publik.
+- Pengaturan Profil Usaha mencakup informasi usaha, foto, peran kemitraan, kontak, alamat dan titik peta, serta visibilitas. Tab Keamanan Akun menampilkan email sesi dan memungkinkan penggantian kata sandi dengan verifikasi kata sandi lama.
 - Sesi kedaluwarsa menampilkan permintaan login tanpa membuat transaksi tersimpan dua kali.
 
 **Penerimaan:** akun baru mencapai dashboard; email pemulihan tidak membocorkan keberadaan akun; pengguna tidak dapat menjadikan dirinya admin; satu pemilik tidak membuat duplikat usaha akibat klik ulang.
 
 ### FR-02 Profil usaha dan katalog
 
-- Profil memuat nama, slug, deskripsi, kategori, area layanan, foto, kontak yang disetujui untuk publik, jam operasional opsional, dan status terbuka untuk kerja sama.
+- Profil memuat nama usaha, slug, deskripsi, kategori, kota, foto, kontak, tipe kemitraan, dan lokasi usaha. Alamat usaha yang diisi dapat tampil pada profil publik dan titik lokasi dapat tampil di peta.
+- Pengelola memilih apakah nomor telepon dapat dilihat semua pengunjung profil atau hanya mitra aktif.
 - Produk memuat pemilik asal, SKU internal, nama, foto, kategori, satuan, harga jual sendiri bila ada, status aktif, serta atribut masa simpan.
 - Produk sendiri dapat privat atau ditawarkan ke mitra. Produk titipan tidak boleh diklaim sebagai produk milik toko.
 - Katalog publik hanya berisi produk yang diizinkan pemilik untuk ditampilkan. Harga mitra terperinci dapat dibatasi ke pihak yang sedang bernegosiasi.
@@ -301,21 +263,14 @@ Setiap ID di bagian ini adalah kebutuhan yang harus dapat diuji. Kriteria peneri
 
 ### FR-03 Impor banyak produk
 
-- Usulan format awal: CSV dan XLSX satu sheet dengan kolom SKU, nama, kategori, satuan, harga, dan stok awal. Gambar ditambahkan terpisah.
-- Sediakan file contoh kolom, pratinjau, validasi per baris, dan ringkasan sebelum konfirmasi.
-- SKU dibandingkan dalam usaha yang sama; default tidak menimpa produk yang sudah ada. Baris duplikat ditolak dengan penjelasan.
-- Impor hanya produk sendiri. Stok titipan masuk harus berasal dari penerimaan yang disepakati.
-- Usulan batas awal 500 baris dan 5 MB; dapat disesuaikan setelah pengujian.
-- Gagal validasi tidak menulis sebagian data tanpa penjelasan; usulan default satu konfirmasi bersifat atomik.
-
-**Penerimaan:** dua usaha boleh memakai SKU sama; SKU ganda dalam satu usaha ditandai; mengirim konfirmasi impor ulang tidak menggandakan stok awal.
+**Dihentikan pada versi web saat ini.** Pengelola menambah dan mengedit produk satu per satu di modul Produk. Stok awal dicatat dari Persediaan atau melalui draf stok awal Asisten AI bila fitur diaktifkan. ID FR dipertahankan untuk keterlacakan rancangan lama.
 
 ### FR-04 Direktori, pencarian, dan peta
 
 - Direktori mencari nama usaha, produk, dan wilayah; filter kategori, posisi kemitraan, area, serta status menerima mitra.
-- Pagination dan pencarian memiliki empty, loading, error, serta reset filter.
+- Pagination dan pencarian memiliki keadaan kosong, memuat, gagal, serta reset filter. Urutan Terbaru memakai waktu pembuatan. Kartu UMKM dan produk menampilkan tanggal Ditambahkan apabila tanggal tersedia dalam respons API.
 - Peta adalah halaman tersendiri dengan marker, daftar hasil, filter, popup profil, dan tombol membuka detail.
-- Lokasi dipilih manual; izin lokasi perangkat opsional. Penolakan izin tidak menghalangi penelusuran wilayah.
+- Alamat usaha dapat dicari lewat saran dengan koordinat. Pengelola dapat memilih titik lewat peta atau memakai Lokasi Saya. Izin lokasi perangkat bersifat opsional.
 - Usaha rumahan dapat memakai titik perkiraan area. Jarak ke titik perkiraan diberi label perkiraan, bukan alamat atau jarak rute pasti.
 - Aturan public location dihormati di API, bukan hanya pada marker.
 - Jika tile gagal, daftar usaha dan pencarian tetap dapat dipakai. Attribution penyedia peta ditampilkan.
@@ -470,35 +425,28 @@ Setiap ID di bagian ini adalah kebutuhan yang harus dapat diuji. Kriteria peneri
 - Produsen melihat penjualan produknya di mitra, stok keluar, dan tagihan; toko melihat penjualan kasir dan kewajibannya.
 - Filter tanggal, produk, mitra, dan jenis kepemilikan. Klik metrik membuka daftar sumber dengan filter sama.
 - Tampilkan data terkini atau waktu pembaruan. Transaksi batal dan koreksi diperlakukan sesuai waktu/peristiwa agar jumlah dapat direkonsiliasi.
-- Usulan ekspor awal CSV untuk laporan dan ringkasan setoran; tautan ekspor privat memerlukan akses yang masih aktif.
+- Laporan dapat diunduh sebagai CSV dari bagian laporan yang dipilih. Akses laporan investor tetap mengikuti persetujuan pada ruang diskusinya.
 
 **Penerimaan:** angka penjualan campuran sesuai FR-10; produk mitra tidak terbuka ke mitra lain; transaksi di batas hari memakai zona waktu usaha; total filter cocok dengan item sumber.
 
 ### FR-18 AI pencatatan teks
 
-- Input bahasa Indonesia seperti Brownies di Kedai Sore terjual 18, mau retur 2.
-- Model mengembalikan objek terstruktur: intent, referensi produk/mitra kandidat, jumlah, tanggal, dan field yang belum jelas.
-- Nama ambigu, satuan tidak didukung, tanggal tidak jelas, atau beberapa kandidat meminta klarifikasi. Model tidak mengarang ID produk.
-- Penjualan dan pengajuan retur pada kalimat yang sama ditampilkan sebagai dua draf dengan konsekuensi berbeda, bukan satu transaksi otomatis.
-- Backend menyelesaikan ID dan memvalidasi stok, kesepakatan, harga, serta akses. Harga/komisi tidak ditentukan model.
-- Konfirmasi pengguna memanggil endpoint bisnis yang sama dengan form manual, dengan idempotency dan pemeriksaan ulang kondisi terbaru.
-- Jika AI tidak tersedia, form manual tetap berfungsi. Draft belum dikonfirmasi tidak mengubah data.
-- Foto nota/OCR ditunda setelah teks stabil; tidak dianggap wajib rilis ini.
+- Asisten AI tersedia melalui panel dashboard dan halaman `/app/ai`. Mode pencatatan bekerja dalam percakapan yang sama dengan pertanyaan analisis.
+- Aksi pencatatan yang didukung adalah **menyiapkan atau memperbarui draf stok awal produk milik sendiri**, termasuk jumlah, kode batch, dan kedaluwarsa bila diberikan.
+- Pengguna dapat meninjau, memperbaiki, membatalkan, atau mengonfirmasi draf. Data stok baru berubah setelah konfirmasi lolos validasi server.
+- Kasir, penyesuaian stok, penerimaan titipan, retur, pengiriman, dan tagihan tetap memakai modul operasional masing-masing.
 
-**Penerimaan:** kalimat contoh menghasilkan penjualan 18 dan pengajuan retur 2 yang terpisah; stok 10 tidak dapat dijual 18; retry AI tidak membuat transaksi; instruksi dalam teks tidak dapat memperluas akses.
+**Penerimaan:** draf yang belum dikonfirmasi tidak menambah stok. Produk ambigu meminta klarifikasi. Draft dan riwayat percakapan dibatasi pada akun yang berwenang.
 
 ### FR-19 AI analis
 
-- Tiga fokus: performa produk, performa mitra, dan dasar ekspansi.
-- Backend menyiapkan metrik terotorisasi dengan filter, periode, dan referensi sumber. Model menjelaskan kumpulan fakta tersebut melalui operasi baca yang diizinkan.
-- Tidak ada arbitrary SQL, akses seluruh tabel, atau fungsi AI yang langsung mengubah hak/keuangan.
-- Jawaban: temuan, angka pendukung, periode, keterbatasan, saran tindakan, dan tautan laporan.
-- Bedakan korelasi dan dugaan penyebab. Naiknya retur bukan bukti toko berbuat curang.
-- Data kosong, data singkat, atau denominasi tidak sesuai menghasilkan penjelasan keterbatasan, bukan angka rekaan.
-- Analisis ekspansi membedakan permintaan awal, pasokan disepakati, dan penjualan selesai. Tidak mengeluarkan skor kelayakan investasi, jaminan return, atau rekomendasi keputusan keuangan personal.
-- Usulan batas awal 20 permintaan per usaha per hari, prompt ringkas, timeout, dan log biaya agregat; kuota dapat direvisi setelah uji. Provider/model belum dipilih.
+- Asisten dapat menjawab pertanyaan operasional tentang ringkasan penjualan, produk terlaris, persediaan, batch kedaluwarsa, kemitraan, dan setoran.
+- Backend membatasi akses bacaan pada data usaha yang berwenang dan menghitung angka dari data sistem. Penyedia model dipilih melalui konfigurasi server.
+- Riwayat percakapan dapat dimuat kembali dan dihapus dari Asisten AI. Data yang terbatas atau permintaan di luar cakupan ditangani tanpa mengarang angka.
+- AI tidak diberi kewenangan mengubah transaksi keuangan atau mengambil keputusan investasi.
+- Laporan dan form manual tetap menjadi alur operasional ketika AI tidak tersedia.
 
-**Penerimaan:** setiap angka pada jawaban dapat dipetakan ke fakta sistem; prompt meminta laporan usaha lain ditolak; output manipulatif tidak dapat memanggil aksi; timeout menampilkan pilihan Lihat laporan tanpa merusak navigasi.
+**Penerimaan:** pertanyaan tentang usaha lain tidak membuka data privat. Jawaban dan rujukannya memakai data yang tersedia pada akun tersebut.
 
 ### FR-20 Permintaan tambahan pasokan
 
@@ -524,16 +472,12 @@ Setiap ID di bagian ini adalah kebutuhan yang harus dapat diuji. Kriteria peneri
 
 ### FR-22 Minat, akses laporan, dan ruang diskusi
 
-- Calon mitra modal menekan Minat Berdiskusi, mengisi perkenalan dan pertanyaan. Ini bukan komitmen modal.
-- Pengelola menerima atau menolak. Penerimaan membuka ruang privat dan tidak sekaligus membuka semua laporan.
-- Akses laporan berupa grant spesifik: penerima, dokumen/versi, tujuan, tanggal pemberian, kedaluwarsa usulan 7 hari, serta pencabutan.
-- Setiap unduhan baru memeriksa grant. URL lampiran privat berumur pendek; pencabutan tidak dapat menarik salinan yang telah diunduh dan hal tersebut dijelaskan saat berbagi.
-- Ruang diskusi berisi pesan, permintaan dokumen, catatan perbaikan, dan usulan jadwal pertemuan. Penjadwalan adalah catatan, belum integrasi kalender.
-- Hasil: Perlu perbaikan rencana, Tidak dilanjutkan, atau Lanjut pemeriksaan usaha. Hasil terakhir belum persetujuan investasi.
-- Tidak ada tombol Investasi sekarang, pembelian unit, persetujuan pendanaan, kontrak investasi, pencairan, atau pembagian hasil investasi.
-- Tidak menyediakan alur pengalihan ke WhatsApp untuk menyelesaikan investasi dengan klaim bebas tanggung jawab. Kontak bisnis publik untuk kemitraan tidak berarti jalur investasi sah.
+- Investor simulasi menyatakan minat pada rencana yang telah diterbitkan. Sistem membuka atau menemukan diskusi privat untuk pasangan investor dan rencana tersebut tanpa langkah penerimaan terpisah.
+- Diskusi dan akses laporan berjalan terpisah. Investor meminta akses ke ringkasan laporan dan UMKM dapat menyetujui, menolak, atau mencabutnya. Server memeriksa hak akses dan masa berlaku setiap kali laporan dibuka.
+- Peserta bisa mengirim pesan dan mengusulkan jadwal pertemuan. Hasil penjajakan dapat dicatat untuk riwayat.
+- Seluruh alur bersifat simulasi tanpa transaksi dana, kontrak investasi, atau pencairan.
 
-**Penerimaan:** calon mitra modal lain tidak membuka ruang yang bukan miliknya; grant ditolak/kedaluwarsa tidak mengakses file; menekan minat dua kali tidak membuat dua ruang; status terakhir tidak menyatakan berhasil didanai.
+**Penerimaan:** pengiriman minat berulang tidak membuat ruang ganda. Akun di luar ruang tidak dapat membuka percakapan. Akses laporan yang ditolak, dicabut, atau kedaluwarsa tidak dapat digunakan.
 
 ### FR-23 Notifikasi
 
@@ -547,8 +491,8 @@ Setiap ID di bagian ini adalah kebutuhan yang harus dapat diuji. Kriteria peneri
 
 ### FR-24 Admin minimum dan bantuan
 
-- Daftar akun/usaha, konten yang dilaporkan, alasan laporan, tindakan, dan audit.
-- Sembunyikan listing atau suspend akun dengan alasan. Suspend menutup aksi baru sesuai kebijakan tanpa menghapus bukti atau kewajiban berjalan.
+- Pusat Bantuan menyediakan tiket ke admin, balasan, riwayat, dan pelaporan profil UMKM. Tautan Lupa kata sandi langsung membuka halaman pemulihan. Halaman publik menyediakan panduan dan meminta login sebelum pengiriman.
+- Admin melihat ringkasan, UMKM, investor, katalog produk, kemitraan, peluang ekspansi, laporan pengguna, tiket bantuan, log aktivitas, dan pengaturan. Aksi moderasi mengikuti akses admin dan tercatat.
 - Pengguna tetap dapat mengajukan bantuan terkait penyelesaian kewajiban; akses read-only atau bantuan pemulihan ditentukan admin secara tercatat.
 - Admin tidak mengubah tagihan, menyetujui selisih, atau memindahkan dana atas nama kedua pihak.
 - Tidak ada badge Verifikasi usaha atau investasi tanpa proses verifikasi yang didefinisikan dan dibuktikan.
@@ -573,7 +517,7 @@ Tabel ini adalah usulan perilaku implementasi yang melengkapi alur yang disepaka
 | Pembayaran | Dilaporkan → Dikonfirmasi/Ditolak; tidak ditimpa setelah final |
 | Pasokan | Diajukan → Alternatif/Disepakati/Ditolak/Ditarik → Dipenuhi sebagian/Dipenuhi; referensi ke pengiriman |
 | Ekspansi | Draft → Dibagikan → Ditarik/Diarsipkan; revisi menyimpan versi |
-| Diskusi | Diminta → Diterima/Ditolak → Aktif → Hasil diskusi; hasil dapat diperbarui dengan riwayat |
+| Diskusi | Minat dikirim → Ruang aktif → Hasil penjajakan atau ruang ditutup |
 | Akses laporan | Diminta → Disetujui/Ditolak → Kedaluwarsa/Dicabut |
 
 Setiap transisi memeriksa aktor, versi terakhir, status awal, dan data wajib. Request terhadap versi usang mengembalikan konflik yang dapat dipahami dan meminta refresh.
@@ -688,7 +632,7 @@ Untuk analis, gunakan kasus metrik kosong, retur meningkat, pembayaran tertunda,
 
 ### 16.2 Transparansi pengguna
 
-- Pemilik mengatur data yang dipublikasikan dan grant laporan; kontak pribadi tidak otomatis menjadi kontak bisnis publik.
+- Pemilik mengatur visibilitas profil, nomor telepon, dan akses laporan investor. Kebijakan Privasi menjelaskan pemrosesan data dan layanan pihak ketiga. Pengguna dapat mengajukan permintaan terkait data melalui tiket bantuan.
 - Label Ketersediaan berdasarkan catatan, Data contoh, Permintaan belum disepakati, dan Proyeksi ditampilkan dekat konteksnya.
 - Penghapusan akun tidak menghapus sepihak bukti dan kewajiban dua pihak. Usulan akun dinonaktifkan, data publik disembunyikan, dan permintaan penghapusan/retensi ditangani sesuai kebijakan yang perlu ditelaah.
 - UI tidak menjanjikan penyelesaian sengketa oleh admin atau jaminan kebenaran seluruh data usaha.
@@ -705,20 +649,19 @@ Rujukan konteks, bukan kesimpulan bahwa Lokama telah patuh: [POJK 17/2025](https
 
 ## 17. Arsitektur teknis
 
-### 17.1 Stack yang disepakati
+### 17.1 Stack yang digunakan
 
 | Lapisan | Pilihan |
 | --- | --- |
-| Frontend | React, TypeScript, Vite |
-| Styling | Tailwind CSS dengan komponen dan desain Lokama sendiri |
-| Backend | Go dan Fiber; tanpa Laravel |
-| Data | PostgreSQL di Supabase |
-| Akun | Supabase Auth |
-| Media | Supabase Storage |
-| Hosting | Vercel untuk frontend dan Go Functions |
-| Repository | Satu monorepo frontend dan backend |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query |
+| UI | Tailwind CSS, CSS Lokama, Radix UI Accordion, Lucide, Motion, Plus Jakarta Sans |
+| Backend dan data | Go 1.26, Fiber v3, pgx v5, PostgreSQL Supabase dan migrasi SQL |
+| Autentikasi dan media | Supabase Auth dan bucket privat Supabase Storage |
+| Peta dan pencarian lokasi | Leaflet, tile OpenStreetMap, dan geocoder yang dapat dikonfigurasi dengan Photon sebagai bawaan |
+| Asisten AI | Penyedia melalui konfigurasi backend, antara lain OpenAI dan Gemini |
+| Deploy | Vercel untuk frontend dan handler Go dengan API `/api/v1` |
 
-Pendukung usulan: React Router, TanStack Query, pgx, sqlc, migrasi SQL, Leaflet, dan provider AI yang belum dipilih. Gunakan versi stabil yang kompatibel setelah spike deployment; jangan memakai API beta hanya karena paling baru.
+Lihat [README.md](README.md), [go.mod](go.mod), [frontend/package.json](frontend/package.json), dan [vercel.json](vercel.json) untuk konfigurasi berjalan.
 
 ### 17.2 Alur koneksi
 
@@ -830,7 +773,7 @@ Analitik mengumpulkan event minimal tanpa isi dokumen atau detail keuangan menta
 | AT-03 | Penjualan campuran produk sendiri dan titipan dua produsen | Saldo dan hak tiap pihak benar; produsen hanya melihat item miliknya |
 | AT-04 | Dua request membeli unit terakhir | Hanya satu berhasil; yang lain mendapat konflik stok |
 | AT-05 | Timeout client setelah server commit lalu retry | Transaksi lama dikembalikan, bukan sale baru |
-| AT-06 | AI membaca terjual 18 dan retur 2 | Dua draf terpisah, tidak tersimpan sebelum konfirmasi |
+| AT-06 | AI diminta mencatat stok awal 18 unit untuk produk sendiri | Draf bisa diperiksa dan dikonfirmasi. Stok hanya berubah setelah konfirmasi berhasil |
 | AT-07 | Harga kesepakatan berubah | Sale dan batch lama tetap memakai snapshot sesuai aturan |
 | AT-08 | Retur pending lalu kasir mencoba menjual stok yang ditahan | Ditolak jika saldo jual tidak cukup |
 | AT-09 | Sale terjadi setelah cut-off hitung fisik | Ditampilkan terpisah; koreksi tidak memakai saldo bergerak tanpa pemeriksaan |
@@ -902,7 +845,7 @@ Bobot tersebut hanya acuan penyisihan dari rulebook yang dibaca dalam diskusi. T
 
 ### Tahap B Kemitraan dan persediaan
 
-- Profil, katalog/impor, peluang, direktori/peta, pengajuan/terms.
+- Profil, katalog, peluang, direktori/peta, pengajuan dan kesepakatan.
 - Ledger, batch, pengiriman, penerimaan, dan aturan ownership.
 
 **Keluar tahap:** dua akun dapat membentuk kerja sama dan memindahkan barang tanpa duplikasi stok.
@@ -961,7 +904,7 @@ Semua item berikut mempunyai default usulan pada bagian terkait; belum menjadi k
 | Kualitas stok awal | Pengelola memasukkan saldo, tidak dianggap sudah diverifikasi pihak luar |
 | Kedaluwarsa | Ambang H-7/H-3/H-1 dan kebijakan akhir tanggal perlu dicocokkan dengan jenis produk |
 | Kapasitas mitra | Satuan dan rentang waktu harus cocok; data yang belum terstruktur tidak ditebak |
-| Provider AI | Belum dipilih; ukur kualitas, biaya, dan privasi dengan dataset yang sama |
+| Provider AI | Adapter telah tersedia. Pemilihan model dan evaluasi kualitas, biaya, serta privasi mengikuti lingkungan |
 | Map dan geocoding | Leaflet usulan; tile/geocoding provider, kuota, dan lisensi ditetapkan saat implementasi |
 | Hosting | Paket Vercel/Supabase dan region belum dipilih; uji resource serta cron sebelum menetapkan SLA |
 | Retensi | Kebijakan audit, dokumen, AI log, akun tutup, serta permintaan penghapusan perlu ditetapkan |
@@ -996,7 +939,7 @@ Sebelum pengumpulan, periksa URL hosting, akses repository dan video dari sesi b
 
 ---
 
-# BAGIAN II — Spesifikasi implementasi teknis v2.0
+# BAGIAN II — Rancangan teknis dan acuan implementasi
 
 Seluruh bagian berikut adalah rancangan teknis yang perlu direview tim. Tidak ada fitur v1.0 yang dihapus. Skema merupakan desain logis PostgreSQL, bukan migration SQL yang telah dieksekusi. Semua nilai contoh adalah simulasi. Tidak ada klaim keberhasilan deployment, kepatuhan hukum, atau pengujian yang belum dilakukan.
 
@@ -1064,6 +1007,8 @@ Service menerima `context.Context`, actor dan command tervalidasi. Repository me
 
 ## 29. ERD dan kamus data
 
+ERD berikut mendokumentasikan desain logis baseline. Nama tabel dan constraint yang aktif ditentukan oleh [migrasi SQL](database/migrations), termasuk perubahan setelah baseline.
+
 ### 29.1 Konvensi skema
 
 - PK default `id uuid` generated server/database; `created_at timestamptz NOT NULL DEFAULT now()` pada setiap tabel kecuali dijelaskan; tabel mutable memiliki `updated_at` serta `version int NOT NULL DEFAULT 1` bila dipakai optimistic concurrency. Semua waktu UTC; tanggal operasional memakai `date` dalam zona usaha.
@@ -1123,7 +1068,7 @@ Diagram hanya menampilkan hubungan utama; tabel lengkap di bawah adalah acuan de
 | `product_images` | `product_id → products`; `file_id → file_assets`; `sort_order int` | UQ product+sort_order; hanya asset publik yang disetujui pemilik |
 | `business_images` | `business_id → businesses`; `file_id → file_assets`; `sort_order int` | UQ business+sort_order |
 | `partnership_opportunities` | `business_id → businesses`; `kind text`; `title text`; `category_id → categories`; `area text`; `min_qty int?`; `max_qty int?`; `unit text?`; `capacity_period text?`; `requirements text?`; `status text`; `published_at ts?` | kind seeking_product/seeking_store; min<=max; kapasitas tanpa unit/periode tidak dipakai sebagai pasti cocok |
-| `product_imports` | `business_id → businesses`; `file_id → file_assets?`; `state text`; `row_count int`; `validation_result jsonb`; `payload_hash text`; `confirmed_at ts?` | validasi seluruh file, posting sekali; hapus/retensi file sesuai kebijakan |
+| `product_imports` (historis) | Rancangan dan migrasi lama | Fitur impor dihentikan pada web saat ini |
 
 Usulan SKU normalisasi: trim dan uppercase saat penyimpanan; slug unik global lowercase. Produk arsip tetap dapat tampil di transaksi lama. Status draft/hidden/archived tidak ikut search. `demo_mode` digunakan bersama pemisahan lingkungan; flag bukan satu-satunya isolasi sandbox.
 
@@ -1323,6 +1268,8 @@ Gunakan PostgreSQL transaction dengan locking eksplisit; READ COMMITTED dapat di
 
 ## 31. Kontrak REST API
 
+Tabel berikut merupakan rancangan API baseline. Rute aktual berada pada [registrasi handler Fiber](backend/internal/server) dengan prefiks `/api/v1`. Contoh API aktif mencakup `/businesses`, `/products/public`, `/map/businesses`, `/reports/summary`, `/ai/chat`, `/chat/partners`, `/support/tickets`, dan `/expansion/discussions`.
+
 ### 31.1 Konvensi
 
 Base path `/api/v1`. JSON request/response, UTC RFC 3339 untuk timestamp, ISO date untuk tanggal lokal. ID UUID string; uang rupiah integer (batasi rentang hingga safe integer JavaScript pada DTO atau gunakan string desimal yang disepakati). Pagination cursor berbasis urutan stabil `(created_at,id)` atau `(name,id)`; default 20, maksimum usulan 100. Search peta memakai bbox, limit, dan filter yang sama dengan direktori. Token `Authorization: Bearer <access_token>`, header `Idempotency-Key` untuk posting, `expected_version` untuk aksi dengan concurrency. Actor/tenant tidak berasal dari header buatan client. Public endpoints hanya fields publik.
@@ -1363,8 +1310,6 @@ Notasi akses: Pub publik, U pengelola UMKM, P pihak kemitraan yang terkait, M ca
 | GET/POST `/products` | U | produk sendiri, create name/SKU/unit/price |
 | GET/PATCH `/products/{id}` | U | detail sendiri, EV; archive bukan delete histori |
 | POST `/products/{id}/archive` | U, EV | arsip produk |
-| POST `/imports/preview` | U | file CSV/XLSX, validasi row |
-| POST `/imports/{id}/confirm` | U, IK | posting produk dan stok awal atomik |
 | POST `/files/upload-intents` | Auth | tipe objek, MIME, ukuran; signed upload terbatas |
 | POST `/files/{id}/complete` | Auth, IK | cek metadata/konten dan hak attach |
 | GET `/files/{id}/download` | Auth | validasi resource dan grant, signed URL singkat |
@@ -1485,56 +1430,40 @@ Aksi seperti dispatch/receive dan decision dipisah agar state machine dapat diau
 
 ### 32.1 Sistem desain
 
-Brand **Lokama**, tanpa titik. Pertahankan navbar publik tepat sesuai bagian 7. Gunakan token usulan PRD: primary #2454F5, indigo #4338DC, lavender #B7B5F5, text #172B4D, background #F3F6FB, surface #FFFFFF. Hero dapat memakai mesh/aurora gradient, CTA biru-indogo, card putih dan shadow lembut; teks/table harus punya kontras memadai. Plus Jakarta Sans adalah usulan font, cek lisensi. Nama fitur publik memakai bahasa Indonesia yang mudah dipahami pelaku UMKM. Hindari angka adopsi, badge verifikasi atau testimonial fiktif yang tidak dilabeli. Peta berada pada halaman mandiri.
+Gunakan identitas Lokama dan tipografi Plus Jakarta Sans pada semua halaman. Pertahankan aksen ungu, permukaan terang, hierarki heading, dan pola tab yang konsisten. Kartu ringkasan, tabel, dialog, dan panel detail memakai komponen sesuai kebutuhan modul. Tombol aksi diberi label yang menjelaskan hasilnya. Form dan detail yang dibuka dari tabel tidak mengurangi lebar daftar saat belum digunakan.
 
-Komponen reusable: AppShell, PublicNavbar, Sidebar, PageHeader, SearchFilterBar, DataTable responsif, Pagination, StatusChip dengan teks, EmptyState, Skeleton, ErrorState, ConfirmDialog, CurrencyInput, QuantityInput, DateRange, FileUpload, MetricCard, Chart, AuditTimeline, Drawer. Komponen harus mempunyai focus state, label, disabled/loading state, error state, keyboard dan responsivitas; konfirmasi aksi berisiko menampilkan akibatnya sebelum submit.
+Tampilan responsif mencakup menu ringkas di ponsel, fokus yang terlihat, status dengan teks, dan umpan balik saat data dimuat, kosong, atau gagal.
 
 ### 32.2 Halaman publik dan onboarding
 
-| Halaman/rute | Elemen utama | Aksi dan state wajib |
-|---|---|---|
-| `/` Beranda | hero, search, dua jalur punya produk/toko, peluang, cuplikan kasir/AI/kemitraan/ekspansi, CTA, footer | search menuju direktori; CTA demo/daftar; data contoh jelas |
-| `/umkm` | kartu usaha, search, kategori, wilayah, posisi, pagination | filter reset, empty, detail; tidak membuka alamat privat |
-| `/produk` | kartu produk, produsen, satuan, kategori | detail usaha/ajukan kemitraan; tidak ada keranjang B2C |
-| `/umkm/:slug` | profil, foto, lokasi publik, katalog, peluang | ajukan kemitraan setelah login; informasi yang disetujui |
-| `/kemitraan/peluang` | tab mencari toko/produk, filter | detail, buat peluang setelah login |
-| `/kemitraan/peluang/:id` | kebutuhan, wilayah, kuantitas dan jadwal | ajukan; closed tidak dapat diajukan |
-| `/cara-kerja` | penjelasan konsinyasi dua pihak, contoh aturan | CTA yang terhubung ke modul terkait |
-| `/peta` | marker, filter, panel daftar, popup | fallback daftar saat tile gagal; izin lokasi opsional |
-| `/ekspansi` | ringkasan fiktif, badge simulasi, filter | detail, tidak ada investasi sekarang |
-| `/ekspansi/:id` | tujuan, kebutuhan biaya, data ringkasan dan asumsi | minat berdiskusi hanya sandbox; dokumen privat tidak terlihat |
-| `/tentang` | tujuan, cakupan dan batas layanan | tautan privasi, ketentuan, bantuan (konten review) |
-| `/masuk`, `/daftar`, `/lupa-kata-sandi` | auth, validasi, feedback | email verification, recovery, redirect aman; bukan self-assign admin |
-| `/onboarding` | isi profil, kategori, wilayah, kontak dan privasi | simpan draft, publish setelah lengkap |
+- Beranda mengikuti susunan di bagian 8.2. Direktori UMKM dan Katalog Produk menyediakan filter dan urutan, serta tanggal pembuatan pada kartu jika tersedia.
+- Profil UMKM menampilkan informasi yang dipublikasikan, termasuk alamat usaha jika diisi. Kontak telepon mengikuti pengaturan visibilitas. Detail usaha dapat diakses dari peta maupun kartu.
+- Peluang Kemitraan dan Peluang Ekspansi tetap memiliki halaman publik masing-masing. Detail rencana ekspansi menjelaskan konteks simulasi.
+- Footer mengarah ke Kebijakan Privasi, Syarat dan Ketentuan, dan Pusat Bantuan. Bantuan publik menautkan pemulihan kata sandi, FAQ, dan cara kerja konsinyasi. Tiket dan laporan memerlukan sesi akun.
+- Pendaftaran UMKM dan investor terpisah. Supabase Auth menangani login, verifikasi, dan pemulihan. Onboarding bisnis mencakup data profil dan lokasi opsional sesuai formulir yang tersedia.
+
+Lihat tabel rute aktif pada bagian 7.3.
 
 ### 32.3 Dashboard UMKM
 
-| Halaman/rute | Konten dan tindakan utama | State dan aturan |
-|---|---|---|
-| `/app` Ringkasan | kartu penjualan sendiri, bruto titipan, bagian toko, tagihan, stok, expiry, chart, tindak lanjut | tiap KPI drilldown; tidak menganggap penerimaan kas laba bersih |
-| `/app/kasir` | search produk, kategori, badge kepemilikan, cart, metode bayar, kembalian, struk | quote, stok berubah, submit/retry, sukses; item beda harga terpisah |
-| `/app/kasir/riwayat` (usulan) | daftar sale, detail, pembatalan | reversal terkontrol; hak mitra terbatas |
-| `/app/produk` | tab sendiri/titipan masuk/titipan keluar, detail, archive | produk titipan readonly untuk metadata asal |
-| `/app/stok` | saldo, lokasi, batch, FEFO, mutasi, expiry | hold, expired, transit dibedakan; koreksi tidak menghapus riwayat |
-| `/app/produk/impor` | template, upload, preview, error per row | confirm atomik, idempotent |
-| `/app/kemitraan` | tabs pengajuan, aktif, peluang saya, rekomendasi | daftar, alasan matching, approval pending |
-| `/app/kemitraan/:id` | summary pihak, versions, term per produk, monitor, aktivitas | persetujuan versi sama, end dengan sisa kewajiban |
-| `/app/konsinyasi/pengiriman` | draft kirim, batch, transit, penerimaan | konfirmasi kedua pihak; selisih kirim-terima |
-| `/app/konsinyasi/penjualan` (usulan) | penjualan titipan per partner dan produk | proyeksi terotorisasi, link detail yang boleh dilihat |
-| `/app/konsinyasi/retur` | jenis, jumlah, bukti, status fisik | hold, approve, dispatch, receive |
-| `/app/konsinyasi/rekonsiliasi` | expected vs actual per batch, cut-off, histori | bukti, approval, konflik versi |
-| `/app/setoran` | tab kewajiban dan tagihan, status, periode | laporan pembayaran, partial, confirm/reject; proof privat |
-| `/app/laporan` | filter, KPI, tabel sumber, ekspor | denominator, zona waktu, zero state, koreksi |
-| `/app/ai` | dua tab AI Pencatatan dan AI Analis | draft konfirmasi vs jawaban dengan sumber; timeout/manual fallback |
-| `/app/pasokan` | request, alternatif, disepakati, pemenuhan | jumlah diminta/disepakati/diterima terpisah |
-| `/app/ekspansi` | form rencana, budget, snapshot, publikasi simulasi | status draft/published/withdrawn; izin akses |
-| `/app/diskusi/:id` | pesan, permintaan dokumen, grant, jadwal, outcome | sandbox, peserta terbatas |
-| `/app/notifikasi` | read/unread, filter, link | akses resource diperiksa ulang |
-| `/app/pengaturan` | profil, privasi, lokasi, akun | perubahan publik eksplisit, tidak membuka secret |
+| Modul | Perilaku yang ditampilkan |
+| --- | --- |
+| Dashboard | Ringkasan penjualan, grafik, kegiatan terbaru, stok menipis, dan kedaluwarsa dengan filter periode |
+| Kasir dan riwayat | Filter Semua produk, Produk sendiri, dan Produk titipan. Keranjang tetap mudah dijangkau saat menggulir di desktop. Riwayat memuat struk dan akses koreksi |
+| Produk dan persediaan | Tambah dan edit produk per item. Persediaan memisahkan stok sendiri, titipan, mutasi, kedaluwarsa, dan rekonsiliasi. Pencatatan stok awal dan detail batch tersedia dari modul terkait |
+| Kemitraan | Ringkasan lintas tab, daftar mitra, pengajuan, peluang, rekomendasi, dan kondisi mitra |
+| Konsinyasi | Daftar utama tetap lebar penuh. Detail pengiriman, retur, atau permintaan barang dibuka setelah aksi pengguna. Form retur dan permintaan barang dibuka sesuai kebutuhan |
+| Setoran | Ringkasan kewajiban dan hak, tab Tagihan Masuk, Tagihan Keluar, Riwayat Setoran, detail tagihan, pencatatan dan konfirmasi |
+| Laporan | Ringkasan, Penjualan, Produk, Persediaan, Keuangan, dan Mitra & Konsinyasi. Filter periode dan unduh CSV |
+| Ekspansi | Daftar rencana, pembuatan dan pengelolaan rencana, publikasi simulasi, hasil penjajakan, serta izin laporan |
+| Chat, notifikasi, dan AI | Chat mitra dan investor, kotak notifikasi, serta Asisten AI dengan percakapan dan draf stok awal |
+| Bantuan dan pengaturan | Tiket, laporan profil, pengaturan visibilitas, alamat dan titik peta, foto profil, serta penggantian kata sandi |
 
 ### 32.4 Area calon mitra modal dan admin
 
-`/mitra-modal`: ringkasan peluang simulasi dan minat saya; `/mitra-modal/diskusi`: daftar ruang terkait, detail dokumen berizin, pesan dan outcome. Tidak ada wallet, portfolio investasi, ROI dijamin, atau pencairan. `/admin`: report queue, daftar usaha, status akun, detail tindakan dan audit; tidak ada kasir atau akses rutin seluruh transaksi. Rute internal tidak menjadi menu utama publik. Rute tambahan merupakan usulan untuk mengakomodasi FR yang belum mempunyai rute eksplisit; konfirmasi tim sebelum final router.
+Workspace investor mencakup Dashboard, Daftar Pantauan, Minat Kemitraan, Akses Laporan, Ruang Diskusi, Jadwal Pertemuan, Riwayat Penjajakan, Bantuan, Pengaturan, dan notifikasi. Daftar pantauan membantu menyimpan peluang simulasi. Data laporan diberikan melalui akses yang disetujui UMKM.
+
+Workspace admin mencakup Ringkasan, UMKM, Investor, Katalog Produk, Kemitraan, Peluang Ekspansi, Laporan Pengguna, Bantuan Pengguna, Log Aktivitas, dan Pengaturan. Aksi administrasi mengikuti otorisasi backend. Tidak ada alur investasi atau settlement oleh admin atas nama pengguna.
 
 ### 32.5 UI lintas halaman
 
@@ -1544,23 +1473,15 @@ Desktop 1440 px, tablet 768 px, mobile 360 px sebagai target uji. Tabel di mobil
 
 ### 33.1 AI Pencatatan — FR-18
 
-Alur: natural language → intent parsing → candidate resolution → validation → draft review → posting normal. Provider belum dipilih. Gunakan schema terstruktur dan allowlist intent awal `record_sale`, `request_return`, `unknown`; ekspansi intent butuh FR tambahan. Jika kalimat menyebut beberapa aksi, hasil berupa beberapa draft terpisah. Tanggal ambigu harus diminta klarifikasi. Referensi nama dicocokkan hanya dengan kandidat yang boleh diakses actor; jangan menyerahkan SQL atau ID bebas ke model.
+Percakapan mengenali permintaan stok awal, memilih produk milik usaha dari kandidat yang sah, meminta data yang belum lengkap, dan membuat draf. Pengguna dapat merevisi draf lewat percakapan atau meninjau dan mengonfirmasinya. Server melakukan validasi kembali sebelum membuat batch stok awal. Penjualan, retur, dan tindakan serupa diarahkan ke fitur masing-masing.
 
-```json
-{"intents":[{"kind":"record_sale","product_text":"brownies","partner_text":"Kedai Sore","quantity":18,"date_text":"hari ini","missing_fields":[]},{"kind":"request_return","product_text":"brownies","partner_text":"Kedai Sore","quantity":2,"date_text":"hari ini","missing_fields":["return_reason"]}]}
-```
-
-Server resolve ID; jika pengelola adalah produsen, instruksi mencatat penjualan di toko mitra tidak boleh secara otomatis mengubah kasir toko. Actor hanya dapat memosting sale sebagai retailer yang berwenang; produsen dapat melihat laporan dan meminta klarifikasi kepada mitra, bukan menyamar sebagai toko. Dalam UI pilih konteks usaha/kemitraan yang relevan. Model tidak menentukan harga, kewajiban, stok, status persetujuan atau izin akses. Draf memiliki TTL usulan 30 menit, dapat dibatalkan, dan konfirmasi mengulang cek seluruh aturan bisnis. Jika satu dari dua draf gagal, tampilkan hasil masing-masing secara eksplisit; tidak klaim keduanya atomik kecuali fitur batch posting baru disetujui.
+Acuan implementasi adalah [assistant_chat.go](backend/internal/server/assistant_chat.go), [assistant.go](backend/internal/server/assistant.go), dan [insights.go](backend/internal/server/insights.go).
 
 ### 33.2 AI Analis — FR-19
 
-Model bertugas menjelaskan fakta terhitung. Backend menyediakan fungsi baca terbatas `product_performance`, `partner_performance`, `expansion_basis` dengan filter tenant, periode dan pagination. Query intent diidentifikasi melalui allowlist; permintaan di luar scope menghasilkan keterbatasan. Fakta berisi metric key, value, unit, denominator, period, source URL internal dan sample size. Jangan mengambil semua database.
+Percakapan menggunakan fungsi baca terbatas untuk ringkasan penjualan, produk terlaris, persediaan, kedaluwarsa, kemitraan, dan setoran. Backend menerapkan ruang lingkup akun dan merangkum hasil untuk jawaban. Mode baca dan pencatatan dapat diaktifkan terpisah melalui konfigurasi. Riwayat percakapan memakai migrasi `0019_ai_conversations.sql`.
 
-```json
-{"findings":[{"statement":"Setoran mitra A perlu ditinjau","fact_ids":["F01"]}],"facts":[{"id":"F01","metric":"overdue_invoice_count","value":2,"unit":"invoice","period":"2026-11","source":"/app/setoran?status=overdue"}],"limitations":["Data terbatas pada transaksi dalam Lokama."],"actions":["Tinjau dua tagihan terkait."]}
-```
-
-Usulan kontrol: model merujuk fact_id dan tidak menulis angka baru di teks bebas; angka dapat dirender server dari fakta agar deterministik. Jika output menyebut angka yang tidak didukung atau fact_id tidak valid, fallback ke temuan deterministik. AI tidak memberi keputusan investasi/kredit, tidak mengklaim penyebab tanpa bukti. Context minimal dan tidak mengirim bukti transfer/dokumen privat mentah. Timeout dan quota berlaku per tenant; quota awal 20 request/hari sesuai usulan v1, pending review. Kedua AI independen feature flag sehingga kasir/laporan tetap berfungsi tanpa provider.
+Acuan API aktif meliputi `POST /ai/chat`, `GET /ai/conversations/current`, `DELETE /ai/conversations/current`, serta endpoint draf di `/ai/record/drafts/:id`. Endpoint ditulis relatif terhadap `/api/v1`.
 
 ### 33.3 Intelligent Partner Matching — FR-06
 
@@ -1600,7 +1521,7 @@ Actor pengelola hanya satu usaha; produsen/retailer adalah posisi dalam partners
 
 - Schema bisnis tidak diekspos ke anon/authenticated melalui Data API. Cabut grant default pada tabel privat; RLS dan kebijakan untuk setiap tabel yang benar-benar diekspos. Backend gunakan role khusus dengan privilege minimum; jangan gunakan superuser/service-role key pada browser. Jika role backend bypass RLS, tenant enforcement di service wajib diuji. Jika memilih RLS untuk koneksi SQL, gunakan context tenant transaction-local yang diverifikasi, jangan meninggalkan session variable pada pooler. Keputusan teknis RLS backend belum final.
 - Auth metadata yang dapat diedit user bukan sumber role admin. Admin dibuat melalui prosedur internal, perubahan role dicatat.
-- Bucket usulan `public-catalog` untuk gambar publik dan `private-evidence`, `private-expansion`, `private-imports` untuk file privat. Upload path random UUID, ukuran/MIME tervalidasi, attach setelah otorisasi domain. File yang belum diproses tidak dapat ditampilkan publik. Signed URLs singkat (usulan 60–120 detik untuk dokumen); pencabutan grant menghentikan URL baru, bukan menghapus unduhan sebelumnya. Hindari memasukkan URL privat ke log.
+- Implementasi memakai bucket privat `lokama-images` untuk foto profil/produk dan `lokama-payment-evidence` untuk bukti setoran. URL bertanda tangan untuk media dan bukti pembayaran bersifat sementara. Akses ringkasan laporan simulasi diperiksa melalui API diskusi.
 - Batasi body request, rate limit per IP/actor sesuai endpoint, escape rich text, sanitasi filename, validasi query sort/filter allowlist, parameterized SQL, CORS origin allowlist, CSP dan security headers setelah uji. Jangan membuka wildcard credentials. Browser menyimpan sesi melalui SDK Auth sesuai konfigurasi; jangan mencatat JWT. Pertimbangkan XSS dan risiko storage token; tidak menambah cookie auth custom tanpa desain CSRF.
 - Server-side export CSV mengutip field dan menetralkan awalan formula `=`, `+`, `-`, `@` pada teks yang berasal dari pengguna. Validasi impor against zip bomb/ukuran dekompresi, sheet count dan jumlah baris; jangan mengeksekusi formula/macro.
 
@@ -1645,8 +1566,8 @@ Unit test Go: state transition, harga dan uang integer, kalkulasi FEFO, denomina
 | TT-12 | Invoice period job dua instance | event tidak dialokasikan dua kali |
 | TT-13 | Profil usaha rumahan menyembunyikan lokasi | API/peta tidak mengeluarkan koordinat privat |
 | TT-14 | Produk arsip masih muncul pada struk historis | histori tetap tersedia, penjualan baru dibatasi |
-| TT-15 | Import dua kali akibat jaringan | produk dan opening stock tidak ganda |
-| TT-16 | AI produsen mencoba mencatat sale toko | draft ditolak untuk posting tidak berwenang |
+| TT-15 | Impor produk ulang (historis) | Diarsipkan bersama FR-03 |
+| TT-16 | Pengguna meminta AI mencatat penjualan atau retur | Tidak ada draf yang menulis penjualan atau retur. Pengguna diarahkan ke modul terkait |
 | TT-17 | AI output fact_id palsu atau angka tak terverifikasi | fallback fakta deterministik |
 | TT-18 | Retry job expiry dan stok sudah nol | tidak ada notifikasi duplikat atau alarm tidak relevan |
 | TT-19 | Grant sah untuk versi lama, dokumen versi baru | versi baru tidak otomatis terbuka |
@@ -1669,7 +1590,7 @@ Gunakan database demo terpisah. Contoh usaha fiktif: Produsen A (brownies), Prod
 | B menerima 28 | B 28, transit 2 | 0 |
 | B menerima 2 susulan | B 30, transit 0 | 0 |
 | POS: minuman sendiri 1 (10.000) + brownies 1 (12.000) | B brownies 29 | kas 22.000, payable 9.000, bagian toko 3.000 |
-| AI mencatat penjualan brownies tambahan 17 | B 12 | payable tambahan 153.000; total 162.000 |
+| Kasir mencatat penjualan brownies tambahan 17 | B 12 | payable tambahan 153.000; total 162.000 |
 | Retur belum terjual 2 selesai | B 10 | payable tetap 162.000 |
 | Hitung fisik 8; selisih -2 disetujui tanpa kompensasi (contoh asumsi) | B 8 | payable tetap 162.000 |
 | Invoice terbit, bayar dilaporkan 100.000 | B 8 | outstanding 162.000, pending 100.000 |
@@ -1702,8 +1623,7 @@ VITE_API_BASE_URL=/api/v1
 DATABASE_URL=
 MIGRATION_DATABASE_URL=
 SUPABASE_URL=
-SUPABASE_JWT_ISSUER=
-SUPABASE_JWT_AUDIENCE=
+SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_STORAGE_SERVER_CREDENTIAL=
 AI_PROVIDER=
 AI_MODEL=
@@ -1730,7 +1650,7 @@ Scheduler: endpoint internal autentikasi cron; idempotent job lease, chunking, c
 
 ## 37. Backlog implementasi
 
-Prioritas dari v1.0 dipertahankan. Urutan di bawah lebih granular; estimasi hari/kapasitas tidak ditetapkan tanpa data anggota tim. Impor tetap P1 dan tidak memblokir kasir (input manual dulu). Permintaan pasokan P1 dapat dibangun terpisah sebelum ekspansi P2. Tanggung jawab adalah peran kerja, bukan penetapan anggota.
+Tabel ini merekam urutan kerja baseline. Gunakan cakupan versi saat ini dan hasil uji terpisah untuk menentukan pekerjaan rilis yang tersisa. Impor produk dipertahankan sebagai referensi kebutuhan yang dihentikan.
 
 | Epic | Prioritas | Task dan output | Dependensi | Exit gate |
 |---|---|---|---|---|
@@ -1742,7 +1662,7 @@ Prioritas dari v1.0 dipertahankan. Urutan di bawah lebih granular; estimasi hari
 | E06 Mixed POS | P0 | preview, posting, allocation, receipt, idempotency | E05 | AT-03/04/05/14 dan rollback |
 | E07 Exceptions | P0 | return/hold, reconciliation, correction, loss | E05/E06 | approval dan histori konsisten |
 | E08 Settlement | P0 | payable, invoice, payment, adjustment, reports | E06/E07 | nominal tepat, retry aman |
-| E09 Product import | P1 | CSV/XLSX template preview, validation, atomic confirm | E02/E05 | TT-15, tanpa overwrite diam-diam |
+| E09 Product import | Dihentikan | Referensi baseline FR-03 | — | TT-15 diarsipkan |
 | E10 Intelligence | P1 | recommendation, health monitor, expiry | E03/E08 | alasan/fakta terukur, AT-13/15 |
 | E11 AI Pencatatan | P1 | provider adapter, parse, resolver, draft, confirm | E06/E07 | AT-06/16/17, TT-16 |
 | E12 AI Analis | P1 | authorized metric facts, format, validation, fallback | E08/E10 | angka sesuai laporan sumber |
@@ -1760,7 +1680,7 @@ Pembagian kerja usulan: product/UI/UX mengawal alur dan evidence; frontend menge
 |---|---|---|---|
 | FR-01 | E01/E02 | profiles, businesses | onboarding, role tidak dapat dinaikkan sendiri |
 | FR-02 | E02 | products, images, businesses | ownership dan archive histori |
-| FR-03 | E09 | product_imports, products, stock_movements | TT-15 |
+| FR-03 | E09 (dihentikan) | Referensi baseline | TT-15 diarsipkan |
 | FR-04 | E03 | business_locations, products | TT-13, tile fallback |
 | FR-05 | E03 | partnership_opportunities | closed tidak menerima aplikasi |
 | FR-06 | E10 | opportunities, businesses | matching alasan deterministik |
@@ -1808,7 +1728,9 @@ Matriks ini bukan bukti fitur sudah dibuat; masing-masing Epic membutuhkan PR/co
 | DEC-15 | UI routes tambahan | kasir riwayat, penjualan konsinyasi; review dengan desain |
 | DEC-16 | Jadwal/pembagian kerja | estimasi setelah mengetahui anggota dan kapasitas |
 
-### 39.2 Checklist sebelum implementasi dan sebelum pengumpulan
+### 39.2 Checklist verifikasi rilis
+
+Checklist berikut adalah kriteria verifikasi. Statusnya tidak berubah hanya karena fitur sudah tersedia di repositori.
 
 - [ ] Tim menyetujui PRD v2.0 dan decision log yang berpengaruh pada schema.
 - [ ] ERD dan kamus data diterjemahkan ke migration SQL lengkap; constraint lintas tenant dan aturan ledger diuji.
@@ -1827,4 +1749,6 @@ Matriks ini bukan bukti fitur sudah dibuat; masing-masing Epic membutuhkan PR/co
 
 ### 39.3 Status dokumen
 
-Dokumen v2.0 ini mempertahankan FR-01–24 dan AT-01–22 dari sumber PRD-Lokama.md v1.0 serta menambahkan rancangan teknis. Database, API, algoritma, konfigurasi deployment dan keputusan tambahan belum dieksekusi atau diuji pada source code. Dokumen ini tidak menggantikan migration SQL executable, OpenAPI executable, desain Figma, hasil uji pengguna, atau pemeriksaan hukum. Tahap teknis berikutnya: review keputusan data inti, buat migration dan kontrak API, lakukan spike deploy, kemudian bangun Epic E01–E08 terlebih dahulu.
+Bagian produk, navigasi, kebutuhan yang berubah, dan batas fitur telah diselaraskan dengan kode Lokama saat revisi ini. ID FR, AT, dan TT dipertahankan untuk keterlacakan. ERD logis, tabel API lama, backlog, dan checklist yang dinyatakan sebagai rancangan tetap menjadi bahan referensi. Acuan untuk perilaku yang berjalan adalah router frontend, handler Go, migrasi SQL, dan konfigurasi repositori.
+
+Status tersedia berarti jalur fitur ditemukan di kode. Bukti kelulusan deployment, pengujian pengguna, dan skenario penerimaan dicatat secara terpisah.

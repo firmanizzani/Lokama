@@ -181,8 +181,8 @@ export const ADMIN_SECTION_META: Record<
 > = {
   ringkasan: {
     path: '/admin',
-    navLabel: 'Ringkasan',
-    pageTitle: 'Dashboard Admin',
+    navLabel: 'Dashboard',
+    pageTitle: 'Dashboard',
     subtitle: 'Kelola pengguna, moderasi platform, dan pantau aktivitas Lokama.',
     searchPlaceholder: 'Cari UMKM, investor, laporan, atau pengguna...',
   },

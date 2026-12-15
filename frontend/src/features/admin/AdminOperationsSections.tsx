@@ -2,15 +2,14 @@ import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Download,
-  Filter,
+  RotateCcw,
   Search,
   Shield,
   SlidersHorizontal,
   User,
-  UserCog,
   UserRound,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChangePasswordForm } from '../auth/ChangePasswordForm';
 import type {
   ActivityLogRow,
   AdminNotificationPrefs,
@@ -41,7 +40,6 @@ export function AdminReportsSection({
   const [status, setStatus] = useState('all');
   const [targetType, setTargetType] = useState('all');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
   const pageSize = useResponsivePageSize(52);
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
@@ -65,7 +63,6 @@ export function AdminReportsSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const allChecked = displayRows.length > 0 && displayRows.every((r) => selected.includes(r.id));
 
   return (
     <section
@@ -131,31 +128,31 @@ export function AdminReportsSection({
           <option value="UMKM">UMKM</option>
           <option value="Akun">Akun</option>
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || category !== 'all' || status !== 'all' || targetType !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setCategory('all');
+              setStatus('all');
+              setTargetType('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
       </div>
 
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua laporan"
-                  checked={allChecked}
-                  onChange={() => setSelected(allChecked ? [] : displayRows.map((r) => r.id))}
-                />
-              </th>
               <th>ID Laporan</th>
               <th>Pelapor</th>
               <th>Target</th>
@@ -170,7 +167,7 @@ export function AdminReportsSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Memuat laporan pengguna dari server…
@@ -179,7 +176,7 @@ export function AdminReportsSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -198,7 +195,7 @@ export function AdminReportsSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Tidak ada laporan yang sesuai dengan filter.
@@ -207,20 +204,6 @@ export function AdminReportsSection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.reportCode}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() =>
-                        setSelected((prev) =>
-                          prev.includes(row.id)
-                            ? prev.filter((id) => id !== row.id)
-                            : [...prev, row.id],
-                        )
-                      }
-                    />
-                  </td>
                   <td className="admin-code-cell">{row.reportCode}</td>
                   <td>
                     <strong>{row.reporterName}</strong>
@@ -313,7 +296,6 @@ export function AdminTicketsSection({
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
   const pageSize = useResponsivePageSize(52);
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
@@ -336,7 +318,6 @@ export function AdminTicketsSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const allChecked = displayRows.length > 0 && displayRows.every((r) => selected.includes(r.id));
 
   return (
     <section
@@ -389,31 +370,30 @@ export function AdminTicketsSection({
           <option value="Fitur & Layanan">Fitur & Layanan</option>
           <option value="Peluang Ekspansi">Peluang Ekspansi</option>
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || status !== 'all' || category !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setStatus('all');
+              setCategory('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
       </div>
 
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua tiket"
-                  checked={allChecked}
-                  onChange={() => setSelected(allChecked ? [] : displayRows.map((r) => r.id))}
-                />
-              </th>
               <th>No. Tiket</th>
               <th>Pengguna</th>
               <th>Subjek</th>
@@ -428,7 +408,7 @@ export function AdminTicketsSection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Memuat tiket bantuan dari server…
@@ -437,7 +417,7 @@ export function AdminTicketsSection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -456,7 +436,7 @@ export function AdminTicketsSection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={8}
                   className="admin-empty-cell"
                 >
                   Tidak ada tiket bantuan yang sesuai dengan filter.
@@ -465,20 +445,6 @@ export function AdminTicketsSection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.ticketCode}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() =>
-                        setSelected((prev) =>
-                          prev.includes(row.id)
-                            ? prev.filter((id) => id !== row.id)
-                            : [...prev, row.id],
-                        )
-                      }
-                    />
-                  </td>
                   <td className="admin-code-cell">{row.ticketCode}</td>
                   <td>
                     <strong>{row.userName}</strong>
@@ -548,7 +514,6 @@ export function AdminActivitySection({
   const [activityType, setActivityType] = useState('all');
   const [adminName, setAdminName] = useState('all');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
   const pageSize = useResponsivePageSize(50);
 
   const adminNames = useMemo(
@@ -576,7 +541,6 @@ export function AdminActivitySection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const allChecked = displayRows.length > 0 && displayRows.every((r) => selected.includes(r.id));
 
   return (
     <section
@@ -633,17 +597,24 @@ export function AdminActivitySection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="admin-btn-soft"
-          onClick={() => setPage(1)}
-        >
-          <Filter
-            size={14}
-            aria-hidden="true"
-          />
-          Filter
-        </button>
+        {(localSearch || activityType !== 'all' || adminName !== 'all') && (
+          <button
+            type="button"
+            className="admin-btn-soft"
+            onClick={() => {
+              setLocalSearch('');
+              setActivityType('all');
+              setAdminName('all');
+              setPage(1);
+            }}
+          >
+            <RotateCcw
+              size={14}
+              aria-hidden="true"
+            />
+            Reset Filter
+          </button>
+        )}
         <button
           type="button"
           className="admin-btn-soft admin-toolbar-end"
@@ -661,14 +632,6 @@ export function AdminActivitySection({
         <table className="admin-table">
           <thead>
             <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Pilih semua log aktivitas"
-                  checked={allChecked}
-                  onChange={() => setSelected(allChecked ? [] : displayRows.map((r) => r.id))}
-                />
-              </th>
               <th>Waktu</th>
               <th>Admin</th>
               <th>Aktivitas</th>
@@ -680,7 +643,7 @@ export function AdminActivitySection({
             {loading ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={5}
                   className="admin-empty-cell"
                 >
                   Memuat log aktivitas dari server…
@@ -689,7 +652,7 @@ export function AdminActivitySection({
             ) : error ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={5}
                   className="admin-empty-cell"
                 >
                   {error}{' '}
@@ -708,7 +671,7 @@ export function AdminActivitySection({
             ) : displayRows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={5}
                   className="admin-empty-cell"
                 >
                   Tidak ada log aktivitas yang sesuai dengan filter.
@@ -717,20 +680,6 @@ export function AdminActivitySection({
             ) : (
               displayRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Pilih ${row.activity}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() =>
-                        setSelected((prev) =>
-                          prev.includes(row.id)
-                            ? prev.filter((id) => id !== row.id)
-                            : [...prev, row.id],
-                        )
-                      }
-                    />
-                  </td>
                   <td className="admin-date-cell">{row.time}</td>
                   <td>
                     <strong>{row.admin}</strong>
@@ -758,7 +707,7 @@ export function AdminActivitySection({
   );
 }
 
-type SettingsTab = 'profil' | 'akun' | 'keamanan' | 'notifikasi' | 'sistem';
+type SettingsTab = 'profil' | 'keamanan' | 'notifikasi' | 'sistem';
 
 export function AdminSettingsSection({
   profile,
@@ -785,7 +734,6 @@ export function AdminSettingsSection({
   const [draftProfile, setDraftProfile] = useState<AdminProfileSettings>(profile);
   const [draftNotif, setDraftNotif] = useState<AdminNotificationPrefs>(notifications);
   const [draftSystem, setDraftSystem] = useState<AdminSystemPrefs>(systemPrefs);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -831,17 +779,6 @@ export function AdminSettingsSection({
         </button>
         <button
           type="button"
-          className={activeTab === 'akun' ? 'admin-settings-tab active' : 'admin-settings-tab'}
-          onClick={() => setActiveTab('akun')}
-        >
-          <UserCog
-            size={15}
-            aria-hidden="true"
-          />
-          Akun
-        </button>
-        <button
-          type="button"
           className={activeTab === 'keamanan' ? 'admin-settings-tab active' : 'admin-settings-tab'}
           onClick={() => setActiveTab('keamanan')}
         >
@@ -849,7 +786,7 @@ export function AdminSettingsSection({
             size={15}
             aria-hidden="true"
           />
-          Keamanan
+          Keamanan Akun
         </button>
         <button
           type="button"
@@ -972,88 +909,21 @@ export function AdminSettingsSection({
           </section>
         )}
 
-        {activeTab === 'akun' && (
-          <section
-            className="admin-card"
-            aria-label="Pengaturan Akun"
-          >
-            <div className="admin-card-title">
-              <h2>Pengaturan Akun</h2>
-            </div>
-            <div
-              className="admin-form-grid"
-              style={{ marginTop: 14 }}
-            >
-              <label className="admin-field">
-                <span>ID Administrator</span>
-                <input
-                  type="text"
-                  value="ADM-LOKAMA-001"
-                  readOnly
-                />
-              </label>
-              <label className="admin-field">
-                <span>Zona Waktu</span>
-                <select defaultValue="Asia/Jakarta">
-                  <option value="Asia/Jakarta">Asia/Jakarta (WIB, UTC+7)</option>
-                  <option value="Asia/Makassar">Asia/Makassar (WITA, UTC+8)</option>
-                  <option value="Asia/Jayapura">Asia/Jayapura (WIT, UTC+9)</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                <span>Bahasa Antarmuka</span>
-                <select defaultValue="id">
-                  <option value="id">Bahasa Indonesia</option>
-                  <option value="en">English</option>
-                </select>
-              </label>
-              <label className="admin-field">
-                <span>Email Pemulihan</span>
-                <input
-                  type="email"
-                  defaultValue="security@lokama.id"
-                />
-              </label>
-            </div>
-          </section>
-        )}
-
         {activeTab === 'keamanan' && (
           <section
             className="admin-card"
             aria-label="Keamanan Akun Admin"
           >
             <div className="admin-card-title">
-              <h2>Keamanan & Autentikasi</h2>
+              <h2>Keamanan Akun</h2>
             </div>
-            <div className="admin-toggle-list">
-              <div className="admin-toggle-row">
-                <div>
-                  <strong>Verifikasi Dua Langkah (2FA)</strong>
-                  <small>Wajibkan kode autentikator setiap kali masuk ke Dashboard Admin.</small>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={twoFactorEnabled}
-                  className="admin-switch"
-                  onClick={() => setTwoFactorEnabled((prev) => !prev)}
-                >
-                  <span className="admin-switch-thumb" />
-                </button>
-              </div>
-              <div className="admin-toggle-row">
-                <div>
-                  <strong>Kata Sandi Akun</strong>
-                  <small>Terakhir diperbarui 30 hari lalu. Gunakan kata sandi kuat.</small>
-                </div>
-                <Link
-                  className="admin-btn-soft"
-                  to="/lupa-kata-sandi"
-                >
-                  Atur Ulang Kata Sandi
-                </Link>
-              </div>
+            <div style={{ marginTop: 14 }}>
+              <ChangePasswordForm embedded />
+            </div>
+            <div
+              className="admin-toggle-list"
+              style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid #ece5fc' }}
+            >
               <div className="admin-toggle-row">
                 <div>
                   <strong>Sesi Aktif Saat Ini</strong>
@@ -1229,19 +1099,21 @@ export function AdminSettingsSection({
               <strong>{createdAt || '01 Jan 2025'}</strong>
             </div>
           </div>
-          <button
-            type="button"
-            className="admin-btn-primary"
-            style={{ width: '100%' }}
-            disabled={saving}
-            onClick={() => {
-              if (activeTab === 'notifikasi') onSaveNotifications(draftNotif);
-              else if (activeTab === 'sistem') onSaveSystemPrefs(draftSystem);
-              else onSaveProfile(draftProfile);
-            }}
-          >
-            {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
-          </button>
+          {activeTab !== 'keamanan' && (
+            <button
+              type="button"
+              className="admin-btn-primary"
+              style={{ width: '100%' }}
+              disabled={saving}
+              onClick={() => {
+                if (activeTab === 'notifikasi') onSaveNotifications(draftNotif);
+                else if (activeTab === 'sistem') onSaveSystemPrefs(draftSystem);
+                else onSaveProfile(draftProfile);
+              }}
+            >
+              {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
+            </button>
+          )}
         </aside>
       </div>
     </>

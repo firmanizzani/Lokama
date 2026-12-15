@@ -107,6 +107,8 @@ func (s store) account(ctx context.Context, user identity, sandboxEnabled bool) 
 			return a, errInvestorEmailUnconfirmed
 		}
 		query = `SELECT lokama.register_sandbox_investor($1::uuid)`
+	} else if sandboxEnabled {
+		query = `SELECT lokama.register_sandbox_business_manager($1::uuid)`
 	}
 	_, err := s.pool.Exec(ctx, query, user.ID)
 	if err != nil {

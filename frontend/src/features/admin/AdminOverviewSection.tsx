@@ -14,7 +14,14 @@ import {
   Store,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { ActivityLogRow, SupportTicketRow, UserReportRow } from './admin-data';
+import type {
+  ActivityLogRow,
+  ExpansionRow,
+  InvestorRow,
+  SupportTicketRow,
+  UmkmRow,
+  UserReportRow,
+} from './admin-data';
 import { EntityAvatar, StatusPill } from './AdminUiPrimitives';
 
 const formatNum = (value: number) => new Intl.NumberFormat('id-ID').format(value);
@@ -28,11 +35,17 @@ export function AdminOverviewSection({
   reports,
   tickets,
   logs,
+  pendingUmkm = [],
+  pendingInvestors = [],
+  pendingExpansions = [],
   searchQuery,
   onReviewReport,
   onOpenTicket,
+  onModerateUmkm,
+  onModerateInvestor,
+  onModerateExpansion,
 }: {
-  pending?: Partial<Record<'metrics' | 'reports' | 'tickets' | 'logs', boolean>>;
+  pending?: Partial<Record<'metrics' | 'reports' | 'queue' | 'tickets' | 'logs', boolean>>;
   totalUmkm: number;
   totalInvestor: number;
   totalReports: number;
@@ -40,9 +53,15 @@ export function AdminOverviewSection({
   reports: UserReportRow[];
   tickets: SupportTicketRow[];
   logs: ActivityLogRow[];
+  pendingUmkm?: UmkmRow[];
+  pendingInvestors?: InvestorRow[];
+  pendingExpansions?: ExpansionRow[];
   searchQuery: string;
   onReviewReport: (report: UserReportRow) => void;
   onOpenTicket: (ticket: SupportTicketRow) => void;
+  onModerateUmkm?: (row: UmkmRow) => void;
+  onModerateInvestor?: (row: InvestorRow) => void;
+  onModerateExpansion?: (row: ExpansionRow) => void;
 }) {
   const q = searchQuery.trim().toLowerCase();
   const visibleReports = (
@@ -78,6 +97,33 @@ export function AdminOverviewSection({
       : logs
   ).slice(0, 3);
 
+  const quickQueue = [
+    ...pendingExpansions.map((item) => ({
+      id: 'exp-' + item.id,
+      name: item.title,
+      meta: `Ekspansi · ${item.umkmName}`,
+      status: item.reviewStatus,
+      actionLabel: 'Tinjau',
+      onAction: () => onModerateExpansion?.(item),
+    })),
+    ...pendingUmkm.map((item) => ({
+      id: 'umkm-' + item.id,
+      name: item.name,
+      meta: `UMKM · ${item.region}`,
+      status: item.verificationStatus,
+      actionLabel: 'Verifikasi',
+      onAction: () => onModerateUmkm?.(item),
+    })),
+    ...pendingInvestors.map((item) => ({
+      id: 'inv-' + item.id,
+      name: item.fullName,
+      meta: `Investor · ${item.email}`,
+      status: item.verificationStatus,
+      actionLabel: 'Verifikasi',
+      onAction: () => onModerateInvestor?.(item),
+    })),
+  ].slice(0, 4);
+
   const tones: ('indigo' | 'violet' | 'amber' | 'emerald')[] = [
     'indigo',
     'violet',
@@ -88,7 +134,8 @@ export function AdminOverviewSection({
   return (
     <>
       <div className="admin-kpi-grid">
-        <article
+        <Link
+          to="/admin/umkm"
           className="admin-kpi-card"
           aria-busy={pending.metrics}
         >
@@ -107,9 +154,10 @@ export function AdminOverviewSection({
             </div>
             <span className="admin-kpi-sub">Terdaftar di platform</span>
           </div>
-        </article>
+        </Link>
 
-        <article
+        <Link
+          to="/admin/investor"
           className="admin-kpi-card"
           aria-busy={pending.metrics}
         >
@@ -128,9 +176,10 @@ export function AdminOverviewSection({
             </div>
             <span className="admin-kpi-sub">Terdaftar di platform</span>
           </div>
-        </article>
+        </Link>
 
-        <article
+        <Link
+          to="/admin/laporan"
           className="admin-kpi-card"
           aria-busy={pending.metrics}
         >
@@ -149,9 +198,10 @@ export function AdminOverviewSection({
             </div>
             <span className="admin-kpi-sub">Total laporan</span>
           </div>
-        </article>
+        </Link>
 
-        <article
+        <Link
+          to="/admin/umkm"
           className="admin-kpi-card"
           aria-busy={pending.metrics}
         >
@@ -170,7 +220,7 @@ export function AdminOverviewSection({
             </div>
             <span className="admin-kpi-sub">Akses dibatasi</span>
           </div>
-        </article>
+        </Link>
       </div>
 
       <div className="admin-summary-grid">
@@ -264,7 +314,7 @@ export function AdminOverviewSection({
 
         <section
           className="admin-card"
-          aria-label="Moderasi Cepat"
+          aria-label="Antrean Verifikasi & Tinjauan"
         >
           <div className="admin-card-header">
             <div className="admin-card-title">
@@ -274,13 +324,13 @@ export function AdminOverviewSection({
                   aria-hidden="true"
                 />
               </span>
-              <h2>Moderasi Cepat</h2>
+              <h2>Antrean Verifikasi &amp; Tinjauan</h2>
             </div>
             <Link
               className="admin-card-link"
-              to="/admin/laporan"
+              to="/admin/umkm"
             >
-              Lihat Semua
+              Kelola Akun
               <ArrowRight
                 size={13}
                 aria-hidden="true"
@@ -288,38 +338,37 @@ export function AdminOverviewSection({
             </Link>
           </div>
           <div className="admin-quick-list">
-            {pending.reports ? (
+            {pending.queue ? (
               <LoadingRows />
-            ) : visibleReports.length === 0 ? (
-              <p className="admin-empty-cell">Tidak ada antrean moderasi cepat.</p>
+            ) : quickQueue.length === 0 ? (
+              <p className="admin-empty-cell">
+                Semua antrean verifikasi akun dan tinjauan ekspansi sudah selesai.
+              </p>
             ) : (
-              visibleReports.map((report, idx) => (
+              quickQueue.map((item, idx) => (
                 <div
-                  key={'quick-' + report.id}
+                  key={item.id}
                   className="admin-quick-item"
                 >
                   <div className="admin-quick-item-left">
                     <EntityAvatar
-                      name={report.targetName}
+                      name={item.name}
                       tone={tones[idx % tones.length]}
                       size="sm"
                     />
                     <div className="admin-quick-item-info">
-                      <strong>{report.targetName}</strong>
-                      <small>
-                        {report.targetType === 'UMKM' ? 'UMKM' : 'Investor'} · Laporan:{' '}
-                        {report.category}
-                      </small>
+                      <strong>{item.name}</strong>
+                      <small>{item.meta}</small>
                     </div>
                   </div>
                   <div className="admin-quick-item-right">
-                    <StatusPill label={report.status} />
+                    <StatusPill label={item.status} />
                     <button
                       type="button"
                       className="admin-btn-xs-primary"
-                      onClick={() => onReviewReport(report)}
+                      onClick={item.onAction}
                     >
-                      Lihat Detail
+                      {item.actionLabel}
                     </button>
                   </div>
                 </div>

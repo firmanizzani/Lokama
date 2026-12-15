@@ -16,21 +16,6 @@
   padding-block: 4px 0;
 }
 
-.admin-dashboard .umkm-header-heading h1 {
-  font-size: clamp(1.3rem, 2.1vw, 1.68rem);
-  font-weight: 850;
-  color: #19153d;
-  letter-spacing: -0.03em;
-  line-height: 1.18;
-}
-
-.admin-dashboard .umkm-header-heading p {
-  margin-top: 3px;
-  color: #5b5279;
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
 .admin-header-right {
   display: flex;
   align-items: center;
@@ -243,6 +228,8 @@
   border: 1px solid rgba(255, 255, 255, 0.92);
   border-radius: 16px;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(244, 241, 255, 0.93));
+  color: inherit;
+  text-decoration: none;
   box-shadow:
     0 2px 6px rgba(65, 54, 125, 0.08),
     inset 0 0 0 1px rgba(226, 222, 247, 0.82);

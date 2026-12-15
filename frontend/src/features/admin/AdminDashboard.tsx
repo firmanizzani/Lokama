@@ -89,23 +89,53 @@ export function AdminDashboard({
       ? (section as AdminSectionId)
       : null;
 
-  const overviewQuery = usePrivate<BackendAdminOverview>('/admin/overview', token, accountID);
-  const umkmQuery = usePrivate<BackendAdminUmkm[]>('/admin/umkm', token, accountID);
-  const investorsQuery = usePrivate<BackendAdminInvestor[]>('/admin/investors', token, accountID);
-  const productsQuery = usePrivate<BackendAdminProduct[]>('/admin/products', token, accountID);
+  const overviewQuery = usePrivate<BackendAdminOverview>(
+    '/admin/overview',
+    token,
+    accountID,
+    activeSection === 'ringkasan',
+  );
+  const umkmQuery = usePrivate<BackendAdminUmkm[]>(
+    '/admin/umkm',
+    token,
+    accountID,
+    activeSection === 'umkm' ||
+      activeSection === 'ringkasan' ||
+      activeSection === 'kemitraan' ||
+      activeSection === 'ekspansi',
+  );
+  const investorsQuery = usePrivate<BackendAdminInvestor[]>(
+    '/admin/investors',
+    token,
+    accountID,
+    activeSection === 'investor' || activeSection === 'ringkasan',
+  );
+  const productsQuery = usePrivate<BackendAdminProduct[]>(
+    '/admin/products',
+    token,
+    accountID,
+    activeSection === 'produk',
+  );
   const partnershipsQuery = usePrivate<BackendAdminPartnership[]>(
     '/admin/partnerships',
     token,
     accountID,
+    activeSection === 'kemitraan',
   );
   const expansionsQuery = usePrivate<BackendAdminExpansion[]>(
     '/admin/expansions',
     token,
     accountID,
+    activeSection === 'ekspansi' || activeSection === 'ringkasan',
   );
   const liveReportsQuery = usePrivate<BackendReport[]>('/admin/reports', token, accountID);
   const ticketsQuery = usePrivate<BackendAdminTicket[]>('/admin/tickets', token, accountID);
-  const logsQuery = usePrivate<BackendAdminActivityLog[]>('/admin/activity-logs', token, accountID);
+  const logsQuery = usePrivate<BackendAdminActivityLog[]>(
+    '/admin/activity-logs',
+    token,
+    accountID,
+    activeSection === 'aktivitas' || activeSection === 'ringkasan',
+  );
   const settingsQuery = usePrivate<BackendAdminSettings>('/admin/settings', token, accountID);
   const moderationAction = useTradeAction(token);
 
@@ -116,6 +146,14 @@ export function AdminDashboard({
     () => (umkmQuery.data ? umkmQuery.data.map(mapBackendUmkmToRow) : []),
     [umkmQuery.data],
   );
+  const umkmPhotoMap = useMemo(() => {
+    const map: Record<string, string | null | undefined> = {};
+    for (const item of umkmRows) {
+      if (item.code) map[item.code] = item.imageId;
+      if (item.name) map[item.name.trim().toLowerCase()] = item.imageId;
+    }
+    return map;
+  }, [umkmRows]);
   const investorRows = useMemo(
     () => (investorsQuery.data ? investorsQuery.data.map(mapBackendInvestorToRow) : []),
     [investorsQuery.data],
@@ -339,6 +377,7 @@ export function AdminDashboard({
             pending={{
               metrics: overviewQuery.isPending,
               reports: liveReportsQuery.isPending,
+              queue: umkmQuery.isPending || investorsQuery.isPending || expansionsQuery.isPending,
               tickets: ticketsQuery.isPending,
               logs: logsQuery.isPending,
             }}
@@ -349,9 +388,17 @@ export function AdminDashboard({
             reports={mergedReports}
             tickets={tickets}
             logs={logs}
+            pendingUmkm={umkmRows.filter((u) => u.verificationStatus === 'Perlu Verifikasi')}
+            pendingInvestors={investorRows.filter((i) => i.verificationStatus === 'Perlu Verifikasi')}
+            pendingExpansions={expansionRows.filter(
+              (e) => e.reviewStatus === 'Dalam Review' || e.reviewStatus === 'Perlu Revisi',
+            )}
             searchQuery=""
             onReviewReport={(row) => setModal({ kind: 'report-review', row })}
             onOpenTicket={(row) => setModal({ kind: 'ticket-reply', row })}
+            onModerateUmkm={(row) => setModal({ kind: 'umkm-moderate', row })}
+            onModerateInvestor={(row) => setModal({ kind: 'investor-moderate', row })}
+            onModerateExpansion={(row) => setModal({ kind: 'expansion-action', row })}
           />
         </>
       )}
@@ -401,6 +448,8 @@ export function AdminDashboard({
         <AdminPartnershipsSection
           rows={partnershipRows}
           globalSearch=""
+          token={token}
+          umkmPhotoMap={umkmPhotoMap}
           loading={partnershipsQuery.isPending}
           error={partnershipsQuery.error?.message || null}
           onRetry={() => void partnershipsQuery.refetch()}
@@ -414,6 +463,8 @@ export function AdminDashboard({
         <AdminExpansionsSection
           rows={expansionRows}
           globalSearch=""
+          token={token}
+          umkmPhotoMap={umkmPhotoMap}
           loading={expansionsQuery.isPending}
           error={expansionsQuery.error?.message || null}
           onRetry={() => void expansionsQuery.refetch()}
