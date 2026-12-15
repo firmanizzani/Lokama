@@ -61,6 +61,7 @@ type memAssistantStore struct {
 	quotaLimit    int
 	quotaUses     map[string]int
 	products      map[string][]aiCatalogProduct
+	sellable      map[string][]aiSellableProduct
 	sales         map[string]map[string]aiSalesSummary // businessID -> "start|end" -> summary
 	topProducts   map[string][]aiTopProduct
 	inventory     map[string][]aiInventoryItem
@@ -81,6 +82,7 @@ func newMemAssistantStore(now time.Time) *memAssistantStore {
 		quotaLimit:    20,
 		quotaUses:     map[string]int{},
 		products:      map[string][]aiCatalogProduct{},
+		sellable:      map[string][]aiSellableProduct{},
 		sales:         map[string]map[string]aiSalesSummary{},
 		topProducts:   map[string][]aiTopProduct{},
 		inventory:     map[string][]aiInventoryItem{},
@@ -232,6 +234,55 @@ func (m *memAssistantStore) ListOwnProducts(_ context.Context, actor tradeActor)
 		return nil, errUnavailable
 	}
 	return append([]aiCatalogProduct(nil), m.products[actor.BusinessID]...), nil
+}
+
+func (m *memAssistantStore) ListSellableProducts(_ context.Context, actor tradeActor) ([]aiSellableProduct, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.failReads {
+		return nil, errUnavailable
+	}
+	return append([]aiSellableProduct(nil), m.sellable[actor.BusinessID]...), nil
+}
+
+func (m *memAssistantStore) PreviewSaleQuote(_ context.Context, actor tradeActor, items []saleItemInput) (saleQuote, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.failReads {
+		return saleQuote{}, errUnavailable
+	}
+	byID := map[string]aiSellableProduct{}
+	for _, p := range m.sellable[actor.BusinessID] {
+		byID[p.ProductID] = p
+	}
+	var quote saleQuote
+	for _, it := range items {
+		p, ok := byID[it.ProductID]
+		if !ok {
+			return saleQuote{}, fiber.NewError(422, "Produk tidak tersedia di stok kasir.")
+		}
+		if int64(it.Quantity) > p.AvailableQuantity {
+			return saleQuote{}, fiber.NewError(422, "Stok belum mencukupi untuk jumlah yang diminta.")
+		}
+		lineTotal := p.SalePrice * int64(it.Quantity)
+		quote.Allocations = append(quote.Allocations, saleAllocation{
+			ProductID: p.ProductID,
+			Name:      p.ProductName,
+			Unit:      p.Unit,
+			Quantity:  it.Quantity,
+			SalePrice: p.SalePrice,
+		})
+		quote.Total += lineTotal
+		if p.IsOwn {
+			quote.Own += lineTotal
+		} else {
+			quote.ConsignmentGross += lineTotal
+			payable := (lineTotal * 75) / 100
+			quote.Payable += payable
+			quote.RetailerShare += lineTotal - payable
+		}
+	}
+	return quote, nil
 }
 
 func (m *memAssistantStore) GetDraft(_ context.Context, actor tradeActor, draftID string) (aiDraftRecord, error) {
@@ -442,6 +493,12 @@ func newAssistantTestFixture(t *testing.T, provider assistantProvider, analyzeOn
 	}
 	mem.products[bizB] = []aiCatalogProduct{
 		{ID: prodB1, Name: "Keripik Rahasia B", Unit: "pak", Category: "makanan", PriceAmount: 15000},
+	}
+	mem.sellable[bizA] = []aiSellableProduct{
+		{ProductID: prodA1, ProductName: "Roti Susu Cokelat", Unit: "buah", Category: "makanan", OwnerName: "Toko A", SalePrice: 12000, IsOwn: true, AvailableQuantity: 3},
+		{ProductID: prodA2, ProductName: "Roti Susu Keju", Unit: "buah", Category: "makanan", OwnerName: "Toko A", SalePrice: 13000, IsOwn: true, AvailableQuantity: 15},
+		{ProductID: prodA3, ProductName: "Kopi Robusta", Unit: "bungkus", Category: "minuman", OwnerName: "Toko A", SalePrice: 25000, IsOwn: true, AvailableQuantity: 22},
+		{ProductID: "30000000-0000-4000-8000-000000000010", ProductName: "Brownies Mitra", Unit: "kotak", Category: "makanan", OwnerName: "Dapur Mitra", SalePrice: 24000, IsOwn: false, AvailableQuantity: 12},
 	}
 	mem.sales[bizA] = map[string]aiSalesSummary{
 		"2026-12-13|2026-12-13": {
@@ -997,13 +1054,24 @@ func TestAssistantDraftEditCancelMissingFieldsAndClear(t *testing.T) {
 		t.Fatalf("expected missing quantity clarification, got %+v", clar)
 	}
 
-	// 2. Follow-up provides only quantity -> creates draft immediately with auto-generated batch code
+	// 2. Follow-up provides quantity for perishable Kopi Robusta (minuman) -> asks expiry options first
 	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
 		"message":         "15",
 		"conversation_id": clar.ConversationID,
 	})
+	expClar := decodeData[aiChatResponse](t, env)
+	if status != 200 || expClar.Kind != "clarification" || len(expClar.Options) != 5 || expClar.Options[0].Kind != "draft_expiry" {
+		t.Fatalf("expected 5 draft_expiry options for perishable Kopi Robusta, got %+v", expClar)
+	}
+
+	// 2a. User clicks "Tanpa kedaluwarsa" -> creates draft with auto-generated batch code
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message":         "Tanpa kedaluwarsa",
+		"conversation_id": expClar.ConversationID,
+		"selection":       map[string]any{"kind": "draft_expiry", "id": "none", "label": "Tanpa kedaluwarsa"},
+	})
 	draftResp := decodeData[aiChatResponse](t, env)
-	if status != 200 || draftResp.Kind != "draft" || draftResp.Draft == nil || !strings.HasPrefix(draftResp.Draft.LotCode, "AUTO-") || draftResp.Draft.Quantity != 15 {
+	if status != 200 || draftResp.Kind != "draft" || draftResp.Draft == nil || !strings.HasPrefix(draftResp.Draft.LotCode, "AUTO-") || draftResp.Draft.Quantity != 15 || draftResp.Draft.ExpiresOn != "" {
 		t.Fatalf("expected completed draft with auto batch from follow-up, got %+v", draftResp)
 	}
 
@@ -1071,6 +1139,10 @@ func TestGeminiProviderStructured(t *testing.T) {
 		}
 		if rs["type"] != "OBJECT" {
 			t.Errorf("expected type OBJECT, got %v", rs["type"])
+		}
+		tc, ok := gc["thinkingConfig"].(map[string]any)
+		if !ok || tc["thinkingBudget"] != float64(0) {
+			t.Errorf("expected thinkingConfig.thinkingBudget=0 for gemini-2.5, got %v", gc["thinkingConfig"])
 		}
 		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{\"focus\":\"sales\"}"}]}}]}`))
 	}))
@@ -1186,17 +1258,40 @@ func TestAssistantSmartStockAddAndInventoryCriteria(t *testing.T) {
 		t.Fatalf("expected only Brownies Mitra in incoming expiring, got %+v", expInc)
 	}
 
-	// 7. Smart auto-detect own product: "tambah 20 Kopi Robusta" -> instant draft with AUTO batch (no extra round-trip!)
+	// 7. Smart auto-detect perishable own product: "tambah 20 Kopi Robusta" (minuman) -> asks 5 quick expiry options first, then creates draft with selected date
 	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
 		"message": "tambah 20 Kopi Robusta",
 	})
+	expAsk := decodeData[aiChatResponse](t, env)
+	if status != 200 || expAsk.Kind != "clarification" || expAsk.Draft != nil || len(expAsk.Options) != 5 || expAsk.Options[1].ID != "7d" {
+		t.Fatalf("expected expiry quick options for perishable product, got %+v", expAsk)
+	}
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message":         expAsk.Options[1].Label,
+		"conversation_id": expAsk.ConversationID,
+		"selection":       expAsk.Options[1],
+	})
 	autoDraft := decodeData[aiChatResponse](t, env)
 	if status != 200 || autoDraft.Kind != "draft" || autoDraft.Draft == nil ||
-		autoDraft.Draft.ProductID != fx.prodA3 || autoDraft.Draft.Quantity != 20 || !strings.HasPrefix(autoDraft.Draft.LotCode, "AUTO-") {
-		t.Fatalf("expected instant auto-batch draft for own product, got %+v", autoDraft)
+		autoDraft.Draft.ProductID != fx.prodA3 || autoDraft.Draft.Quantity != 20 || !strings.HasPrefix(autoDraft.Draft.LotCode, "AUTO-") || autoDraft.Draft.ExpiresOn != "2026-12-20" {
+		t.Fatalf("expected auto-batch draft with +7d expiry (2026-12-20), got %+v", autoDraft)
 	}
 	if len(fx.store.stockBatches) != 0 {
 		t.Fatalf("draft creation must not mutate operational stock before confirmation")
+	}
+
+	// 7b. Non-perishable own product (fesyen) skips expiry prompt and creates draft immediately!
+	prodNonPerish := "30000000-0000-4000-8000-000000000012"
+	fx.store.products[fx.bizA] = append(fx.store.products[fx.bizA], aiCatalogProduct{
+		ID: prodNonPerish, Name: "Tas Kanvas", Unit: "pcs", Category: "fesyen", PriceAmount: 65000,
+	})
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "tambah 10 Tas Kanvas",
+	})
+	nonPerishDraft := decodeData[aiChatResponse](t, env)
+	if status != 200 || nonPerishDraft.Kind != "draft" || nonPerishDraft.Draft == nil ||
+		nonPerishDraft.Draft.ProductID != prodNonPerish || nonPerishDraft.Draft.Quantity != 10 || nonPerishDraft.Draft.ExpiresOn != "" {
+		t.Fatalf("expected immediate draft without expiry prompt for non-perishable product, got %+v", nonPerishDraft)
 	}
 
 	// 8. Smart auto-detect incoming partner product: "tambah Brownies Mitra 10" -> recognizes Dapur Mitra & routes to Pengiriman!
@@ -1224,5 +1319,90 @@ func TestAssistantSmartStockAddAndInventoryCriteria(t *testing.T) {
 	})
 	if status != 422 {
 		t.Fatalf("expected 422 for invalid selection id, got %d", status)
+	}
+}
+
+func TestAssistantSaleDraftFlows(t *testing.T) {
+	provider := &mockAssistantProvider{
+		model: "mock-gpt",
+		handler: func(_ context.Context, name, _, input string, out any) error {
+			if name == "assistant_plan" {
+				var req struct {
+					UserMessage string        `json:"user_message"`
+					Context     aiConvContext `json:"conversation_context"`
+				}
+				_ = json.Unmarshal([]byte(input), &req)
+				plan := deterministicPlan(req.UserMessage, req.Context, "", "", time.Now())
+				b, _ := json.Marshal(plan)
+				return json.Unmarshal(b, out)
+			}
+			return errors.New("skip")
+		},
+	}
+	fx := newAssistantTestFixture(t, provider, true, true)
+
+	// 1. Direct sale command with QRIS -> returns sale_draft immediately
+	status, env := doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "terjual Roti Susu Cokelat 2 via qris",
+	})
+	saleQris := decodeData[aiChatResponse](t, env)
+	if status != 200 || saleQris.Kind != "sale_draft" || saleQris.SaleDraft == nil ||
+		saleQris.SaleDraft.Method != "qris" || saleQris.SaleDraft.TotalAmount != 24000 ||
+		saleQris.SaleDraft.OwnSales != 24000 || saleQris.SaleDraft.CashReceived != nil {
+		t.Fatalf("expected qris sale_draft Rp 24.000, got status=%d resp=%+v", status, saleQris)
+	}
+
+	// 2. Sale command without payment method -> asks 3 sale_method options -> clicking Tunai produces cash sale_draft
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "laku Kopi Robusta 2",
+	})
+	askMethod := decodeData[aiChatResponse](t, env)
+	if status != 200 || askMethod.Kind != "clarification" || len(askMethod.Options) != 3 || askMethod.Options[0].Kind != "sale_method" {
+		t.Fatalf("expected 3 sale_method options, got %+v", askMethod)
+	}
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message":         askMethod.Options[0].Label,
+		"conversation_id": askMethod.ConversationID,
+		"selection":       askMethod.Options[0],
+	})
+	saleCash := decodeData[aiChatResponse](t, env)
+	if status != 200 || saleCash.Kind != "sale_draft" || saleCash.SaleDraft == nil ||
+		saleCash.SaleDraft.Method != "cash" || saleCash.SaleDraft.TotalAmount != 50000 ||
+		saleCash.SaleDraft.CashReceived == nil || *saleCash.SaleDraft.CashReceived != 50000 {
+		t.Fatalf("expected cash sale_draft Rp 50.000, got %+v", saleCash)
+	}
+
+	// 3. Sale exceeding stock -> clarification without sale_draft
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "terjual Roti Susu Cokelat 99 via qris",
+	})
+	overStock := decodeData[aiChatResponse](t, env)
+	if status != 200 || overStock.Kind != "clarification" || overStock.SaleDraft != nil || !strings.Contains(strings.ToLower(overStock.Message), "stok") {
+		t.Fatalf("expected insufficient stock clarification, got %+v", overStock)
+	}
+
+	// 4. Consignment product sale -> computes consignment_gross and payables_created
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "terjual Brownies Mitra 2 via transfer",
+	})
+	saleCons := decodeData[aiChatResponse](t, env)
+	if status != 200 || saleCons.Kind != "sale_draft" || saleCons.SaleDraft == nil ||
+		saleCons.SaleDraft.Method != "transfer" || saleCons.SaleDraft.ConsignmentGross != 48000 ||
+		saleCons.SaleDraft.PayablesCreated != 36000 || saleCons.SaleDraft.RetailerShare != 12000 {
+		t.Fatalf("expected consignment sale_draft with producer split, got %+v", saleCons)
+	}
+
+	// 5. Invalid draft_expiry and sale_method selection IDs rejected with 422
+	for _, sel := range []map[string]any{
+		{"kind": "draft_expiry", "id": "999d"},
+		{"kind": "sale_method", "id": "crypto"},
+	} {
+		s, _ := doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+			"message":   "test",
+			"selection": sel,
+		})
+		if s != 422 {
+			t.Fatalf("expected 422 for invalid selection %+v, got %d", sel, s)
+		}
 	}
 }

@@ -112,6 +112,41 @@ type aiCatalogProduct struct {
 	PriceAmount int64  `json:"price_amount"`
 }
 
+type aiSellableProduct struct {
+	ProductID         string `json:"product_id"`
+	ProductName       string `json:"product_name"`
+	Unit              string `json:"unit"`
+	Category          string `json:"category"`
+	OwnerName         string `json:"owner_name"`
+	SalePrice         int64  `json:"sale_price"`
+	IsOwn             bool   `json:"is_own"`
+	AvailableQuantity int64  `json:"available_quantity"`
+}
+
+type aiSaleDraftItem struct {
+	ProductID         string `json:"product_id"`
+	ProductName       string `json:"product_name"`
+	Unit              string `json:"unit"`
+	Quantity          int32  `json:"quantity"`
+	UnitSalePrice     int64  `json:"unit_sale_price"`
+	LineTotal         int64  `json:"line_total"`
+	IsOwn             bool   `json:"is_own"`
+	OwnerName         string `json:"owner_name,omitempty"`
+	AvailableQuantity int64  `json:"available_quantity"`
+}
+
+type aiSaleDraft struct {
+	Items            []aiSaleDraftItem `json:"items"`
+	TotalAmount      int64             `json:"total_amount"`
+	OwnSales         int64             `json:"own_sales"`
+	ConsignmentGross int64             `json:"consignment_gross"`
+	PayablesCreated  int64             `json:"payables_created"`
+	RetailerShare    int64             `json:"retailer_consignment_share"`
+	Method           string            `json:"method"` // cash | qris | transfer
+	CashReceived     *int64            `json:"cash_received,omitempty"`
+	Status           string            `json:"status"` // pending | saved | cancelled
+}
+
 type aiDraftRecord struct {
 	ID               string    `json:"id"`
 	ProductID        string    `json:"product_id"`
@@ -127,12 +162,23 @@ type aiDraftRecord struct {
 }
 
 type aiPartialDraft struct {
-	ProductID   string `json:"product_id,omitempty"`
-	ProductName string `json:"product_name,omitempty"`
-	Unit        string `json:"unit,omitempty"`
-	Quantity    int32  `json:"quantity,omitempty"`
-	LotCode     string `json:"lot_code,omitempty"`
-	ExpiresOn   string `json:"expires_on,omitempty"`
+	ProductID     string `json:"product_id,omitempty"`
+	ProductName   string `json:"product_name,omitempty"`
+	Unit          string `json:"unit,omitempty"`
+	Quantity      int32  `json:"quantity,omitempty"`
+	LotCode       string `json:"lot_code,omitempty"`
+	ExpiresOn     string `json:"expires_on,omitempty"`
+	ExpirySkipped bool   `json:"expiry_skipped,omitempty"`
+}
+
+type aiPartialSale struct {
+	ProductID    string `json:"product_id,omitempty"`
+	ProductName  string `json:"product_name,omitempty"`
+	Unit         string `json:"unit,omitempty"`
+	SalePrice    int64  `json:"sale_price,omitempty"`
+	Quantity     int32  `json:"quantity,omitempty"`
+	Method       string `json:"method,omitempty"`
+	CashReceived *int64 `json:"cash_received,omitempty"`
 }
 
 type aiClarificationOption struct {
@@ -143,7 +189,7 @@ type aiClarificationOption struct {
 }
 
 type aiPendingClarification struct {
-	Kind    string                  `json:"kind"` // product_for_draft | product_for_inventory | missing_draft_fields
+	Kind    string                  `json:"kind"` // product_for_draft | product_for_inventory | product_for_sale | missing_draft_fields | expiry_for_draft | missing_sale_fields | sale_method
 	Query   string                  `json:"query,omitempty"`
 	Options []aiClarificationOption `json:"options,omitempty"`
 }
@@ -162,6 +208,7 @@ type aiConvContext struct {
 	LastProductName      string                  `json:"last_product_name,omitempty"`
 	PendingDraftID       string                  `json:"pending_draft_id,omitempty"`
 	PendingDraftPartial  *aiPartialDraft         `json:"pending_draft_partial,omitempty"`
+	PendingSalePartial   *aiPartialSale          `json:"pending_sale_partial,omitempty"`
 	PendingClarification *aiPendingClarification `json:"pending_clarification,omitempty"`
 }
 
@@ -215,6 +262,8 @@ type assistantDataStore interface {
 	GetPartnerships(ctx context.Context, actor tradeActor, statusFilter string) ([]aiPartnershipItem, error)
 	GetSettlementSummary(ctx context.Context, actor tradeActor, unpaidOnly bool) (aiSettlementSummary, error)
 	ListOwnProducts(ctx context.Context, actor tradeActor) ([]aiCatalogProduct, error)
+	ListSellableProducts(ctx context.Context, actor tradeActor) ([]aiSellableProduct, error)
+	PreviewSaleQuote(ctx context.Context, actor tradeActor, items []saleItemInput) (saleQuote, error)
 	GetDraft(ctx context.Context, actor tradeActor, draftID string) (aiDraftRecord, error)
 	CreateDraft(ctx context.Context, actor tradeActor, in aiDraftCreateInput) (aiDraftRecord, error)
 	UpdateDraft(ctx context.Context, actor tradeActor, draftID string, in aiDraftUpdateInput) (aiDraftRecord, error)
@@ -526,6 +575,40 @@ func (s pgAssistantStore) ListOwnProducts(ctx context.Context, actor tradeActor)
 		return nil, err
 	}
 	return out, nil
+}
+
+func (s pgAssistantStore) ListSellableProducts(ctx context.Context, actor tradeActor) ([]aiSellableProduct, error) {
+	if s.pool == nil {
+		return nil, errUnavailable
+	}
+	sql := `WITH sellable AS (` + sellableStock + `)
+ SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
+  SELECT product_id::text, product_name, s.unit, s.category, b.name AS owner_name,
+   sale_price, (s.owner_id=$1::uuid) AS is_own, sum(available_quantity) AS available_quantity
+  FROM sellable s JOIN lokama.businesses b ON b.id=s.owner_id
+  GROUP BY product_id, product_name, s.unit, s.category, b.name, s.owner_id, sale_price
+  ORDER BY product_name, product_id, sale_price LIMIT 250
+ ) x`
+	raw, err := readJSON(s.pool.QueryRow(ctx, sql, actor.BusinessID))
+	if err != nil {
+		return nil, err
+	}
+	var out []aiSellableProduct
+	if err = json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s pgAssistantStore) PreviewSaleQuote(ctx context.Context, actor tradeActor, items []saleItemInput) (saleQuote, error) {
+	if s.pool == nil {
+		return saleQuote{}, errUnavailable
+	}
+	ids, err := validateItems(items)
+	if err != nil {
+		return saleQuote{}, err
+	}
+	return priceSale(ctx, s.pool, actor.BusinessID, ids, items)
 }
 
 func (s pgAssistantStore) GetDraft(ctx context.Context, actor tradeActor, draftID string) (aiDraftRecord, error) {

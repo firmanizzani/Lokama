@@ -132,6 +132,9 @@ func (p geminiProvider) Structured(ctx context.Context, _, instruction, input st
 		"maxOutputTokens":  800,
 		"temperature":      0.1,
 	}
+	if strings.Contains(strings.ToLower(p.model), "gemini-2.5") {
+		genConfig["thinkingConfig"] = map[string]any{"thinkingBudget": 0}
+	}
 	if rs := geminiResponseSchema(schema); rs != nil {
 		genConfig["responseSchema"] = rs
 	}

@@ -158,9 +158,31 @@ type AssistantDraft = {
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired';
   confirmed_batch_id?: string;
 };
+type AssistantSaleDraftItem = {
+  product_id: string;
+  product_name: string;
+  unit?: string;
+  quantity: number;
+  unit_sale_price: number;
+  line_total: number;
+  is_own: boolean;
+  owner_name?: string;
+  available_quantity: number;
+};
+type AssistantSaleDraft = {
+  items: AssistantSaleDraftItem[];
+  total_amount: number;
+  own_sales: number;
+  consignment_gross: number;
+  payables_created: number;
+  retailer_consignment_share: number;
+  method: 'cash' | 'qris' | 'transfer';
+  cash_received?: number;
+  status: 'pending' | 'saved' | 'cancelled';
+};
 type AssistantReply = {
   conversation_id?: string;
-  kind: 'answer' | 'clarification' | 'draft' | 'saved' | 'error';
+  kind: 'answer' | 'clarification' | 'draft' | 'sale_draft' | 'saved' | 'error';
   mode?: string;
   title?: string;
   message: string;
@@ -175,6 +197,7 @@ type AssistantReply = {
   sources?: AssistantSource[];
   options?: AssistantOption[];
   draft?: AssistantDraft;
+  sale_draft?: AssistantSaleDraft;
   actions?: string[];
   data_empty?: boolean;
 };
@@ -1706,6 +1729,10 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
   const [editExpires, setEditExpires] = useState('');
   const [draftBusy, setDraftBusy] = useState('');
   const [draftError, setDraftError] = useState('');
+  const [saleEdits, setSaleEdits] = useState<
+    Record<string, { method: 'cash' | 'qris' | 'transfer'; cashInput: string }>
+  >({});
+  const [saleErrors, setSaleErrors] = useState<Record<string, string>>({});
   const hydratedRef = useRef('');
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -1727,6 +1754,8 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     setConversationID('');
     setEditingDraftID('');
     setDraftError('');
+    setSaleEdits({});
+    setSaleErrors({});
     action.clear();
   }, [accountID]);
 
@@ -1814,6 +1843,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     abortRef.current = controller;
     setBusy(true);
     setDraftError('');
+    action.clear();
 
     let reply: AssistantReply;
     try {
@@ -1868,6 +1898,8 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     abortRef.current?.abort();
     setDraftError('');
     setEditingDraftID('');
+    setSaleEdits({});
+    setSaleErrors({});
     action.clear();
     try {
       await api('/ai/conversations/current', { method: 'DELETE', token });
@@ -1961,14 +1993,91 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     }
   }
 
+  function updateSaleDraftInEntries(
+    entryID: string,
+    updater: (sale: AssistantSaleDraft) => AssistantSaleDraft,
+    saved = false,
+  ) {
+    setEntries((current) =>
+      current.map((entry) => {
+        if (entry.id !== entryID || !entry.reply?.sale_draft) return entry;
+        const nextSale = updater(entry.reply.sale_draft);
+        return {
+          ...entry,
+          reply: {
+            ...entry.reply,
+            kind: saved ? 'saved' : entry.reply.kind,
+            message: saved
+              ? `Penjualan sebesar ${money.format(nextSale.total_amount)} berhasil dicatat ke Kasir.`
+              : entry.reply.message,
+            sale_draft: nextSale,
+          },
+        };
+      }),
+    );
+  }
+
+  async function confirmSaleDraft(entryID: string, sale: AssistantSaleDraft) {
+    if (draftBusy || busy || action.pending) return;
+    const edit = saleEdits[entryID];
+    const method = edit?.method ?? sale.method;
+    const rawCash = edit?.cashInput ?? String(sale.cash_received ?? sale.total_amount);
+    let cashReceived: number | null = null;
+    if (method === 'cash') {
+      const parsed = Number(rawCash);
+      if (!Number.isInteger(parsed) || parsed < sale.total_amount) {
+        setSaleErrors((prev) => ({
+          ...prev,
+          [entryID]: `Nominal uang diterima harus minimal ${money.format(sale.total_amount)}.`,
+        }));
+        return;
+      }
+      cashReceived = parsed;
+    }
+    setSaleErrors((prev) => ({ ...prev, [entryID]: '' }));
+    const ok = await action.send(
+      '/sales',
+      {
+        items: sale.items.map((item) => ({
+          product_id: item.product_id,
+          unit_sale_price: item.unit_sale_price,
+          quantity: item.quantity,
+        })),
+        expected_total: sale.total_amount,
+        method,
+        cash_received: cashReceived,
+        payment_received_confirmed: true,
+      },
+      '',
+    );
+    if (ok) {
+      updateSaleDraftInEntries(
+        entryID,
+        (current) => ({
+          ...current,
+          method,
+          cash_received: cashReceived ?? undefined,
+          status: 'saved',
+        }),
+        true,
+      );
+    }
+  }
+
+  function cancelSaleDraft(entryID: string) {
+    if (draftBusy || busy || action.pending) return;
+    setSaleErrors((prev) => ({ ...prev, [entryID]: '' }));
+    updateSaleDraftInEntries(entryID, (current) => ({ ...current, status: 'cancelled' }), false);
+  }
+
   return (
     <section className="lokama-assistant">
       {!inPanel && (
         <WorkspacePageHeading>
           <h1>Loka · Asisten Lokama</h1>
           <p>
-            Tanya data usaha, cek barang sendiri atau titipan, atau tambah stok dengan bahasa
-            sehari-hari.
+            Tanya data usaha, cek barang sendiri atau titipan, tambah stok, atau catat penjualan
+            dengan bahasa sehari-hari.
           </p>
         </WorkspacePageHeading>
       )}
@@ -1989,7 +2098,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
               />
               <div>
                 <h2>Loka</h2>
-                <p>Tanya data usaha, cek barang, atau tambah stok.</p>
+                <p>Tanya data usaha, cek barang, tambah stok, atau catat penjualan.</p>
               </div>
             </div>
           ) : (
@@ -2266,12 +2375,10 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
                                   )}
                                 </dd>
                               </div>
-                              {draft.expires_on && (
-                                <div>
-                                  <dt>Kedaluwarsa</dt>
-                                  <dd>{draft.expires_on}</dd>
-                                </div>
-                              )}
+                              <div>
+                                <dt>Kedaluwarsa</dt>
+                                <dd>{draft.expires_on || 'Tidak dicatat'}</dd>
+                              </div>
                             </dl>
 
                             {isPending && (
@@ -2407,6 +2514,197 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
                         );
                       })()}
 
+                    {entry.reply.sale_draft &&
+                      (() => {
+                        const sale = entry.reply.sale_draft;
+                        const isPending = sale.status === 'pending';
+                        const isSaved = sale.status === 'saved';
+                        const isCancelled = sale.status === 'cancelled';
+                        const edit = saleEdits[entry.id];
+                        const activeMethod = edit?.method ?? sale.method;
+                        const activeCashInput =
+                          edit?.cashInput ?? String(sale.cash_received ?? sale.total_amount);
+                        const parsedCash = Number(activeCashInput);
+                        const changeAmount =
+                          activeMethod === 'cash' && Number.isFinite(parsedCash)
+                            ? parsedCash - sale.total_amount
+                            : 0;
+                        const methodLabel =
+                          activeMethod === 'cash'
+                            ? 'Tunai'
+                            : activeMethod === 'qris'
+                              ? 'QRIS'
+                              : 'Transfer';
+                        const saleErr = saleErrors[entry.id];
+
+                        return (
+                          <div className="lokama-assistant-draft">
+                            <dl className="lokama-assistant-stock">
+                              {sale.items.map((item) => (
+                                <div key={item.product_id}>
+                                  <dt>
+                                    <span>{item.product_name}</span>
+                                    <small>
+                                      {integer.format(item.quantity)} {item.unit || 'unit'} ×{' '}
+                                      {money.format(item.unit_sale_price)}
+                                      {!item.is_own && item.owner_name
+                                        ? ` · Titipan ${item.owner_name}`
+                                        : ''}
+                                    </small>
+                                  </dt>
+                                  <dd>{money.format(item.line_total)}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            <dl className="lokama-assistant-draft-fields">
+                              <div>
+                                <dt>Total</dt>
+                                <dd>{money.format(sale.total_amount)}</dd>
+                              </div>
+                              <div>
+                                <dt>Metode</dt>
+                                <dd>{methodLabel}</dd>
+                              </div>
+                              {sale.payables_created > 0 && (
+                                <>
+                                  <div>
+                                    <dt>Hak produsen</dt>
+                                    <dd>{money.format(sale.payables_created)}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Bagian toko</dt>
+                                    <dd>{money.format(sale.retailer_consignment_share)}</dd>
+                                  </div>
+                                </>
+                              )}
+                            </dl>
+
+                            {isPending && (
+                              <>
+                                <div
+                                  className="lokama-sale-methods"
+                                  role="group"
+                                  aria-label="Pilih metode pembayaran"
+                                >
+                                  {(
+                                    [
+                                      ['cash', 'Tunai'],
+                                      ['qris', 'QRIS'],
+                                      ['transfer', 'Transfer'],
+                                    ] as const
+                                  ).map(([code, label]) => (
+                                    <button
+                                      key={code}
+                                      type="button"
+                                      className={
+                                        activeMethod === code
+                                          ? 'lokama-sale-method-btn active'
+                                          : 'lokama-sale-method-btn'
+                                      }
+                                      aria-pressed={activeMethod === code}
+                                      disabled={
+                                        busy || Boolean(action.pending) || Boolean(draftBusy)
+                                      }
+                                      onClick={() => {
+                                        setSaleErrors((prev) => ({ ...prev, [entry.id]: '' }));
+                                        setSaleEdits((prev) => ({
+                                          ...prev,
+                                          [entry.id]: {
+                                            method: code,
+                                            cashInput:
+                                              prev[entry.id]?.cashInput ??
+                                              String(sale.cash_received ?? sale.total_amount),
+                                          },
+                                        }));
+                                      }}
+                                    >
+                                      {label}
+                                    </button>
+                                  ))}
+                                </div>
+
+                                {activeMethod === 'cash' && (
+                                  <div className="lokama-sale-cash">
+                                    <label>
+                                      <span>Uang diterima (Rp)</span>
+                                      <input
+                                        type="number"
+                                        min={sale.total_amount}
+                                        step={500}
+                                        value={activeCashInput}
+                                        disabled={
+                                          busy || Boolean(action.pending) || Boolean(draftBusy)
+                                        }
+                                        onChange={(e) => {
+                                          setSaleErrors((prev) => ({ ...prev, [entry.id]: '' }));
+                                          setSaleEdits((prev) => ({
+                                            ...prev,
+                                            [entry.id]: {
+                                              method: 'cash',
+                                              cashInput: e.target.value,
+                                            },
+                                          }));
+                                        }}
+                                      />
+                                    </label>
+                                    <small
+                                      className={
+                                        changeAmount < 0
+                                          ? 'lokama-sale-change short'
+                                          : 'lokama-sale-change'
+                                      }
+                                    >
+                                      {changeAmount >= 0
+                                        ? `Kembalian: ${money.format(changeAmount)}`
+                                        : `Kurang: ${money.format(Math.abs(changeAmount))}`}
+                                    </small>
+                                  </div>
+                                )}
+
+                                <div className="lokama-assistant-draft-actions">
+                                  <button
+                                    type="button"
+                                    className="button primary"
+                                    disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+                                    onClick={() => void confirmSaleDraft(entry.id, sale)}
+                                  >
+                                    Konfirmasi & Catat
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="button ghost"
+                                    disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+                                    onClick={() => cancelSaleDraft(entry.id)}
+                                  >
+                                    Batal
+                                  </button>
+                                </div>
+                                {saleErr && <Notice error>{saleErr}</Notice>}
+                              </>
+                            )}
+
+                            {isSaved && (
+                              <p className="lokama-assistant-status saved">
+                                <CircleCheck
+                                  size={16}
+                                  aria-hidden="true"
+                                />{' '}
+                                Penjualan sudah tercatat ke Kasir.
+                              </p>
+                            )}
+                            {isCancelled && (
+                              <p className="lokama-assistant-status cancelled">
+                                <CircleX
+                                  size={16}
+                                  aria-hidden="true"
+                                />{' '}
+                                Pratinjau penjualan dibatalkan.
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                     {entry.reply.limitation && (
                       <p className="muted-note">{entry.reply.limitation}</p>
                     )}
@@ -2503,7 +2801,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
             onChange={(event) => setInput(event.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Tanya data atau ketik mis. 'cek stok' / 'tambah kopi 20'…"
+            placeholder="Tanya data atau ketik mis. 'tambah kopi 20' / 'terjual roti 2 via qris'…"
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
