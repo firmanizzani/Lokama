@@ -336,6 +336,9 @@ func (a api) catalog(c fiber.Ctx) error {
 	case "newest":
 		order = "p.created_at DESC,p.id DESC"
 		after = "(p.created_at,p.id) < (SELECT cp.created_at,cp.id FROM lokama.products cp WHERE cp.id=NULLIF($4,'')::uuid)"
+	case "oldest":
+		order = "p.created_at ASC,p.id ASC"
+		after = "(p.created_at,p.id) > (SELECT cp.created_at,cp.id FROM lokama.products cp WHERE cp.id=NULLIF($4,'')::uuid)"
 	case "name":
 		order = "lower(p.name),p.id"
 		after = "(lower(p.name),p.id) > (SELECT lower(cp.name),cp.id FROM lokama.products cp WHERE cp.id=NULLIF($4,'')::uuid)"

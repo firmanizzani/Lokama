@@ -2,15 +2,15 @@ import { type FormEvent, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
+  ArrowUpDown,
   Boxes,
   CalendarDays,
+  ChevronDown,
   Handshake,
   Layers,
   MapPin,
   PackageOpen,
-  Plus,
   Search,
-  Sparkles,
   Store,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -50,6 +50,7 @@ export function PublicOpportunities() {
   const activeSeeking = params.get('seeking') || '';
   const activeCategory = params.get('category') || '';
   const activeRegion = params.get('region') || '';
+  const activeSort = params.get('sort') || '';
   const activeQ = params.get('q') || '';
 
   const result = useQuery({
@@ -97,7 +98,7 @@ export function PublicOpportunities() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const next = new URLSearchParams();
-    for (const key of ['q', 'category', 'region', 'seeking'] as const) {
+    for (const key of ['q', 'category', 'region', 'seeking', 'sort'] as const) {
       const val = String(form.get(key) ?? params.get(key) ?? '').trim();
       if (val) next.set(key, val);
     }
@@ -112,7 +113,9 @@ export function PublicOpportunities() {
   }
 
   const items = result.data?.data ?? [];
-  const hasFilters = Boolean(activeQ || activeCategory || activeRegion || activeSeeking);
+  const hasFilters = Boolean(
+    activeQ || activeCategory || activeRegion || activeSeeking || activeSort,
+  );
 
   return (
     <section className="container section opp-pub">
@@ -149,29 +152,6 @@ export function PublicOpportunities() {
               </button>
             );
           })}
-        </div>
-
-        <div className="opp-pub-head-actions">
-          <Link
-            className="button outline opp-pub-rec-btn"
-            to="/app/kemitraan/rekomendasi"
-          >
-            <Sparkles
-              size={15}
-              aria-hidden="true"
-            />
-            <span>Rekomendasi Mitra</span>
-          </Link>
-          <Link
-            className="button primary opp-pub-create-btn"
-            to="/app/peluang"
-          >
-            <Plus
-              size={15}
-              aria-hidden="true"
-            />
-            <span>Buat Peluang</span>
-          </Link>
         </div>
       </div>
 
@@ -232,6 +212,10 @@ export function PublicOpportunities() {
               </option>
             ))}
           </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
         </label>
 
         <label className="opp-pub-select">
@@ -255,6 +239,32 @@ export function PublicOpportunities() {
               </option>
             ))}
           </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
+        </label>
+
+        <label className="opp-pub-select">
+          <ArrowUpDown
+            size={16}
+            aria-hidden="true"
+          />
+          <span className="sr-only">Urutkan peluang</span>
+          <select
+            name="sort"
+            value={activeSort}
+            onChange={(e) => updateParam('sort', e.target.value)}
+          >
+            <option value="">Urutan bawaan</option>
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="name">Urutkan A–Z</option>
+          </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
         </label>
       </form>
 

@@ -81,7 +81,7 @@
 .directory-selects {
   padding-left: 0;
 }
-.directory-positions > a,
+.directory-positions > :is(a, button),
 .directory-filter-pill {
   display: inline-flex;
   align-items: center;
@@ -93,24 +93,29 @@
   background: #fcfaff;
   color: #211153;
   box-shadow: 0 3px 8px #49258310;
+  font: inherit;
   font-size: 0.79rem;
   font-weight: 750;
   white-space: nowrap;
+  cursor: pointer;
 }
-.directory-positions > a > svg,
+.directory-positions > :is(a, button) > svg,
 .directory-filter-pill > svg {
   color: #7a2bf0;
 }
-.directory-positions > a[aria-current='page'] {
+.directory-positions > a[aria-current='page'],
+.directory-positions > button[aria-pressed='true'] {
   border-color: var(--primary);
   background: var(--primary);
   color: white;
   box-shadow: 0 4px 10px #6a2bda25;
 }
-.directory-positions > a[aria-current='page'] > svg {
+.directory-positions > a[aria-current='page'] > svg,
+.directory-positions > button[aria-pressed='true'] > svg {
   color: white;
 }
-.directory-positions > a:hover:not([aria-current]) {
+.directory-positions > a:hover:not([aria-current]),
+.directory-positions > button:hover:not([aria-pressed='true']):not(:disabled) {
   border-color: #b597ee;
   background: #eee6ff;
 }
@@ -133,7 +138,8 @@
   cursor: pointer;
 }
 .directory-page .directory-filter-pill > select[name='city'] {
-  width: 110px;
+  width: auto;
+  max-width: 150px;
 }
 @media (min-width: 1400px) {
   .directory-selects {
@@ -221,6 +227,12 @@
 }
 .directory-city > svg {
   color: #7b27eb;
+  flex: none;
+}
+.directory-distance {
+  color: #653bd5;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .directory-description {
   display: -webkit-box;

@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpDown,
+  ChevronDown,
   LayoutGrid,
   List,
   Map,
@@ -480,7 +482,11 @@ function BrowseToolbar({
           </button>
         </div>
         {sortable && (
-          <label>
+          <label className="browse-sort-pill">
+            <ArrowUpDown
+              size={16}
+              aria-hidden="true"
+            />
             <span className="sr-only">Urutkan produk</span>
             <select
               value={params.get('sort') || ''}
@@ -493,9 +499,14 @@ function BrowseToolbar({
               }}
             >
               <option value="">Urutan bawaan</option>
-              <option value="newest">Produk terbaru</option>
-              <option value="name">Nama A–Z</option>
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+              <option value="name">Urutkan A–Z</option>
             </select>
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+            />
           </label>
         )}
       </div>
@@ -738,9 +749,7 @@ export function BusinessDetail() {
                       />
                       Nama pemilik
                     </dt>
-                    <dd>
-                      {ownerName || <span className="biz-detail-muted">Belum diisi</span>}
-                    </dd>
+                    <dd>{ownerName || <span className="biz-detail-muted">Belum diisi</span>}</dd>
                   </div>
                   <div>
                     <dt>

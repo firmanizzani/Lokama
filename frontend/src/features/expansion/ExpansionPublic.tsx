@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ArrowUpDown,
   BarChart3,
   Calculator,
+  ChevronDown,
   FileSearch,
   FileText,
   Handshake,
@@ -14,13 +16,11 @@ import {
   Layers,
   MapPin,
   MessageCircle,
-  Plus,
   Search,
   Store,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useAccount, useSession } from '../auth/session';
 import { api, money } from '../../shared/lib/api';
 import { AddedDate } from '../../shared/components/AddedDate';
 import { fallbackCategories, useCategories } from '../../shared/lib/categories';
@@ -363,29 +363,11 @@ function ExpansionPartnersPanel({ onBrowse }: { onBrowse: () => void }) {
 }
 
 export function ExpansionPublic() {
-  const { session, loading: sessionLoading } = useSession();
-  const account = useAccount();
-  const primaryAction = !session
-    ? {
-        label: 'Susun Rencana',
-        to: '/masuk?' + new URLSearchParams({ next: '/app/ekspansi' }),
-        Icon: Plus,
-      }
-    : account.data?.role === 'business_manager'
-      ? {
-          label: 'Susun Rencana',
-          to: account.data.business ? '/app/ekspansi' : '/onboarding',
-          Icon: Plus,
-        }
-      : account.data?.role === 'capital_partner'
-        ? { label: 'Ruang Investor', to: '/mitra-modal', Icon: MessageCircle }
-        : account.data?.role === 'admin'
-          ? { label: 'Kelola Ekspansi', to: '/admin/ekspansi', Icon: FileSearch }
-          : null;
   const [view, setView] = useState<ExpansionTabID>('plans');
   const [queryText, setQueryText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'name'>('newest');
   const [page, setPage] = useState(1);
 
   const plans = useQuery({
@@ -414,7 +396,7 @@ export function ExpansionPublic() {
 
   const filteredPlans = useMemo(() => {
     const q = queryText.trim().toLowerCase();
-    return allPlans.filter((plan) => {
+    const list = allPlans.filter((plan) => {
       if (selectedCategory && (plan.category || '') !== selectedCategory) return false;
       if (selectedCity && plan.city.trim() !== selectedCity) return false;
       if (!q) return true;
@@ -425,18 +407,32 @@ export function ExpansionPublic() {
         plan.city.toLowerCase().includes(q)
       );
     });
-  }, [allPlans, queryText, selectedCategory, selectedCity]);
+    const stamp = (plan: PublicPlan) => {
+      const value = plan.published_at || plan.created_at;
+      const ms = value ? Date.parse(value) : 0;
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    return [...list].sort((a, b) => {
+      if (sortOrder === 'name') return a.title.localeCompare(b.title, 'id');
+      if (sortOrder === 'oldest')
+        return stamp(a) - stamp(b) || a.title.localeCompare(b.title, 'id');
+      return stamp(b) - stamp(a) || a.title.localeCompare(b.title, 'id');
+    });
+  }, [allPlans, queryText, selectedCategory, selectedCity, sortOrder]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPlans.length / PLANS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PLANS_PER_PAGE;
   const visiblePlans = filteredPlans.slice(startIndex, startIndex + PLANS_PER_PAGE);
-  const hasActiveFilters = Boolean(queryText.trim() || selectedCategory || selectedCity);
+  const hasActiveFilters = Boolean(
+    queryText.trim() || selectedCategory || selectedCity || sortOrder !== 'newest',
+  );
 
   function resetFilters() {
     setQueryText('');
     setSelectedCategory('');
     setSelectedCity('');
+    setSortOrder('newest');
     setPage(1);
   }
 
@@ -450,18 +446,6 @@ export function ExpansionPublic() {
             simulasi.
           </p>
         </div>
-        {!sessionLoading && primaryAction && (
-          <Link
-            className="button primary exp-pub-create"
-            to={primaryAction.to}
-          >
-            <primaryAction.Icon
-              size={16}
-              aria-hidden="true"
-            />
-            <span>{primaryAction.label}</span>
-          </Link>
-        )}
       </header>
 
       <div className="exp-pub-subbar">
@@ -549,6 +533,10 @@ export function ExpansionPublic() {
                   </option>
                 ))}
               </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
             </label>
 
             <label className="exp-pub-select">
@@ -574,6 +562,33 @@ export function ExpansionPublic() {
                   </option>
                 ))}
               </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
+            </label>
+
+            <label className="exp-pub-select">
+              <ArrowUpDown
+                size={16}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Urutkan rencana ekspansi</span>
+              <select
+                value={sortOrder}
+                onChange={(e) => {
+                  setSortOrder(e.target.value as 'newest' | 'oldest' | 'name');
+                  setPage(1);
+                }}
+              >
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+                <option value="name">Urutkan A–Z</option>
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
             </label>
           </div>
 
@@ -586,12 +601,6 @@ export function ExpansionPublic() {
             {allPlans.length === 0 ? (
               <div className="exp-pub-empty">
                 <p>Belum ada rencana simulasi yang diterbitkan saat ini.</p>
-                <Link
-                  className="button primary"
-                  to={primaryAction?.to ?? '/masuk'}
-                >
-                  {primaryAction?.label ?? 'Masuk ke Akun'}
-                </Link>
               </div>
             ) : filteredPlans.length === 0 ? (
               <div className="exp-pub-empty">

@@ -20,6 +20,9 @@ func TestFoundationRoutes(t *testing.T) {
 		{"/api/v1/me", 401, "UNAUTHENTICATED"},
 		{"/api/v1/businesses/me", 401, "UNAUTHENTICATED"},
 		{"/api/v1/businesses?position=admin", 400, "INVALID_REQUEST"},
+		{"/api/v1/businesses?sort=nearest", 400, "INVALID_REQUEST"},
+		{"/api/v1/businesses?sort=nearest&lat=-6.2&lng=106.8", 503, "DEPENDENCY_UNAVAILABLE"},
+		{"/api/v1/businesses?sort=oldest", 503, "DEPENDENCY_UNAVAILABLE"},
 		{"/api/v1/businesses", 503, "DEPENDENCY_UNAVAILABLE"},
 		{"/api/v1/unknown", 404, "NOT_FOUND"},
 	}

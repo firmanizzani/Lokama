@@ -6,10 +6,12 @@ import (
 	"errors"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -334,15 +336,27 @@ func (a api) directory(c fiber.Ctx) error {
 	q, city, position, category, cursor := c.Query("q"), c.Query("city"), c.Query("position"), c.Query("category"), c.Query("cursor")
 	sort := c.Query("sort")
 	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || len(category) > 40 || (position != "" && position != "producer" && position != "retailer") ||
-		(sort != "" && sort != "name" && sort != "newest") ||
+		(sort != "" && sort != "name" && sort != "newest" && sort != "oldest" && sort != "nearest") ||
 		(cursor != "" && (len(cursor) > 100 || !slugPattern.MatchString(cursor))) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter pencarian tidak valid.")
+	}
+	var lat, lng *float64
+	if sort == "nearest" {
+		rawLat, rawLng := strings.TrimSpace(c.Query("lat")), strings.TrimSpace(c.Query("lng"))
+		parsedLat, errLat := strconv.ParseFloat(rawLat, 64)
+		parsedLng, errLng := strconv.ParseFloat(rawLng, 64)
+		if errLat != nil || errLng != nil || math.IsNaN(parsedLat) || math.IsInf(parsedLat, 0) ||
+			math.IsNaN(parsedLng) || math.IsInf(parsedLng, 0) ||
+			parsedLat < -90 || parsedLat > 90 || parsedLng < -180 || parsedLng > 180 {
+			return fail(c, 400, "INVALID_REQUEST", "Koordinat lokasi tidak valid.")
+		}
+		lat, lng = &parsedLat, &parsedLng
 	}
 	if a.store.pool == nil {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Direktori belum tersedia.")
 	}
 	const pageSize = 20
-	items, err := a.store.directory(c.Context(), q, city, position, category, cursor, sort, pageSize+1)
+	items, err := a.store.directory(c.Context(), q, city, position, category, cursor, sort, lat, lng, pageSize+1)
 	if err != nil {
 		return err
 	}

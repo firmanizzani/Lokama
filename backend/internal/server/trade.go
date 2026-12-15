@@ -158,16 +158,32 @@ func (a api) publicOpportunities(c fiber.Ctx) error {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Peluang belum tersedia.")
 	}
 	q, category, region, seeking, cursor := strings.TrimSpace(c.Query("q")), c.Query("category"), strings.TrimSpace(c.Query("region")), c.Query("seeking"), c.Query("cursor")
+	sortBy := c.Query("sort")
 	if !validLength(q, 0, 100) || !validLength(region, 0, 80) || len(category) > 40 || (seeking != "" && seeking != "producer" && seeking != "retailer") ||
 		(cursor != "" && !uuidPattern.MatchString(cursor)) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter peluang tidak valid.")
+	}
+	order, after := "o.id", "o.id>NULLIF($5,'')::uuid"
+	switch sortBy {
+	case "":
+	case "newest":
+		order = "o.created_at DESC,o.id DESC"
+		after = "(o.created_at,o.id) < (SELECT co.created_at,co.id FROM lokama.partnership_opportunities co WHERE co.id=NULLIF($5,'')::uuid)"
+	case "oldest":
+		order = "o.created_at ASC,o.id ASC"
+		after = "(o.created_at,o.id) > (SELECT co.created_at,co.id FROM lokama.partnership_opportunities co WHERE co.id=NULLIF($5,'')::uuid)"
+	case "name":
+		order = "lower(o.title),o.id"
+		after = "(lower(o.title),o.id) > (SELECT lower(co.title),co.id FROM lokama.partnership_opportunities co WHERE co.id=NULLIF($5,'')::uuid)"
+	default:
+		return fail(c, 400, "INVALID_REQUEST", "Urutan peluang tidak valid.")
 	}
 	rows, err := a.store.pool.Query(c.Context(), `SELECT o.id::text,to_jsonb(o)-'business_id'-'version'||jsonb_build_object('business_name',b.name,'business_slug',b.slug,'business_image_id',b.image_id)
  FROM lokama.partnership_opportunities o JOIN lokama.businesses b ON b.id=o.business_id JOIN lokama.profiles u ON u.user_id=b.owner_id
  WHERE o.status='published' AND b.visibility='public' AND u.status='active'
  AND ($1='' OR strpos(lower(o.title),lower($1))>0) AND ($2='' OR o.category=$2)
- AND ($3='' OR lower(o.region)=lower($3)) AND ($4='' OR o.seeking=$4) AND ($5='' OR o.id>NULLIF($5,'')::uuid)
- ORDER BY o.id LIMIT 21`, q, category, region, seeking, cursor)
+ AND ($3='' OR lower(o.region)=lower($3)) AND ($4='' OR o.seeking=$4) AND ($5='' OR `+after+`)
+ ORDER BY `+order+` LIMIT 21`, q, category, region, seeking, cursor)
 	if err != nil {
 		return err
 	}

@@ -132,7 +132,7 @@
 /* Search & Filter Toolbar */
 .opp-pub-toolbar {
   display: grid;
-  grid-template-columns: minmax(260px, 1.85fr) minmax(180px, 0.72fr) minmax(170px, 0.7fr);
+  grid-template-columns: minmax(240px, 1.6fr) repeat(3, minmax(150px, 0.65fr));
   align-items: center;
   gap: 10px;
   margin-bottom: 18px;
@@ -507,9 +507,9 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 980px) {
   .opp-pub-toolbar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .opp-pub-search {

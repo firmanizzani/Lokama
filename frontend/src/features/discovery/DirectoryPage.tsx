@@ -1,12 +1,14 @@
-import { type FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
+  ArrowUpDown,
   Box,
   Check,
   ChevronDown,
   Handshake,
   Layers,
+  LocateFixed,
   MapPin,
   Search,
   Store,
@@ -20,13 +22,24 @@ import { shopIllustration } from '../../shared/lib/public-visuals';
 import { CatalogImage } from '../../shared/components/Media';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { AddedDate } from '../../shared/components/AddedDate';
+import { Notice } from '../../shared/components/Notice';
 import './directory.css';
 
 type DirectoryBusiness = Business & {
   product_count: number;
   partner_count: number;
   open_for_partnership: boolean;
+  distance_km?: number | null;
 };
+
+const kmFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+
+function formatDistance(distanceKm?: number | null) {
+  if (typeof distanceKm !== 'number' || !Number.isFinite(distanceKm)) return '';
+  if (distanceKm < 1) return `${Math.max(50, Math.round((distanceKm * 1000) / 50) * 50)} m`;
+  if (distanceKm < 10) return `${kmFormat.format(distanceKm)} km`;
+  return `${Math.round(distanceKm)} km`;
+}
 
 const positions = [
   { value: '', label: 'Semua UMKM', Icon: Store },
@@ -76,7 +89,10 @@ function DirectoryCard({ business }: { business: DirectoryBusiness }) {
             size={17}
             aria-hidden="true"
           />
-          {business.city}
+          <span>{business.city}</span>
+          {business.distance_km != null && (
+            <span className="directory-distance">· {formatDistance(business.distance_km)}</span>
+          )}
         </p>
         <p className="directory-description">
           {business.description ||
@@ -136,7 +152,11 @@ function DirectoryCard({ business }: { business: DirectoryBusiness }) {
 
 export function Directory() {
   const [params, setParams] = useSearchParams();
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const query = params.toString();
+  const isNearest = params.get('sort') === 'nearest' && params.has('lat') && params.has('lng');
   const result = useQuery({
     queryKey: ['discovery', 'businesses', query],
     queryFn: ({ signal }) => api<DirectoryBusiness[]>('/businesses?' + query, { signal }),
@@ -151,16 +171,74 @@ export function Directory() {
   const city = params.get('city') || '';
   const cityChoices = cities.data ?? [];
   const cityOptions = city && !cityChoices.includes(city) ? [city, ...cityChoices] : cityChoices;
-  const mapParams = new URLSearchParams(params);
-  mapParams.delete('cursor');
-  mapParams.delete('sort');
-  const hasFilters = ['q', 'city', 'position', 'category'].some((key) => params.has(key));
+  const hasFilters = ['q', 'city', 'position', 'category', 'sort'].some((key) => params.has(key));
+
+  function applyNearest(lat: number, lng: number) {
+    const next = new URLSearchParams(params);
+    next.set('sort', 'nearest');
+    next.set('lat', lat.toFixed(4));
+    next.set('lng', lng.toFixed(4));
+    next.delete('city');
+    next.delete('cursor');
+    setLocationError('');
+    setParams(next);
+  }
+
+  function toggleNearest() {
+    if (isNearest) {
+      const next = new URLSearchParams(params);
+      next.delete('sort');
+      next.delete('lat');
+      next.delete('lng');
+      next.delete('cursor');
+      setLocationError('');
+      setParams(next);
+      return;
+    }
+    if (coords) {
+      applyNearest(coords.lat, coords.lng);
+      return;
+    }
+    if (!('geolocation' in navigator)) {
+      setLocationError('Browser tidak mendukung deteksi lokasi. Pilih kota secara manual.');
+      return;
+    }
+    setLocating(true);
+    setLocationError('');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const nextCoords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        setCoords(nextCoords);
+        setLocating(false);
+        applyNearest(nextCoords.lat, nextCoords.lng);
+      },
+      (geoError) => {
+        setLocating(false);
+        setLocationError(
+          geoError.code === geoError.PERMISSION_DENIED
+            ? 'Izin lokasi ditolak. Aktifkan izin lokasi di browser atau pilih kota secara manual.'
+            : 'Lokasi belum bisa dideteksi saat ini. Coba lagi atau pilih kota secara manual.',
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = new URLSearchParams();
     for (const [key, value] of new FormData(event.currentTarget)) {
-      if (String(value).trim()) next.set(key, String(value).trim());
+      const cleaned = String(value).trim();
+      if (cleaned && !(key === 'sort' && cleaned === 'name')) next.set(key, cleaned);
+    }
+    if (next.get('sort') === 'nearest' && params.get('lat') && params.get('lng')) {
+      next.set('lat', params.get('lat')!);
+      next.set('lng', params.get('lng')!);
+    } else if (next.get('sort') === 'nearest') {
+      next.delete('sort');
     }
     setParams(next);
   }
@@ -238,16 +316,19 @@ export function Directory() {
                 {label}
               </Link>
             ))}
-            <Link
-              to={'/peta' + (mapParams.size ? '?' + mapParams : '')}
-              title="Temukan UMKM terdekat melalui peta"
+            <button
+              type="button"
+              disabled={locating}
+              aria-pressed={isNearest}
+              title="Urutkan UMKM dari jarak terdekat dengan lokasi Anda"
+              onClick={toggleNearest}
             >
-              <MapPin
+              <LocateFixed
                 size={16}
                 aria-hidden="true"
               />
-              Terdekat
-            </Link>
+              {locating ? 'Mencari lokasi…' : 'Terdekat'}
+            </button>
           </nav>
           <input
             type="hidden"
@@ -305,16 +386,46 @@ export function Directory() {
                 aria-hidden="true"
               />
             </label>
+            <label className="directory-filter-pill">
+              <ArrowUpDown
+                size={16}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Urutkan UMKM</span>
+              <select
+                name="sort"
+                defaultValue={isNearest ? 'nearest' : params.get('sort') || 'name'}
+              >
+                {isNearest && <option value="nearest">Terdekat</option>}
+                <option value="name">Urutkan A–Z</option>
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
+            </label>
           </div>
         </div>
       </form>
+      {locationError && (
+        <Notice
+          error
+          onClose={() => setLocationError('')}
+        >
+          {locationError}
+        </Notice>
+      )}
       <div className="directory-results-heading">
         <p aria-live="polite">
           {result.isPending
             ? 'Memuat UMKM…'
             : result.isError
               ? 'Hasil belum tersedia'
-              : `Menampilkan ${result.data?.data.length ?? 0} UMKM`}
+              : isNearest
+                ? `Menampilkan ${result.data?.data.length ?? 0} UMKM terdekat dari lokasi Anda`
+                : `Menampilkan ${result.data?.data.length ?? 0} UMKM`}
         </p>
         {hasFilters && (
           <button
