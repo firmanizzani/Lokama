@@ -49,11 +49,14 @@
   min-width: 0;
   padding: 20px;
   border: 1px solid #fff;
-  border-radius: 14px;
-  background: linear-gradient(140deg, #fffdfefa, #f4f0fef5); /* taste-skill-ignore: match the user's supplied Lokama reference. */
-  box-shadow:
-    0 2px 5px #3b276719,
-    inset 0 0 0 1px #e5ddf5;
+  border-radius: var(--radius-panel, 15px);
+  background: var(--umkm-card-bg, linear-gradient(145deg, #fdfcffed, #eeecfcf2));
+  box-shadow: var(
+    --umkm-card-shadow,
+    0 1px 2px #41367d28,
+    0 3px 8px #5844a710,
+    inset 0 0 0 1px #e2def7a8
+  );
 }
 .inventory-panel-heading {
   display: flex;
@@ -289,38 +292,39 @@
 .inventory-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex: none;
-  padding: 3px 7px;
-  border-radius: 5px;
+  min-height: 24px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill, 999px);
   white-space: nowrap;
-  background: #eeeaf3;
-  color: #625771;
-  font-size: 0.6875rem;
-  font-weight: 650;
-  line-height: 1.45;
+  background: var(--tone-neutral-bg, #eeebf4);
+  color: var(--tone-neutral-ink, #53495f);
+  font-size: 0.74rem;
+  font-weight: 720;
+  line-height: 1.4;
 }
 .inventory-badge > span {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: currentColor;
 }
 .inventory-badge[data-tone='green'] {
-  color: #1b7141;
-  background: #daf3e2;
+  color: var(--tone-success-ink, #17623d);
+  background: var(--tone-success-bg, #def5e8);
 }
 .inventory-badge[data-tone='red'] {
-  color: #a7283d;
-  background: #ffe0e5;
+  color: var(--tone-danger-ink, #b4233c);
+  background: var(--tone-danger-bg, #ffe4e9);
 }
 .inventory-badge[data-tone='amber'] {
-  color: #935b0b;
-  background: #fff0d5;
+  color: var(--tone-warning-ink, #8a4f0e);
+  background: var(--tone-warning-bg, #fff0d5);
 }
 .inventory-badge[data-tone='blue'] {
-  color: #3459a5;
-  background: #e3edff;
+  color: var(--tone-info-ink, #4b2d96);
+  background: var(--tone-info-bg, #e8e0fc);
 }
 .inventory-table [data-expired='true'],
 .inventory-delta[data-negative='true'] {
@@ -557,7 +561,11 @@
   padding: 24px;
   border: 1px solid #e7dbff;
   border-radius: 16px;
-  background: linear-gradient(140deg, #fff, #f4edff); /* taste-skill-ignore: the supplied modal uses this same pale surface. */
+  background: linear-gradient(
+    140deg,
+    #fff,
+    #f4edff
+  ); /* taste-skill-ignore: the supplied modal uses this same pale surface. */
   box-shadow: 0 14px 60px #2f175245;
   overflow-y: auto;
 }

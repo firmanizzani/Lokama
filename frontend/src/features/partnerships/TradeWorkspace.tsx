@@ -18,6 +18,7 @@ import { categoryLabel } from '../../shared/lib/categories';
 import { OperationsSummary } from '../workspace/OperationsSummary';
 export { PublicOpportunities } from './PublicOpportunities';
 import { CatalogImage } from '../../shared/components/Media';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import {
   ArrowRight,
@@ -194,17 +195,15 @@ function OwnOpportunities({
   const action = useTradeAction(token);
   return (
     <>
-      <div className="page-intro compact">
-        {!embedded && (
-          <WorkspacePageHeading>
-            <h1>Peluang usaha</h1>
-            <p>
-              Buat kebutuhan produk atau ajakan untuk toko mitra. Terbitkan profil usaha terlebih
-              dahulu agar peluang tampil publik.
-            </p>
-          </WorkspacePageHeading>
-        )}
-      </div>
+      {!embedded && (
+        <WorkspacePageHeading>
+          <h1>Peluang usaha</h1>
+          <p>
+            Buat kebutuhan produk atau ajakan untuk toko mitra. Terbitkan profil usaha terlebih
+            dahulu agar peluang tampil publik.
+          </p>
+        </WorkspacePageHeading>
+      )}
       {action.feedback}
       <Editor
         title="Buat draf peluang"
@@ -420,6 +419,7 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
   const statusFilter = params.get('status') || 'active';
   const partnerships = usePrivate<Partnership[]>('/partnerships', token, accountID);
   const action = useTradeAction(token);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const visiblePartnerships = (partnerships.data || []).filter((k) => {
     const isProducer = k.producer_id === k.viewer_id;
     const peer = k.partner_name || (isProducer ? k.retailer_name : k.producer_name);
@@ -718,8 +718,15 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
                           <button
                             className="button ghost"
                             disabled={Boolean(action.pending)}
-                            onClick={() => {
-                              if (window.confirm('Akhiri kemitraan dan hentikan titipan baru?'))
+                            onClick={async () => {
+                              const ok = await confirm({
+                                title: 'Akhiri kemitraan?',
+                                message:
+                                  'Kemitraan akan diakhiri dan pengiriman titipan baru dihentikan. Riwayat transaksi tetap tersimpan.',
+                                confirmLabel: 'Akhiri kemitraan',
+                                danger: true,
+                              });
+                              if (ok)
                                 void action.send(
                                   '/partnerships/' + k.id + '/end',
                                   version(k.version),
@@ -739,6 +746,7 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
           </>
         )}
       </div>
+      {confirmDialog}
     </>
   );
 }

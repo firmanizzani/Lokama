@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
 import { api, ApiError, apiURL } from '../lib/api';
 import { Notice } from './Notice';
+import { useConfirmDialog } from './ConfirmDialog';
 
 type ImageKind = 'profile' | 'product';
 const acceptedImages = 'image/jpeg,image/png,image/webp';
@@ -248,6 +249,7 @@ export function ProfileImageEditor({
   const [feedback, setFeedback] = useState<{ text: string; error: boolean }>();
   const [pending, setPending] = useState(false);
   const [inputKey, setInputKey] = useState(0);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   async function change(next: File | null) {
     setPending(true);
     setFeedback(undefined);
@@ -314,8 +316,14 @@ export function ProfileImageEditor({
             className="button outline"
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm('Hapus foto profil usaha ini?')) void change(null);
+            onClick={async () => {
+              const ok = await confirm({
+                title: 'Hapus foto profil usaha?',
+                message: 'Foto profil usaha akan dihapus dari halaman profil dan direktori UMKM.',
+                confirmLabel: 'Hapus foto',
+                danger: true,
+              });
+              if (ok) void change(null);
             }}
           >
             <Trash2
@@ -326,6 +334,7 @@ export function ProfileImageEditor({
           </button>
         )}
       </div>
+      {confirmDialog}
     </form>
   );
 }

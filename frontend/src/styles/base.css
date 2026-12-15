@@ -767,6 +767,40 @@ svg {
   background: #fff1ed;
   color: #762600;
 }
+.notice.is-dismissible {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.notice-text {
+  flex: 1 1 auto;
+}
+.notice-close {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+}
+.notice-close:hover {
+  opacity: 1;
+  background: rgba(58, 40, 109, 0.08);
+}
+.notice.error .notice-close:hover {
+  background: rgba(125, 47, 27, 0.1);
+}
+.notice-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .filter-bar,
 .editor {
   border: 1px solid var(--line);

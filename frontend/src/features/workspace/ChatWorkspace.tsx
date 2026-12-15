@@ -4,6 +4,7 @@ import { lazy, Suspense, type FormEvent, useEffect, useRef, useState } from 'rea
 import { Link, useSearchParams } from 'react-router-dom';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
+import { LoadingRows } from '../../shared/components/DashboardSkeleton';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { ApiError, api } from '../../shared/lib/api';
 import { WorkspacePageHeading } from './WorkspacePageHeading';
@@ -334,7 +335,7 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
             (investorMode ? visibleDiscussions?.length === 0 : visiblePartners?.length === 0) && (
               <p className="chat-thread-empty">Percakapan tidak ditemukan.</p>
             )}
-          {list.isPending && <Notice>Memuat percakapan…</Notice>}
+          {list.isPending && <LoadingRows />}
           {list.isError && !unavailable && (
             <Notice error>
               Daftar chat belum dapat dimuat.{' '}

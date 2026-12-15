@@ -5,13 +5,15 @@ import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { readRegistrationDraft, RegistrationFinish } from '../auth/RegistrationPage';
 import { CatalogImage, ImageFileField, saveImage } from '../../shared/components/Media';
 import { type FormEvent, useEffect, useMemo, useRef, useState, lazy } from 'react';
-import { Archive, MoreHorizontal, Package, Plus } from 'lucide-react';
+import { Archive, MoreHorizontal, Package, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, money, type OwnedBusiness, type Product } from '../../shared/lib/api';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { supabase, useAccount, useSession } from '../auth/session';
 import { Notice } from '../../shared/components/Notice';
+import { LoadingRows } from '../../shared/components/DashboardSkeleton';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { preloadWorkspaceData, WorkspaceFrame } from '../workspace/WorkspaceFrame';
 import { WorkspaceOverview } from '../workspace/WorkspaceOverview';
 import { CategorySelect } from '../../shared/components/CategorySelect';
@@ -478,8 +480,10 @@ const stockFormat = new Intl.NumberFormat('id-ID');
 function Products({ token, userID }: { token: string; userID: string }) {
   const [selected, setSelected] = useState<Product | null | undefined>();
   const [cursor, setCursor] = useState('');
-  const [archiving, setArchiving] = useState('');
+  const [busyID, setBusyID] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const query = useQueryClient();
   const products = useQuery({
     queryKey: ['own-products', userID, cursor],
@@ -506,28 +510,88 @@ function Products({ token, userID }: { token: string; userID: string }) {
     }
     return map;
   }, [inventory.data]);
+  async function invalidateProducts() {
+    await Promise.all([
+      query.invalidateQueries({ queryKey: ['own-products'] }),
+      query.invalidateQueries({
+        queryKey: ['trade'],
+        predicate: (entry) =>
+          entry.queryKey[2] === '/products' ||
+          entry.queryKey[2] === 'pos' ||
+          entry.queryKey[2] === '/inventory/balances',
+      }),
+      query.invalidateQueries({ queryKey: ['discovery'] }),
+    ]);
+  }
   async function archive(product: Product) {
-    if (!window.confirm('Arsipkan ' + product.name + ' dari katalog aktif?')) return;
-    setArchiving(product.id);
+    const ok = await confirm({
+      title: 'Arsipkan produk?',
+      message: `Produk "${product.name}" akan disembunyikan dari katalog aktif dan tetap bisa dimunculkan kembali kapan saja.`,
+      confirmLabel: 'Arsipkan',
+    });
+    if (!ok) return;
+    setBusyID(product.id);
     setError('');
+    setNotice('');
     try {
       await api('/products/' + product.id + '/archive', {
         method: 'POST',
         token,
         body: { expected_version: product.version },
       });
-      await Promise.all([
-        query.invalidateQueries({ queryKey: ['own-products'] }),
-        query.invalidateQueries({
-          queryKey: ['trade'],
-          predicate: (entry) => entry.queryKey[2] === '/products',
-        }),
-        query.invalidateQueries({ queryKey: ['discovery'] }),
-      ]);
+      if (selected?.id === product.id) setSelected(undefined);
+      await invalidateProducts();
+      setNotice('Produk ' + product.name + ' diarsipkan.');
     } catch (error) {
       setError(errorText(error));
     } finally {
-      setArchiving('');
+      setBusyID('');
+    }
+  }
+  async function restore(product: Product) {
+    setBusyID(product.id);
+    setError('');
+    setNotice('');
+    try {
+      await api('/products/' + product.id + '/restore', {
+        method: 'POST',
+        token,
+        body: { expected_version: product.version, visibility: 'public' },
+      });
+      await invalidateProducts();
+      setNotice('Produk ' + product.name + ' dimunculkan kembali di katalog.');
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusyID('');
+    }
+  }
+  async function remove(product: Product) {
+    const ok = await confirm({
+      title: 'Hapus produk permanen?',
+      message: `Produk "${product.name}" akan dihapus permanen beserta fotonya. Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Hapus produk',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusyID(product.id);
+    setError('');
+    setNotice('');
+    try {
+      const params = product.version
+        ? '?' + new URLSearchParams({ expected_version: String(product.version) })
+        : '';
+      await api('/products/' + product.id + params, {
+        method: 'DELETE',
+        token,
+      });
+      if (selected?.id === product.id) setSelected(undefined);
+      await invalidateProducts();
+      setNotice('Produk ' + product.name + ' berhasil dihapus.');
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusyID('');
     }
   }
   return (
@@ -553,8 +617,20 @@ function Products({ token, userID }: { token: string; userID: string }) {
           </button>
         </div>
       </div>
-      {products.isPending && <Notice>Memuat produk…</Notice>}
-      {(products.isError || error) && <Notice error>{error || errorText(products.error)}</Notice>}
+      {products.isPending && (
+        <div className="loading-skeleton-panel">
+          <LoadingRows />
+        </div>
+      )}
+      {(products.isError || error) && (
+        <Notice
+          error
+          onClose={error ? () => setError('') : undefined}
+        >
+          {error || errorText(products.error)}
+        </Notice>
+      )}
+      {notice && !error && <Notice onClose={() => setNotice('')}>{notice}</Notice>}
       <div className={selected === undefined ? 'products-layout' : 'products-layout has-editor'}>
         <div>
           {products.data?.data.length === 0 && <Notice>Belum ada produk di halaman ini.</Notice>}
@@ -615,9 +691,11 @@ function Products({ token, userID }: { token: string; userID: string }) {
                         <td>
                           <span
                             className={
-                              product.visibility === 'public' && !product.archived
-                                ? 'status-pill positive'
-                                : 'status-pill'
+                              product.archived
+                                ? 'status-pill neutral'
+                                : product.visibility === 'public'
+                                  ? 'status-pill positive'
+                                  : 'status-pill'
                             }
                           >
                             {product.archived
@@ -647,52 +725,82 @@ function Products({ token, userID }: { token: string; userID: string }) {
                         </td>
                         <td className="numeric">{money.format(product.price_amount ?? 0)}</td>
                         <td>
-                          {!product.archived && (
-                            <div className="workspace-page-actions table-actions">
+                          <div className="workspace-page-actions table-actions">
+                            {product.archived ? (
                               <button
                                 className="text-link"
-                                disabled={!!archiving}
+                                disabled={!!busyID}
+                                type="button"
+                                aria-label={'Munculkan kembali ' + product.name}
+                                onClick={() => void restore(product)}
+                              >
+                                Munculkan
+                              </button>
+                            ) : (
+                              <button
+                                className="text-link"
+                                disabled={!!busyID}
                                 type="button"
                                 aria-label={'Edit ' + product.name}
                                 onClick={() => setSelected(product)}
                               >
                                 Edit
                               </button>
-                              <button
-                                className="product-more-button"
-                                disabled={!!archiving}
-                                type="button"
-                                aria-label={'Aksi lainnya untuk ' + product.name}
-                                title="Aksi lainnya"
-                                popoverTarget={'product-actions-' + product.id}
-                                onClick={(event) => {
-                                  const bounds = event.currentTarget.getBoundingClientRect();
-                                  const popover = document.getElementById(
-                                    'product-actions-' + product.id,
-                                  );
-                                  if (popover) {
-                                    popover.style.top =
-                                      Math.max(
-                                        8,
-                                        Math.min(bounds.bottom + 4, window.innerHeight - 64),
-                                      ) + 'px';
-                                    popover.style.left = Math.max(8, bounds.right - 160) + 'px';
-                                  }
-                                }}
-                              >
-                                <MoreHorizontal
-                                  size={19}
-                                  aria-hidden="true"
-                                />
-                              </button>
-                              <div
-                                id={'product-actions-' + product.id}
-                                className="product-actions-popover"
-                                popover="auto"
-                              >
+                            )}
+                            <button
+                              className="product-more-button"
+                              disabled={!!busyID}
+                              type="button"
+                              aria-label={'Aksi lainnya untuk ' + product.name}
+                              title="Aksi lainnya"
+                              popoverTarget={'product-actions-' + product.id}
+                              onClick={(event) => {
+                                const bounds = event.currentTarget.getBoundingClientRect();
+                                const popover = document.getElementById(
+                                  'product-actions-' + product.id,
+                                );
+                                if (popover) {
+                                  popover.style.top =
+                                    Math.max(
+                                      8,
+                                      Math.min(bounds.bottom + 4, window.innerHeight - 104),
+                                    ) + 'px';
+                                  popover.style.left = Math.max(8, bounds.right - 176) + 'px';
+                                }
+                              }}
+                            >
+                              <MoreHorizontal
+                                size={19}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <div
+                              id={'product-actions-' + product.id}
+                              className="product-actions-popover"
+                              popover="auto"
+                            >
+                              {product.archived ? (
                                 <button
                                   type="button"
-                                  disabled={!!archiving}
+                                  disabled={!!busyID}
+                                  aria-label={'Munculkan kembali ' + product.name}
+                                  onClick={(event) => {
+                                    event.currentTarget
+                                      .closest<HTMLElement>('[popover]')
+                                      ?.hidePopover();
+                                    void restore(product);
+                                  }}
+                                >
+                                  <RotateCcw
+                                    size={16}
+                                    aria-hidden="true"
+                                  />
+                                  Munculkan kembali
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={!!busyID}
                                   aria-label={'Arsipkan ' + product.name}
                                   onClick={(event) => {
                                     event.currentTarget
@@ -707,9 +815,27 @@ function Products({ token, userID }: { token: string; userID: string }) {
                                   />
                                   Arsipkan
                                 </button>
-                              </div>
+                              )}
+                              <button
+                                type="button"
+                                className="is-danger"
+                                disabled={!!busyID}
+                                aria-label={'Hapus ' + product.name}
+                                onClick={(event) => {
+                                  event.currentTarget
+                                    .closest<HTMLElement>('[popover]')
+                                    ?.hidePopover();
+                                  void remove(product);
+                                }}
+                              >
+                                <Trash2
+                                  size={16}
+                                  aria-hidden="true"
+                                />
+                                Hapus
+                              </button>
                             </div>
-                          )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -746,6 +872,7 @@ function Products({ token, userID }: { token: string; userID: string }) {
           />
         )}
       </div>
+      {confirmDialog}
     </>
   );
 }
@@ -860,7 +987,7 @@ export function AccountArea({
       <section className="container section editor-page">
         <div className="page-intro compact">
           <h1>Buat profil usaha</h1>
-          <p>Profilmu tersimpan privat sampai kamu memilih untuk menerbitkannya.</p>
+          <p>Profil Anda tersimpan privat sampai Anda memilih untuk menerbitkannya.</p>
         </div>
         <ProfileForm
           token={token}
@@ -902,12 +1029,10 @@ export function AccountArea({
         />
       ) : section === 'support' ? (
         <>
-          <div className="workspace-page-header">
-            <WorkspacePageHeading>
-              <h1>Pusat Bantuan</h1>
-              <p>Ajukan tiket bantuan ke admin atau laporkan pelanggaran profil UMKM.</p>
-            </WorkspacePageHeading>
-          </div>
+          <WorkspacePageHeading>
+            <h1>Pusat Bantuan</h1>
+            <p>Ajukan tiket bantuan ke admin atau laporkan pelanggaran profil UMKM.</p>
+          </WorkspacePageHeading>
           <SupportCenter
             token={token}
             accountID={userID}
@@ -951,12 +1076,10 @@ export function AccountArea({
         />
       ) : section === 'settings' ? (
         <>
-          <div className="page-intro compact">
-            <WorkspacePageHeading>
-              <h1>Pengaturan</h1>
-              <p>Kelola profil usaha dan keamanan akun Lokama.</p>
-            </WorkspacePageHeading>
-          </div>
+          <WorkspacePageHeading>
+            <h1>Pengaturan</h1>
+            <p>Kelola profil usaha dan keamanan akun Lokama.</p>
+          </WorkspacePageHeading>
           <BusinessSettings
             key={business.id}
             business={business}

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import {
@@ -67,6 +68,7 @@ export function InventoryReconciliation({
   const [page, setPage] = useState(1);
   const [selection, setSelection] = useState('');
   const [open, setOpen] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const modal = useRef<HTMLDialogElement>(null);
   const title = useId();
   const incoming = inventory.data?.incoming ?? [];
@@ -114,7 +116,13 @@ export function InventoryReconciliation({
     }
   }
   async function transition(item: Reconciliation, command: string, label: string) {
-    if (window.confirm(`${label} untuk ${item.product_name} (${item.lot_code})?`))
+    const ok = await confirm({
+      title: label + '?',
+      message: `Konfirmasi "${label}" untuk ${item.product_name} (${item.lot_code}).`,
+      confirmLabel: label,
+      danger: command === 'reject',
+    });
+    if (ok)
       await action.send(
         `/reconciliations/${item.id}/${command}`,
         { expected_version: item.version },
@@ -123,6 +131,7 @@ export function InventoryReconciliation({
   }
   return (
     <>
+      {confirmDialog}
       {!open && action.feedback}
       {history ? (
         <Link

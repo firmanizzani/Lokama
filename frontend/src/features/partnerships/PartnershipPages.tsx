@@ -21,6 +21,7 @@ import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
+import { LoadingRows } from '../../shared/components/DashboardSkeleton';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { useAccount } from '../auth/session';
 import type { PartnershipCardData } from './PartnershipCard';
@@ -148,7 +149,12 @@ export function PartnerPageState({
   children: ReactNode;
   message?: string;
 }) {
-  if (loading) return <Notice>Memuat data…</Notice>;
+  if (loading)
+    return (
+      <div className="loading-skeleton-panel">
+        <LoadingRows />
+      </div>
+    );
   if (error)
     return (
       <>
@@ -319,7 +325,7 @@ export function PartnershipApplications({ token, accountID }: PartnerSession) {
                           key={i}
                           className="trade-comment"
                         >
-                          <b>{c.author_id === a.viewer_id ? 'Usahamu' : 'Mitra'}:</b> {c.body}
+                          <b>{c.author_id === a.viewer_id ? 'Usaha Anda' : 'Mitra'}:</b> {c.body}
                         </p>
                       ))}
                       {a.status === 'pending' && (

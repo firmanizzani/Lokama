@@ -68,6 +68,8 @@ func (a api) registerCatalog(v1 fiber.Router) {
 	v1.Post("/products", a.authorize, a.createProduct)
 	v1.Patch("/products/:id", a.authorize, a.updateProduct)
 	v1.Post("/products/:id/archive", a.authorize, a.archiveProduct)
+	v1.Post("/products/:id/restore", a.authorize, a.restoreProduct)
+	v1.Delete("/products/:id", a.authorize, a.deleteProduct)
 }
 
 func (a api) manager(c fiber.Ctx) (account, bool) {
@@ -241,6 +243,77 @@ func (a api) archiveProduct(c fiber.Ctx) error {
 		return catalogError(c, err)
 	}
 	return respond(c, 200, result, "")
+}
+
+func (a api) restoreProduct(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	var input struct {
+		Version    int64  `json:"expected_version"`
+		Visibility string `json:"visibility"`
+	}
+	id := c.Params("id")
+	if !decodeJSON(c, &input) || input.Version < 1 || !uuidPattern.MatchString(id) {
+		return fail(c, 422, "VALIDATION_FAILED", "Versi produk tidak valid.")
+	}
+	visibility := input.Visibility
+	if visibility == "" {
+		visibility = "public"
+	}
+	if visibility != "public" && visibility != "private" {
+		return fail(c, 422, "VALIDATION_FAILED", "Visibilitas produk tidak valid.")
+	}
+	row := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.products p SET archived=false, visibility=$4, version=p.version+1
+ FROM lokama.businesses b WHERE b.id=p.business_id AND b.owner_id=$1::uuid AND p.id=$2::uuid AND p.version=$3 AND p.archived
+ RETURNING `+ownProductColumns, user.ID, id, input.Version, visibility)
+	result, err := scanProduct(row)
+	if err != nil {
+		return catalogError(c, err)
+	}
+	return respond(c, 200, result, "")
+}
+
+func (a api) deleteProduct(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	id := c.Params("id")
+	if !uuidPattern.MatchString(id) {
+		return fail(c, 422, "VALIDATION_FAILED", "Produk tidak valid.")
+	}
+	var expectedVersion int64
+	if raw := strings.TrimSpace(c.Query("expected_version")); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || parsed < 1 {
+			return fail(c, 422, "VALIDATION_FAILED", "Versi produk tidak valid.")
+		}
+		expectedVersion = parsed
+	}
+	var imageID string
+	err := a.store.pool.QueryRow(c.Context(), `DELETE FROM lokama.products p
+ USING lokama.businesses b WHERE b.id=p.business_id AND b.owner_id=$1::uuid AND p.id=$2::uuid
+ AND ($3::bigint = 0 OR p.version=$3)
+ RETURNING COALESCE(p.image_id,'')`, user.ID, id, expectedVersion).Scan(&imageID)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return fail(c, 409, "STATE_CONFLICT", "Produk tidak bisa dihapus karena sudah memiliki riwayat stok, kemitraan, atau penjualan. Gunakan Arsipkan untuk menyembunyikannya.")
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			if expectedVersion > 0 {
+				return fail(c, 409, "VERSION_CONFLICT", "Data belum tersedia atau sudah diubah. Muat ulang untuk melanjutkan.")
+			}
+			return fail(c, 404, "NOT_FOUND", "Produk tidak ditemukan.")
+		}
+		return err
+	}
+	if imageID != "" && a.storage != nil {
+		a.removeImage(c.Context(), "product", imageID)
+	}
+	return respond(c, 200, fiber.Map{"id": id, "deleted": true}, "")
 }
 
 func (a api) catalog(c fiber.Ctx) error {

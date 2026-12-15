@@ -201,30 +201,30 @@
   align-items: center;
   min-height: 24px;
   max-width: 100%;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #ebe7f2;
-  color: #554a67;
-  font-size: 0.75rem;
-  font-weight: 750;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--tone-neutral-bg, #eeebf4);
+  color: var(--tone-neutral-ink, #53495f);
+  font-size: 0.74rem;
+  font-weight: 720;
   line-height: 1.4;
   white-space: nowrap;
 }
 .support-status[data-tone='waiting'] {
-  background: #fff0d2;
-  color: #87500e;
+  background: var(--tone-warning-bg, #fff0d5);
+  color: var(--tone-warning-ink, #8a4f0e);
 }
 .support-status[data-tone='progress'] {
-  background: #e6dbff;
-  color: #6036b8;
+  background: var(--tone-info-bg, #e8e0fc);
+  color: var(--tone-info-ink, #4b2d96);
 }
 .support-status[data-tone='done'] {
-  background: #def5e8;
-  color: #126845;
+  background: var(--tone-success-bg, #def5e8);
+  color: var(--tone-success-ink, #17623d);
 }
 .support-status[data-tone='rejected'] {
-  background: #ffe4e9;
-  color: #a22d49;
+  background: var(--tone-danger-bg, #ffe4e9);
+  color: var(--tone-danger-ink, #b4233c);
 }
 .support-table-footer {
   display: flex;

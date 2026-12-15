@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Notice } from './Notice';
+import { LoadingRows } from './DashboardSkeleton';
 
 export function BrowseStatus({
   error,
@@ -16,7 +17,14 @@ export function BrowseStatus({
   children: ReactNode;
   loadingFallback?: ReactNode;
 }) {
-  if (loading) return loadingFallback ?? <Notice>Memuat hasil…</Notice>;
+  if (loading)
+    return (
+      loadingFallback ?? (
+        <div className="loading-skeleton-panel">
+          <LoadingRows />
+        </div>
+      )
+    );
   if (error)
     return (
       <>

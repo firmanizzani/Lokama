@@ -599,12 +599,10 @@ export function DiscussionRoom({
         {data && (
           <>
             {!investor && !inbox && (
-              <div className="page-intro">
-                <WorkspacePageHeading>
-                  <h1>{data.title}</h1>
-                  <p>Diskusi {statuses[data.status]?.toLowerCase()}</p>
-                </WorkspacePageHeading>
-              </div>
+              <WorkspacePageHeading>
+                <h1>{data.title}</h1>
+                <p>Diskusi {statuses[data.status]?.toLowerCase()}</p>
+              </WorkspacePageHeading>
             )}
             <div className="discussion-grid">
               <div className="editor trade-stack">
@@ -659,7 +657,7 @@ export function DiscussionRoom({
                     >
                       <b>
                         {m.is_mine
-                          ? 'Kamu'
+                          ? 'Anda'
                           : m.author_name ||
                             (data.is_owner
                               ? data.investor_name || 'Calon investor'

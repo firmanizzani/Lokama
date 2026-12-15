@@ -466,32 +466,38 @@
 .partner-detail-tabs,
 .partner-notification-tabs {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  border-radius: 12px;
-  background: #eee5fc;
-  padding: 5px;
-  margin-bottom: 20px;
-  width: max-content;
+  margin-bottom: 18px;
   max-width: 100%;
-  overflow-x: auto;
 }
 .partner-detail-tabs button,
 .partner-notification-tabs button {
   flex: none;
-  padding: 9px 22px;
-  min-height: 38px;
+  padding: 8px 14px;
+  min-height: 36px;
   border: 0;
-  border-radius: 9px;
-  color: #614a84;
+  border-radius: var(--radius-pill, 999px);
+  color: #382858;
   background: transparent;
-  font-size: 0.79rem;
-  font-weight: 750;
+  font-size: 0.82rem;
+  font-weight: 740;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+.partner-detail-tabs button:not(.active):hover,
+.partner-notification-tabs button:not(.active):hover {
+  background: #eee5fa;
 }
 .partner-detail-tabs .active,
 .partner-notification-tabs .active {
-  background: linear-gradient(120deg, #844ee8, #5d30cb);
+  background: var(--umkm-accent-gradient, linear-gradient(130deg, #8058ef, #613cda));
   color: #fff;
+  box-shadow: 0 2px 5px #693ec640;
 }
 .partner-detail-grid {
   display: grid;

@@ -1,9 +1,39 @@
+@keyframes lokama-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
 .loading-skeleton-line,
 .loading-skeleton-value,
 .loading-skeleton-avatar {
   display: block;
   border-radius: 5px;
   background: #e8e1f5;
+  animation: lokama-skeleton-pulse 1.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-skeleton-line,
+  .loading-skeleton-value,
+  .loading-skeleton-avatar {
+    animation: none;
+  }
+}
+.loading-skeleton-panel {
+  border: 1px solid #fff;
+  border-radius: var(--radius-panel, 15px);
+  background: var(--umkm-card-bg, linear-gradient(145deg, #fdfcffed, #eeecfcf2));
+  box-shadow: var(
+    --umkm-card-shadow,
+    0 1px 2px #41367d28,
+    0 3px 8px #5844a710,
+    inset 0 0 0 1px #e2def7a8
+  );
+  padding: 6px 8px;
+  margin-block: 8px;
 }
 .loading-skeleton-line {
   width: 65%;

@@ -10,7 +10,7 @@ const db=await PGlite.create()
 const identities={producer:randomUUID(),retailer:randomUUID(),outsider:randomUUID(),capital:randomUUID(),admin:randomUUID()}
 await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text NOT NULL DEFAULT '')")
 for(const id of Object.values(identities))await db.query('INSERT INTO auth.users (id) VALUES ($1)',[id])
-for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql','0018_public_business_addresses.sql','0019_ai_conversations.sql','0020_umkm_sandbox_participant.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
+for(const name of ['0001_foundation.sql','0002_discovery.sql','0003_partnership_inventory.sql','0004_sales_settlement.sql','0005_stock_exceptions.sql','0006_intelligence.sql','0007_product_import.sql','0008_sandbox_moderation.sql','0009_private_storage.sql','0010_catalog_images.sql','0011_investor_registration.sql','0012_business_street_address.sql','0013_partner_chat.sql','0014_admin_platform.sql','0015_business_owner_contacts.sql','0016_owner_phone_country_code.sql','0017_numeric_owner_phones.sql','0018_public_business_addresses.sql','0019_ai_conversations.sql','0020_umkm_sandbox_participant.sql','0021_product_delete.sql'])await db.exec(await readFile('database/migrations/'+name,'utf8'))
 const pg=new PGLiteSocketServer({db,host:'127.0.0.1',port:44071})
 await pg.start()
 const uploadedImages = new Map()
@@ -54,8 +54,8 @@ const auth=createServer(async (req,res)=>{
 await new Promise(resolve=>auth.listen(0,'127.0.0.1',resolve))
 const server=spawn(process.argv[2],[],{stdio:'inherit',env:{...process.env,PORT:'44072',APP_ENV:'local',EXPANSION_SANDBOX:'true',DATABASE_URL:'postgresql://postgres@127.0.0.1:44071/postgres?sslmode=disable&pool_max_conns=1',SUPABASE_URL:'http://127.0.0.1:'+auth.address().port,SUPABASE_PUBLISHABLE_KEY:'local-fixture',SUPABASE_STORAGE_SERVER_CREDENTIAL:'local-service-fixture',AI_PROVIDER:'',AI_RECORD_ENABLED:'false',AI_ANALYZE_ENABLED:'false'}})
 const base='http://127.0.0.1:44072/api/v1'
-async function api(user,path,status=200,body,key=randomUUID(),method='POST') {
- const res=await fetch(base+path,{method:body===undefined?'GET':method,headers:{'Authorization':'Bearer '+user,'Idempotency-Key':key,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})
+async function api(user,path,status=200,body,key=randomUUID(),method=body===undefined?'GET':'POST') {
+ const res=await fetch(base+path,{method,headers:{'Authorization':'Bearer '+user,'Idempotency-Key':key,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})
  const result=await res.json()
  assert.equal(res.status,status,method+' '+path+' '+user+' '+JSON.stringify(result))
  return result.data
@@ -129,6 +129,20 @@ try {
  assert.deepEqual(await api('producer','/products/public?max_price=11999'),[])
  assert.deepEqual(await api('producer','/products/public?sort=newest&cursor='+product.id),[])
  await api('producer','/products/public?sort=invalid',400)
+ const tempProduct=await api('producer','/products',201,{name:'Kue Uji Sementara',sku:'TMP-01',category:'makanan',unit:'kotak',price_amount:9000,visibility:'public'})
+ const tempImage=await sendImage('producer','/products/'+tempProduct.id+'/image')
+ assert.equal(uploadedImages.has('product/'+tempImage.image_id),true)
+ const archivedTemp=await api('producer','/products/'+tempProduct.id+'/archive',200,{expected_version:tempProduct.version})
+ assert.equal(archivedTemp.archived,true)
+ assert.equal(archivedTemp.visibility,'private')
+ const restoredTemp=await api('producer','/products/'+tempProduct.id+'/restore',200,{expected_version:archivedTemp.version,visibility:'public'})
+ assert.equal(restoredTemp.archived,false)
+ assert.equal(restoredTemp.visibility,'public')
+ assert.equal((await api('producer','/products/public')).some(row=>row.id===tempProduct.id),true)
+ const deletedTemp=await api('producer','/products/'+tempProduct.id+'?expected_version='+restoredTemp.version,200,undefined,randomUUID(),'DELETE')
+ assert.equal(deletedTemp.deleted,true)
+ assert.equal(uploadedImages.has('product/'+tempImage.image_id),false)
+ assert.equal((await api('producer','/products')).some(row=>row.id===tempProduct.id),false)
  const discovery=await api('producer','/discovery/stats')
  assert.equal(discovery.products,1)
  assert.ok(discovery.businesses>=3)
@@ -318,7 +332,7 @@ try {
  assert.equal(evidenceUpload.status,201,await evidenceUpload.text())
  await api('outsider','/payments/'+payment.id+'/evidence',404)
  const evidenceLink=await api('producer','/payments/'+payment.id+'/evidence')
- assert.equal(evidenceLink.expires_in,120)
+ assert.equal(evidenceLink.expires_in,1800)
  assert.match(evidenceLink.url,/\/storage\/v1\/object\/sign\/lokama-payment-evidence\//)
  await api('producer','/payments/'+payment.id+'/confirm',200,{reason:''})
  row=(await api('retailer','/invoices'))[0]
@@ -464,5 +478,7 @@ try {
 
  console.log('LULUS: kasir campuran, pemblokiran batch kedaluwarsa, retry, proyeksi produsen, dan setoran sebagian.')
 
+ await api('producer','/products/'+product.id,409,undefined,randomUUID(),'DELETE')
+ console.log('LULUS: arsip, munculkan kembali, hapus produk aman, dan perlindungan FK riwayat.')
  console.log('LULUS: peluang, tiga tenant, persetujuan dua pihak, saldo batch, kirim 30/terima 28, rollback, dan retry idempoten.')
 }finally{server.kill();auth.close();await pg.stop();await db.close();}

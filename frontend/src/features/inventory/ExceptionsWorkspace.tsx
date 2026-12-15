@@ -19,6 +19,7 @@ import {
 } from '../partnerships/ConsignmentUI';
 import { Link } from 'react-router-dom';
 import { Notice } from '../../shared/components/Notice';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
@@ -123,6 +124,7 @@ export function ExceptionsWorkspace({
   );
   const action = useTradeAction(token);
   const [selectedID, setSelectedID] = useState('');
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget,
@@ -215,18 +217,16 @@ export function ExceptionsWorkspace({
   );
   return (
     <>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>{titles[section]}</h1>
-          <p>
-            {returning
-              ? 'Barang retur ditahan dari stok jual saat diajukan.'
-              : section === 'reconciliation'
-                ? 'Catat kekurangan stok fisik dan minta persetujuan produsen.'
-                : 'Setiap koreksi mereferensikan transaksi asal. Produsen menyetujui koreksi atas produk titipannya.'}
-          </p>
-        </WorkspacePageHeading>
-      </div>
+      <WorkspacePageHeading>
+        <h1>{titles[section]}</h1>
+        <p>
+          {returning
+            ? 'Barang retur ditahan dari stok jual saat diajukan.'
+            : section === 'reconciliation'
+              ? 'Catat kekurangan stok fisik dan minta persetujuan produsen.'
+              : 'Setiap koreksi mereferensikan transaksi asal. Produsen menyetujui koreksi atas produk titipannya.'}
+        </p>
+      </WorkspacePageHeading>
       {returning && (
         <OperationsSummary
           items={[
@@ -385,8 +385,14 @@ export function ExceptionsWorkspace({
                             className="button outline"
                             key={command}
                             disabled={Boolean(action.pending)}
-                            onClick={() => {
-                              if (window.confirm(caption + '?'))
+                            onClick={async () => {
+                              const ok = await confirm({
+                                title: caption + '?',
+                                message: `Lanjutkan tindakan "${caption}" untuk catatan ini?`,
+                                confirmLabel: caption,
+                                danger: command === 'reject',
+                              });
+                              if (ok)
                                 void action.send(
                                   path + '/' + item.id + '/' + command,
                                   { expected_version: item.version },
@@ -405,6 +411,7 @@ export function ExceptionsWorkspace({
           </BrowseStatus>
         </section>
       </div>
+      {confirmDialog}
     </>
   );
 }

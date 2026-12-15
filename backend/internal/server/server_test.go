@@ -44,6 +44,26 @@ func TestFoundationRoutes(t *testing.T) {
 			}
 		})
 	}
+	mutating := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/v1/products/10000000-0000-4000-8000-000000000001/archive"},
+		{http.MethodPost, "/api/v1/products/10000000-0000-4000-8000-000000000001/restore"},
+		{http.MethodDelete, "/api/v1/products/10000000-0000-4000-8000-000000000001"},
+	}
+	for _, tt := range mutating {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			res, err := app.Test(httptest.NewRequest(tt.method, tt.path, nil))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != 401 {
+				t.Fatalf("status = %d, want 401", res.StatusCode)
+			}
+		})
+	}
 }
 
 func TestSupabaseVerifiesBearer(t *testing.T) {

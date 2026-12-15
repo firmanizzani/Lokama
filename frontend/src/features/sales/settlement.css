@@ -15,22 +15,32 @@
 .settlement-tabs {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-  margin: 16px 0 20px;
+  margin: 14px 0 18px;
 }
 .settlement-tabs button {
-  padding: 10px 16px;
-  border-radius: 99px;
-  color: #21164e;
-  font-size: 0.9rem;
-  font-weight: 750;
+  padding: 8px 14px;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: #382858;
+  font-size: 0.82rem;
+  font-weight: 740;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
 }
 .settlement-tabs button[aria-current='page'] {
-  background: #6b3ee4;
+  background: var(--umkm-accent-gradient, linear-gradient(130deg, #8058ef, #613cda));
   color: #fff;
+  box-shadow: 0 2px 5px #693ec640;
 }
-.settlement-tabs button:hover {
-  background: #e9defa;
+.settlement-tabs button:not([aria-current='page']):hover {
+  background: #eee5fa;
   color: #42268b;
 }
 .settlement-panel {

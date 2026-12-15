@@ -24,6 +24,7 @@ import { api, type Account, type OwnedBusiness } from '../../shared/lib/api';
 import { fallbackCategories, useCategories } from '../../shared/lib/categories';
 import { CatalogImage, saveImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { ConsignmentDialog } from '../partnerships/ConsignmentUI';
 import { ChangePasswordForm } from '../auth/ChangePasswordForm';
 import { validBusinessPoint, type BusinessPoint } from '../auth/business-location';
@@ -96,6 +97,7 @@ export function BusinessSettings({
   const [mapPoint, setMapPoint] = useState<BusinessPoint | null>(draft.point);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoFeedback, setPhotoFeedback] = useState<{ text: string; error: boolean }>();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const fileInput = useRef<HTMLInputElement>(null);
   const [visibilityBusy, setVisibilityBusy] = useState(false);
   const [visibilityError, setVisibilityError] = useState('');
@@ -678,7 +680,7 @@ export function BusinessSettings({
                     )}
                     {locationPreview && draft.point && !mapOpen && (
                       <div className="settings-location-preview">
-                        <Suspense fallback={<p role="status">Memuat peta...</p>}>
+                        <Suspense fallback={<p role="status">Memuat peta…</p>}>
                           <LocationMap
                             point={draft.point}
                             onChange={(point) => {
@@ -776,8 +778,15 @@ export function BusinessSettings({
                   type="button"
                   className="button outline"
                   disabled={blocked || !business.image_id}
-                  onClick={() => {
-                    if (window.confirm('Hapus foto profil usaha ini?')) void changePhoto(null);
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: 'Hapus foto profil usaha?',
+                      message:
+                        'Foto profil usaha akan dihapus dari halaman profil dan direktori UMKM.',
+                      confirmLabel: 'Hapus foto',
+                      danger: true,
+                    });
+                    if (ok) void changePhoto(null);
                   }}
                 >
                   <Trash2 size={16} />
@@ -908,6 +917,7 @@ export function BusinessSettings({
           )}
         </>
       )}
+      {confirmDialog}
     </div>
   );
 }

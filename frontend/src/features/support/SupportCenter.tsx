@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
+import { LoadingRows } from '../../shared/components/DashboardSkeleton';
 import { ConsignmentDialog } from '../partnerships/ConsignmentUI';
 import { useAccount } from '../auth/session';
 import './support-center.css';
@@ -337,7 +338,7 @@ export function SupportCenter({
           </select>
         </div>
         {query.isPending ? (
-          <Notice>Memuat riwayat {isTicket ? 'tiket bantuan' : 'laporan'}…</Notice>
+          <LoadingRows />
         ) : query.isError ? (
           <div className="support-load-error">
             <Notice error>Riwayat belum dapat dimuat.</Notice>

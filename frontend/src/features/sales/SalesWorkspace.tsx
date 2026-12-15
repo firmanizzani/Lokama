@@ -104,11 +104,9 @@ function Cashier({ token, accountID }: Props) {
   const [category, setCategory] = useState('');
   const [source, setSource] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
-  const [quote, setQuote] = useState<Quote | null>(null);
   const [receipt, setReceipt] = useState<Quote | null>(null);
   const [method, setMethod] = useState('cash');
   const [cash, setCash] = useState('');
-  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const key = useRef<{ body: string; key: string } | null>(null);
@@ -130,8 +128,6 @@ function Cashier({ token, accountID }: Props) {
           ? old.map((line) => (lineKey(line) === target ? next : line))
           : [...old, next];
     });
-    setQuote(null);
-    setAccepted(false);
     setError('');
   }
   function itemPayload() {
@@ -141,33 +137,35 @@ function Cashier({ token, accountID }: Props) {
       quantity: line.quantity,
     }));
   }
-  async function preview() {
-    if (!lines.length) return;
-    setError('');
-    setPending(true);
-    try {
-      setQuote(
-        (
-          await api<Quote>('/sales/preview', {
-            method: 'POST',
-            token,
-            body: { items: itemPayload() },
-          })
-        ).data,
-      );
-    } catch (error) {
-      setQuote(null);
-      setError(errText(error));
-    } finally {
-      setPending(false);
-    }
-  }
+  const total = lines.reduce((sum, line) => sum + line.quantity * line.sale_price, 0);
+  const ownTotal = lines
+    .filter((line) => line.is_own)
+    .reduce((sum, line) => sum + line.quantity * line.sale_price, 0);
+  const consignmentTotal = total - ownTotal;
+  const previewKey = consignmentTotal > 0 ? JSON.stringify(itemPayload()) : '';
+  const livePreview = useQuery({
+    queryKey: ['trade', accountID, 'pos-preview', previewKey],
+    enabled: Boolean(previewKey),
+    queryFn: ({ signal }) =>
+      api<Quote>('/sales/preview', {
+        method: 'POST',
+        token,
+        signal,
+        body: { items: itemPayload() },
+      }).then((r) => r.data),
+    staleTime: 30_000,
+    retry: false,
+  });
   async function post(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!quote || !accepted || pending) return;
+    if (!lines.length || total < 1 || pending) return;
+    if (method === 'cash' && (!cash || Number(cash) < total)) {
+      setError('Nominal uang diterima harus sama dengan atau lebih besar dari total transaksi.');
+      return;
+    }
     const body = {
       items: itemPayload(),
-      expected_total: quote.total_amount,
+      expected_total: total,
       method,
       cash_received: method === 'cash' ? Number(cash) : null,
       payment_received_confirmed: true,
@@ -187,8 +185,6 @@ function Cashier({ token, accountID }: Props) {
       setReceipt(output.data);
       setLines([]);
       setCash('');
-      setAccepted(false);
-      setQuote(null);
       key.current = null;
       await query.invalidateQueries({ queryKey: ['trade', accountID] });
     } catch (error) {
@@ -203,16 +199,20 @@ function Cashier({ token, accountID }: Props) {
     setQ(String(fields.get('q') || '').trim());
     setCategory(String(fields.get('category') || ''));
   }
-  const total = lines.reduce((sum, line) => sum + line.quantity * line.sale_price, 0);
   return (
     <>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Kasir</h1>
-          <p>Catat produk sendiri dan titipan dalam satu transaksi.</p>
-        </WorkspacePageHeading>
-      </div>
-      {error && <Notice error>{error}</Notice>}
+      <WorkspacePageHeading>
+        <h1>Kasir</h1>
+        <p>Catat produk sendiri dan titipan dalam satu transaksi.</p>
+      </WorkspacePageHeading>
+      {error && (
+        <Notice
+          error
+          onClose={() => setError('')}
+        >
+          {error}
+        </Notice>
+      )}
       {receipt && (
         <div className="editor">
           <Notice>Transaksi tersimpan.</Notice>
@@ -367,8 +367,7 @@ function Cashier({ token, accountID }: Props) {
                 disabled={pending}
                 onClick={() => {
                   setLines([]);
-                  setQuote(null);
-                  setAccepted(false);
+                  setCash('');
                   setError('');
                 }}
               >
@@ -428,31 +427,37 @@ function Cashier({ token, accountID }: Props) {
               ))}
             </div>
           )}
-          {!quote && lines.length > 0 && (
-            <div className="actions cart-total">
-              <div>
-                <span>Total sementara</span>
-                <strong>{money.format(total)}</strong>
-              </div>
-              <button
-                className="button primary"
-                disabled={pending}
-                onClick={() => void preview()}
-              >
-                Periksa transaksi{' '}
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          )}
-          {quote && (
+          {lines.length > 0 && (
             <form
               className="form-stack"
               onSubmit={post}
             >
-              <Summary quote={quote} />
+              <dl className="amount-grid">
+                <dt>Penjualan produk sendiri</dt>
+                <dd>{money.format(ownTotal)}</dd>
+                {consignmentTotal > 0 && (
+                  <>
+                    <dt>Hak produsen</dt>
+                    <dd>
+                      {livePreview.data
+                        ? money.format(livePreview.data.payables_created)
+                        : livePreview.isError
+                          ? '—'
+                          : 'Menghitung…'}
+                    </dd>
+                    <dt>Bagian toko dari titipan</dt>
+                    <dd>
+                      {livePreview.data
+                        ? money.format(livePreview.data.retailer_consignment_share)
+                        : livePreview.isError
+                          ? '—'
+                          : 'Menghitung…'}
+                    </dd>
+                  </>
+                )}
+                <dt className="amount-total">Total transaksi</dt>
+                <dd className="amount-total">{money.format(total)}</dd>
+              </dl>
               <MethodSelect
                 method={method}
                 setMethod={setMethod}
@@ -460,33 +465,34 @@ function Cashier({ token, accountID }: Props) {
               {method === 'cash' && (
                 <>
                   <label>
-                    Uang diterima (Rp)
+                    <span className="cashier-cash-label">
+                      Uang diterima (Rp)
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={pending}
+                        onClick={() => setCash(String(total))}
+                      >
+                        Uang pas
+                      </button>
+                    </span>
                     <input
                       type="number"
-                      min={quote.total_amount}
+                      min={total}
                       max={1000000000000}
                       value={cash}
                       onChange={(e) => setCash(e.target.value)}
                       required
                     />
                   </label>
-                  <p>Kembalian {money.format(Math.max(0, Number(cash) - quote.total_amount))}</p>
+                  <p>Kembalian {money.format(Math.max(0, Number(cash) - total))}</p>
                 </>
               )}
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={accepted}
-                  onChange={(e) => setAccepted(e.target.checked)}
-                  required
-                />{' '}
-                Pembayaran sudah diterima
-              </label>
               <button
                 className="button primary"
-                disabled={pending || !accepted}
+                disabled={pending || (method === 'cash' && (!cash || Number(cash) < total))}
               >
-                Simpan transaksi
+                {pending ? 'Menyimpan…' : 'Simpan transaksi'}
               </button>
             </form>
           )}
@@ -514,12 +520,10 @@ function Sales({ token, accountID }: Props) {
   );
   return (
     <>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Riwayat transaksi</h1>
-          <p>Cari dan buka kembali struk penjualan tokomu.</p>
-        </WorkspacePageHeading>
-      </div>
+      <WorkspacePageHeading>
+        <h1>Riwayat transaksi</h1>
+        <p>Cari dan buka kembali struk penjualan toko Anda.</p>
+      </WorkspacePageHeading>
       <div className="filter-bar sales-history-filters">
         <label className="filter-search">
           Cari transaksi

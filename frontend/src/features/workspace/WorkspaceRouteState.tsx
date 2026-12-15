@@ -13,7 +13,7 @@ export function WorkspaceRouteState() {
       heading={
         <>
           <h1>{title}</h1>
-          <p>Kelola aktivitas dan operasional usahamu.</p>
+          <p>Kelola aktivitas dan operasional usaha Anda.</p>
         </>
       }
     >

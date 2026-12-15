@@ -849,12 +849,10 @@ function ExpirySpace({ token, accountID }: Props) {
   const result = usePrivate<Expiry[]>('/inventory/expiry', token, accountID);
   return (
     <>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Peringatan kedaluwarsa</h1>
-          <p>Lihat batch yang akan habis masa simpannya dalam 14 hari atau sudah kedaluwarsa.</p>
-        </WorkspacePageHeading>
-      </div>
+      <WorkspacePageHeading>
+        <h1>Peringatan kedaluwarsa</h1>
+        <p>Lihat batch yang akan habis masa simpannya dalam 14 hari atau sudah kedaluwarsa.</p>
+      </WorkspacePageHeading>
       <BrowseStatus
         error={result.error}
         loading={result.isPending}
@@ -1056,12 +1054,10 @@ function SupplySpace({ token, accountID }: Props) {
     );
   return (
     <>
-      <div className="page-intro compact">
-        <WorkspacePageHeading>
-          <h1>Permintaan barang</h1>
-          <p>Toko meminta barang ke produsen. Produsen menanggapi dan menyiapkan pengiriman.</p>
-        </WorkspacePageHeading>
-      </div>
+      <WorkspacePageHeading>
+        <h1>Permintaan barang</h1>
+        <p>Toko meminta barang ke produsen. Produsen menanggapi dan menyiapkan pengiriman.</p>
+      </WorkspacePageHeading>
       <OperationsSummary
         items={[
           {
@@ -1693,16 +1689,10 @@ function hydrateConversation(messages: StoredAssistantMessage[]): AssistantEntry
   return turns;
 }
 
-export function Assistant({
-  token,
-  accountID,
-  inPanel = false,
-}: Props & { inPanel?: boolean }) {
+export function Assistant({ token, accountID, inPanel = false }: Props & { inPanel?: boolean }) {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const [input, setInput] = useState(() =>
-    params.get('mode') === 'record' ? 'Tambah stok ' : '',
-  );
+  const [input, setInput] = useState(() => (params.get('mode') === 'record' ? 'Tambah stok ' : ''));
   const [entries, setEntries] = useState<AssistantEntry[]>([]);
   const [conversationID, setConversationID] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1759,7 +1749,11 @@ export function Assistant({
     if (params.get('mode') === 'record') setInput((current) => current || 'Catat stok awal ');
   }, [params]);
 
-  function updateDraftInEntries(draftID: string, updater: (draft: AssistantDraft) => AssistantDraft, saved = false) {
+  function updateDraftInEntries(
+    draftID: string,
+    updater: (draft: AssistantDraft) => AssistantDraft,
+    saved = false,
+  ) {
     setEntries((current) =>
       current.map((entry) => {
         if (!entry.reply?.draft || entry.reply.draft.id !== draftID) return entry;
@@ -1970,13 +1964,18 @@ export function Assistant({
       {!inPanel && (
         <WorkspacePageHeading>
           <h1>Loka · Asisten Lokama</h1>
-          <p>Tanya data usaha, cek barang sendiri atau titipan, atau tambah stok dengan bahasa sehari-hari.</p>
+          <p>
+            Tanya data usaha, cek barang sendiri atau titipan, atau tambah stok dengan bahasa
+            sehari-hari.
+          </p>
         </WorkspacePageHeading>
       )}
       {(inPanel || entries.length > 0) && (
         <header
           className={
-            inPanel ? 'lokama-assistant-header' : 'lokama-assistant-header lokama-assistant-header--compact'
+            inPanel
+              ? 'lokama-assistant-header'
+              : 'lokama-assistant-header lokama-assistant-header--compact'
           }
         >
           {inPanel ? (
@@ -2209,7 +2208,9 @@ export function Assistant({
                       <div
                         className="lokama-assistant-options"
                         role="group"
-                        aria-label={entry.reply.kind === 'answer' ? 'Filter cepat' : 'Pilihan klarifikasi'}
+                        aria-label={
+                          entry.reply.kind === 'answer' ? 'Filter cepat' : 'Pilihan klarifikasi'
+                        }
                       >
                         {entry.reply.options.map((opt) => (
                           <button
@@ -2519,9 +2520,7 @@ export function Assistant({
                 size={14}
                 aria-hidden="true"
               />
-              <span>
-                {periodStart && periodEnd ? `${periodStart} – ${periodEnd}` : 'Periode'}
-              </span>
+              <span>{periodStart && periodEnd ? `${periodStart} – ${periodEnd}` : 'Periode'}</span>
             </button>
             <div className="lokama-assistant-composer-right">
               {input.length > 350 && (
