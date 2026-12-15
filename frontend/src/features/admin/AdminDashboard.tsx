@@ -67,8 +67,6 @@ type ActiveModal =
   | { kind: 'expansion-action'; row: ExpansionRow }
   | { kind: 'report-review'; row: UserReportRow }
   | { kind: 'ticket-reply'; row: SupportTicketRow }
-  | { kind: 'add-note'; contextLabel: string }
-  | { kind: 'add-expansion' }
   | null;
 
 const VALID_SECTIONS = new Set<string>(Object.keys(ADMIN_SECTION_META));
@@ -189,8 +187,8 @@ export function AdminDashboard({
     }
     return {
       profile: {
-        fullName: 'Admin Internal',
-        roleTitle: 'Administrator Lokama',
+        fullName: 'Administrator',
+        roleTitle: 'Administrator',
         email: adminEmail || 'admin@lokama.id',
         phone: '+62 812-3456-7890',
         bio: 'Akun admin utama untuk pengelolaan dan moderasi platform Lokama.',
@@ -225,17 +223,6 @@ export function AdminDashboard({
 
   function showNotice(text: string, error = false) {
     setToast({ text, error });
-  }
-
-  function appendLog(
-    _activity: string,
-    _activityType: ActivityLogRow['activityType'],
-    _targetId: string,
-    _detail: string,
-    _shortSentence: string,
-    _shortTarget: string,
-  ) {
-    // Activity logs are recorded atomically on the backend and refreshed via query invalidation.
   }
 
   function exportLogsCsv(rowsToExport: ActivityLogRow[]) {
@@ -389,11 +376,12 @@ export function AdminDashboard({
             tickets={tickets}
             logs={logs}
             pendingUmkm={umkmRows.filter((u) => u.verificationStatus === 'Perlu Verifikasi')}
-            pendingInvestors={investorRows.filter((i) => i.verificationStatus === 'Perlu Verifikasi')}
+            pendingInvestors={investorRows.filter(
+              (i) => i.verificationStatus === 'Perlu Verifikasi',
+            )}
             pendingExpansions={expansionRows.filter(
               (e) => e.reviewStatus === 'Dalam Review' || e.reviewStatus === 'Perlu Revisi',
             )}
-            searchQuery=""
             onReviewReport={(row) => setModal({ kind: 'report-review', row })}
             onOpenTicket={(row) => setModal({ kind: 'ticket-reply', row })}
             onModerateUmkm={(row) => setModal({ kind: 'umkm-moderate', row })}
@@ -407,47 +395,40 @@ export function AdminDashboard({
         <AdminUmkmSection
           token={token}
           rows={umkmRows}
-          globalSearch=""
           loading={umkmQuery.isPending}
           error={umkmQuery.error?.message || null}
           onRetry={() => void umkmQuery.refetch()}
           onOpenDetail={(row) => setModal({ kind: 'umkm-detail', row })}
           onOpenModerate={(row) => setModal({ kind: 'umkm-moderate', row })}
-          onAddNote={() => setModal({ kind: 'add-note', contextLabel: 'UMKM' })}
         />
       )}
 
       {activeSection === 'investor' && (
         <AdminInvestorSection
           rows={investorRows}
-          globalSearch=""
           loading={investorsQuery.isPending}
           error={investorsQuery.error?.message || null}
           onRetry={() => void investorsQuery.refetch()}
           onOpenDetail={(row) => setModal({ kind: 'investor-detail', row })}
           onOpenModerate={(row) => setModal({ kind: 'investor-moderate', row })}
-          onAddNote={() => setModal({ kind: 'add-note', contextLabel: 'Investor' })}
         />
       )}
 
       {activeSection === 'produk' && (
         <AdminProductsSection
           rows={productRows}
-          globalSearch=""
           token={token}
           loading={productsQuery.isPending}
           error={productsQuery.error?.message || null}
           onRetry={() => void productsQuery.refetch()}
           onOpenDetail={(row) => setModal({ kind: 'product-detail', row })}
           onOpenModerate={(row) => setModal({ kind: 'product-moderate', row })}
-          onAddNote={() => setModal({ kind: 'add-note', contextLabel: 'Katalog Produk' })}
         />
       )}
 
       {activeSection === 'kemitraan' && (
         <AdminPartnershipsSection
           rows={partnershipRows}
-          globalSearch=""
           token={token}
           umkmPhotoMap={umkmPhotoMap}
           loading={partnershipsQuery.isPending}
@@ -455,14 +436,12 @@ export function AdminDashboard({
           onRetry={() => void partnershipsQuery.refetch()}
           onOpenDetail={(row) => setModal({ kind: 'partnership-detail', row })}
           onOpenReview={(row) => setModal({ kind: 'partnership-review', row })}
-          onAddNote={() => setModal({ kind: 'add-note', contextLabel: 'Kemitraan' })}
         />
       )}
 
       {activeSection === 'ekspansi' && (
         <AdminExpansionsSection
           rows={expansionRows}
-          globalSearch=""
           token={token}
           umkmPhotoMap={umkmPhotoMap}
           loading={expansionsQuery.isPending}
@@ -470,14 +449,12 @@ export function AdminDashboard({
           onRetry={() => void expansionsQuery.refetch()}
           onOpenDetail={(row) => setModal({ kind: 'expansion-detail', row })}
           onOpenAction={(row) => setModal({ kind: 'expansion-action', row })}
-          onAddExpansion={() => setModal({ kind: 'add-expansion' })}
         />
       )}
 
       {activeSection === 'laporan' && (
         <AdminReportsSection
           rows={mergedReports}
-          globalSearch=""
           loading={liveReportsQuery.isPending}
           error={liveReportsQuery.error?.message || null}
           onRetry={() => void liveReportsQuery.refetch()}
@@ -488,7 +465,6 @@ export function AdminDashboard({
       {activeSection === 'bantuan' && (
         <AdminTicketsSection
           rows={tickets}
-          globalSearch=""
           loading={ticketsQuery.isPending}
           error={ticketsQuery.error?.message || null}
           onRetry={() => void ticketsQuery.refetch()}
@@ -499,7 +475,6 @@ export function AdminDashboard({
       {activeSection === 'aktivitas' && (
         <AdminActivitySection
           rows={logs}
-          globalSearch=""
           loading={logsQuery.isPending}
           error={logsQuery.error?.message || null}
           onRetry={() => void logsQuery.refetch()}
@@ -638,17 +613,6 @@ export function AdminDashboard({
                 `Moderasi akun ${modal.row.name} berhasil diperbarui.`,
               );
               if (ok) {
-                appendLog(
-                  nextAccount === 'Ditangguhkan'
-                    ? 'Menangguhkan akun UMKM'
-                    : 'Memperbarui moderasi UMKM',
-                  'Moderasi Akun',
-                  modal.row.code,
-                  note ||
-                    `Status akun ${modal.row.name}: ${nextAccount}, verifikasi: ${nextVerif}.`,
-                  nextAccount === 'Ditangguhkan' ? 'menangguhkan akun' : 'memperbarui status',
-                  modal.row.name,
-                );
                 showNotice(`Moderasi akun ${modal.row.name} berhasil diperbarui.`);
                 setModal(null);
               } else {
@@ -787,16 +751,6 @@ export function AdminDashboard({
                 `Status investor ${modal.row.handle} berhasil diperbarui.`,
               );
               if (ok) {
-                appendLog(
-                  nextProfile === 'Ditangguhkan'
-                    ? 'Menangguhkan akun pengguna'
-                    : 'Memperbarui verifikasi investor',
-                  'Moderasi Akun',
-                  modal.row.handle,
-                  note || `Profil ${modal.row.handle} diubah ke ${nextProfile} (${nextVerif}).`,
-                  nextProfile === 'Ditangguhkan' ? 'menangguhkan akun' : 'memperbarui akun',
-                  modal.row.handle,
-                );
                 showNotice(`Status investor ${modal.row.handle} berhasil diperbarui.`);
                 setModal(null);
               } else {
@@ -943,16 +897,6 @@ export function AdminDashboard({
                 `Produk "${modal.row.name}" diperbarui menjadi ${nextStatus}.`,
               );
               if (ok) {
-                appendLog(
-                  nextStatus === 'Dipublikasikan'
-                    ? 'Menyetujui listing produk'
-                    : `Memperbarui status produk (${nextStatus})`,
-                  'Moderasi Produk',
-                  modal.row.sku.replace('SKU: ', ''),
-                  reason || `Produk "${modal.row.name}" diperbarui ke ${nextStatus}.`,
-                  nextStatus === 'Dipublikasikan' ? 'menyetujui listing' : 'memoderasi produk',
-                  modal.row.name,
-                );
                 showNotice(`Produk "${modal.row.name}" diperbarui menjadi ${nextStatus}.`);
                 setModal(null);
               } else {
@@ -1086,14 +1030,6 @@ export function AdminDashboard({
                 `Kemitraan ${modal.row.code} berhasil ditinjau.`,
               );
               if (ok) {
-                appendLog(
-                  'Meninjau isu kemitraan',
-                  'Moderasi Akun',
-                  modal.row.code,
-                  `Kemitraan ${modal.row.code} (${modal.row.umkmName}) diperbarui ke status ${nextStatus}.`,
-                  'meninjau kemitraan',
-                  modal.row.code,
-                );
                 showNotice(`Kemitraan ${modal.row.code} berhasil ditinjau.`);
                 setModal(null);
               } else {
@@ -1226,14 +1162,6 @@ export function AdminDashboard({
                 `Peluang ${modal.row.code} diperbarui menjadi ${nextStatus}.`,
               );
               if (ok) {
-                appendLog(
-                  `Memperbarui peluang ekspansi (${nextStatus})`,
-                  'Moderasi Produk',
-                  modal.row.code,
-                  reason || `Peluang "${modal.row.title}" ditetapkan sebagai ${nextStatus}.`,
-                  `memperbarui peluang ${modal.row.code} menjadi`,
-                  nextStatus,
-                );
                 showNotice(`Peluang ${modal.row.code} diperbarui menjadi ${nextStatus}.`);
                 setModal(null);
               } else {
@@ -1456,186 +1384,6 @@ export function AdminDashboard({
                 disabled={Boolean(moderationAction.pending)}
               >
                 {moderationAction.pending ? 'Mengirim…' : 'Kirim Tanggapan'}
-              </button>
-            </div>
-          </form>
-        </AdminModal>
-      )}
-
-      {modal?.kind === 'add-note' && (
-        <AdminModal
-          title={`Tambah Catatan · ${modal.contextLabel}`}
-          subtitle="Catatan internal admin akan tercatat di Log Aktivitas."
-          onClose={() => setModal(null)}
-        >
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const fd = new FormData(event.currentTarget);
-              const target = String(fd.get('target') || '').trim();
-              const detail = String(fd.get('detail') || '').trim();
-              if (!target || !detail) return;
-              const ok = await moderationAction.send(
-                '/admin/activity-logs',
-                { context_label: modal.contextLabel, target_id: target, detail },
-                `Catatan internal untuk ${target} berhasil disimpan.`,
-              );
-              if (ok) {
-                showNotice(`Catatan internal untuk ${target} berhasil disimpan.`);
-                setModal(null);
-              } else {
-                showNotice('Gagal menyimpan catatan internal ke server.', true);
-              }
-            }}
-          >
-            <div className="admin-form-grid">
-              <label className="admin-field full">
-                <span>Target / ID Terkait</span>
-                <input
-                  name="target"
-                  type="text"
-                  required
-                  placeholder="Contoh: UMKM-00124 atau KMT-00287"
-                />
-              </label>
-              <label className="admin-field full">
-                <span>Isi Catatan Internal</span>
-                <textarea
-                  name="detail"
-                  rows={3}
-                  required
-                  minLength={2}
-                  placeholder="Tuliskan catatan monitoring atau moderasi..."
-                />
-              </label>
-            </div>
-            <div className="admin-modal-footer">
-              <button
-                type="button"
-                className="admin-btn-soft"
-                onClick={() => setModal(null)}
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="admin-btn-primary"
-                disabled={Boolean(moderationAction.pending)}
-              >
-                {moderationAction.pending ? 'Menyimpan…' : 'Simpan Catatan'}
-              </button>
-            </div>
-          </form>
-        </AdminModal>
-      )}
-
-      {modal?.kind === 'add-expansion' && (
-        <AdminModal
-          title="Tambah Peluang Ekspansi"
-          subtitle="Buat entri peluang ekspansi UMKM baru untuk proses review."
-          onClose={() => setModal(null)}
-        >
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const fd = new FormData(event.currentTarget);
-              const title = String(fd.get('title') || '').trim();
-              const businessId = String(fd.get('businessId') || '').trim();
-              const fundingNeed = Number(fd.get('fundingNeed') || 50000000);
-              const publicSummary = String(fd.get('publicSummary') || '').trim();
-              if (!title || !businessId) return;
-              const selectedUmkm = umkmRows.find((u) => u.id === businessId);
-              const ok = await moderationAction.send(
-                '/admin/expansions',
-                {
-                  business_id: businessId,
-                  title,
-                  funding_need:
-                    Number.isFinite(fundingNeed) && fundingNeed > 0 ? fundingNeed : 50000000,
-                  public_summary: publicSummary,
-                },
-                `Peluang ekspansi "${title}" berhasil ditambahkan.`,
-              );
-              if (ok) {
-                appendLog(
-                  'Menambahkan peluang ekspansi',
-                  'Moderasi Produk',
-                  'EXP-BARU',
-                  `Peluang "${title}" dari ${selectedUmkm?.name || 'UMKM'} ditambahkan untuk ditinjau.`,
-                  'menambahkan peluang ekspansi',
-                  title,
-                );
-                showNotice(`Peluang ekspansi "${title}" berhasil ditambahkan.`);
-                setModal(null);
-              } else {
-                showNotice('Gagal menambahkan peluang ekspansi ke server.', true);
-              }
-            }}
-          >
-            <div className="admin-form-grid">
-              <label className="admin-field full">
-                <span>Judul Peluang Ekspansi</span>
-                <input
-                  name="title"
-                  type="text"
-                  required
-                  minLength={3}
-                  placeholder="Contoh: Pembukaan Cabang Baru di Bandung"
-                />
-              </label>
-              <label className="admin-field full">
-                <span>UMKM Pengaju</span>
-                <select
-                  name="businessId"
-                  required
-                  defaultValue={umkmRows[0]?.id || ''}
-                >
-                  {umkmRows.length === 0 ? (
-                    <option value="">Memuat daftar UMKM…</option>
-                  ) : (
-                    umkmRows.map((item) => (
-                      <option
-                        key={item.id}
-                        value={item.id}
-                      >
-                        {item.name} ({item.region})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </label>
-              <label className="admin-field full">
-                <span>Kebutuhan Dana Simulasi (IDR)</span>
-                <input
-                  name="fundingNeed"
-                  type="number"
-                  min={1000000}
-                  defaultValue={50000000}
-                />
-              </label>
-              <label className="admin-field full">
-                <span>Ringkasan Publik</span>
-                <textarea
-                  name="publicSummary"
-                  rows={2}
-                  placeholder="Ringkasan singkat rencana ekspansi..."
-                />
-              </label>
-            </div>
-            <div className="admin-modal-footer">
-              <button
-                type="button"
-                className="admin-btn-soft"
-                onClick={() => setModal(null)}
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="admin-btn-primary"
-                disabled={Boolean(moderationAction.pending) || umkmRows.length === 0}
-              >
-                {moderationAction.pending ? 'Menyimpan…' : 'Simpan Peluang'}
               </button>
             </div>
           </form>

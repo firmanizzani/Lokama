@@ -1491,8 +1491,12 @@ export function mapBackendSettings(
 } {
   return {
     profile: {
-      fullName: data.full_name || 'Admin Internal',
-      roleTitle: data.role_title || 'Administrator Lokama',
+      fullName:
+        data.full_name && data.full_name !== 'Admin Internal' ? data.full_name : 'Administrator',
+      roleTitle:
+        data.role_title && data.role_title !== 'Administrator Lokama'
+          ? data.role_title
+          : 'Administrator',
       email: data.email || fallbackEmail || 'admin@lokama.id',
       phone: data.phone || '+62 812-3456-7890',
       bio: data.bio || 'Akun admin utama untuk pengelolaan dan moderasi platform Lokama.',

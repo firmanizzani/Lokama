@@ -4,7 +4,7 @@ import {
   LoadingTableRows,
 } from '../../shared/components/DashboardSkeleton';
 import {
-  ArrowRight,
+  ArrowUpRight,
   BriefcaseBusiness,
   Clock3,
   Flag,
@@ -38,7 +38,6 @@ export function AdminOverviewSection({
   pendingUmkm = [],
   pendingInvestors = [],
   pendingExpansions = [],
-  searchQuery,
   onReviewReport,
   onOpenTicket,
   onModerateUmkm,
@@ -56,46 +55,15 @@ export function AdminOverviewSection({
   pendingUmkm?: UmkmRow[];
   pendingInvestors?: InvestorRow[];
   pendingExpansions?: ExpansionRow[];
-  searchQuery: string;
   onReviewReport: (report: UserReportRow) => void;
   onOpenTicket: (ticket: SupportTicketRow) => void;
   onModerateUmkm?: (row: UmkmRow) => void;
   onModerateInvestor?: (row: InvestorRow) => void;
   onModerateExpansion?: (row: ExpansionRow) => void;
 }) {
-  const q = searchQuery.trim().toLowerCase();
-  const visibleReports = (
-    q
-      ? reports.filter((item) =>
-          [item.reporterName, item.targetLabel, item.category, item.status, item.reportCode]
-            .join(' ')
-            .toLowerCase()
-            .includes(q),
-        )
-      : reports
-  ).slice(0, 3);
-
-  const visibleTickets = (
-    q
-      ? tickets.filter((item) =>
-          [item.ticketCode, item.subject, item.userName, item.status]
-            .join(' ')
-            .toLowerCase()
-            .includes(q),
-        )
-      : tickets
-  ).slice(0, 3);
-
-  const visibleLogs = (
-    q
-      ? logs.filter((item) =>
-          [item.admin, item.activity, item.targetId, item.detail]
-            .join(' ')
-            .toLowerCase()
-            .includes(q),
-        )
-      : logs
-  ).slice(0, 3);
+  const visibleReports = reports.slice(0, 3);
+  const visibleTickets = tickets.slice(0, 3);
+  const visibleLogs = logs.slice(0, 3);
 
   const quickQueue = [
     ...pendingExpansions.map((item) => ({
@@ -183,7 +151,7 @@ export function AdminOverviewSection({
           className="admin-kpi-card"
           aria-busy={pending.metrics}
         >
-          <span className="admin-kpi-icon rose">
+          <span className="admin-kpi-icon amber">
             <Flag
               size={20}
               aria-hidden="true"
@@ -242,8 +210,8 @@ export function AdminOverviewSection({
               className="admin-card-link"
               to="/admin/laporan"
             >
-              Lihat Semua Laporan
-              <ArrowRight
+              Lihat semua
+              <ArrowUpRight
                 size={13}
                 aria-hidden="true"
               />
@@ -269,7 +237,7 @@ export function AdminOverviewSection({
                       colSpan={5}
                       className="admin-empty-cell"
                     >
-                      Tidak ada laporan yang cocok dengan pencarian.
+                      Belum ada laporan pengguna.
                     </td>
                   </tr>
                 ) : (
@@ -330,8 +298,8 @@ export function AdminOverviewSection({
               className="admin-card-link"
               to="/admin/umkm"
             >
-              Kelola Akun
-              <ArrowRight
+              Kelola akun
+              <ArrowUpRight
                 size={13}
                 aria-hidden="true"
               />
@@ -395,8 +363,8 @@ export function AdminOverviewSection({
               className="admin-card-link"
               to="/admin/bantuan"
             >
-              Lihat Semua Tiket
-              <ArrowRight
+              Lihat semua
+              <ArrowUpRight
                 size={13}
                 aria-hidden="true"
               />
@@ -421,7 +389,7 @@ export function AdminOverviewSection({
                       colSpan={4}
                       className="admin-empty-cell"
                     >
-                      Tidak ada tiket bantuan yang cocok.
+                      Belum ada tiket bantuan.
                     </td>
                   </tr>
                 ) : (
@@ -465,8 +433,8 @@ export function AdminOverviewSection({
               className="admin-card-link"
               to="/admin/aktivitas"
             >
-              Lihat Semua
-              <ArrowRight
+              Lihat semua
+              <ArrowUpRight
                 size={13}
                 aria-hidden="true"
               />

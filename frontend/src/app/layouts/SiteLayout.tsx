@@ -2,7 +2,8 @@ import { BrandIcon } from '../../shared/components/BrandIcon';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useSession } from '../../features/auth/session';
+import { useAccount, useSession } from '../../features/auth/session';
+import { accountHome } from '../../features/auth/account-navigation';
 import { WorkspaceHeaderActions } from '../../features/workspace/WorkspaceFrame';
 import './public-navbar.css';
 
@@ -81,6 +82,8 @@ export function Layout() {
   const mobileButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const { session } = useSession();
+  const account = useAccount();
+  const dashboardPath = account.data ? accountHome(account.data) : '/app';
   useEffect(() => {
     const updateScroll = () => setScrolled(window.scrollY > 32);
     updateScroll();
@@ -213,7 +216,7 @@ export function Layout() {
               {session ? (
                 <Link
                   className="button primary"
-                  to="/app"
+                  to={dashboardPath}
                 >
                   Dashboard
                 </Link>
@@ -270,7 +273,7 @@ export function Layout() {
             <nav aria-label="Akun dan bantuan">
               <h2>Akun &amp; Bantuan</h2>
               {session ? (
-                <Link to="/dashboard">Dashboard</Link>
+                <Link to={dashboardPath}>Dashboard</Link>
               ) : (
                 <>
                   <Link to="/masuk">Masuk</Link>

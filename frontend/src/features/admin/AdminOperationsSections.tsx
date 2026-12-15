@@ -1,15 +1,26 @@
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
+  CheckCircle2,
+  ClipboardList,
+  Clock3,
   Download,
+  Flag,
+  HelpCircle,
+  Package,
   RotateCcw,
+  Save,
   Search,
   Shield,
+  ShieldCheck,
   SlidersHorizontal,
   User,
   UserRound,
 } from 'lucide-react';
+import { LoadingTableRows, LoadingValue } from '../../shared/components/DashboardSkeleton';
 import { ChangePasswordForm } from '../auth/ChangePasswordForm';
+import { OperationsSummary } from '../workspace/OperationsSummary';
 import type {
   ActivityLogRow,
   AdminNotificationPrefs,
@@ -18,18 +29,19 @@ import type {
   SupportTicketRow,
   UserReportRow,
 } from './admin-data';
-import { AdminPagination, StatusPill, useResponsivePageSize } from './AdminUiPrimitives';
+import { AdminPagination, StatusPill } from './AdminUiPrimitives';
+
+const PAGE_SIZE = 10;
+const formatCount = (value: number) => new Intl.NumberFormat('id-ID').format(value);
 
 export function AdminReportsSection({
   rows,
-  globalSearch,
   loading,
   error,
   onRetry,
   onReviewReport,
 }: {
   rows: UserReportRow[];
-  globalSearch: string;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -40,9 +52,12 @@ export function AdminReportsSection({
   const [status, setStatus] = useState('all');
   const [targetType, setTargetType] = useState('all');
   const [page, setPage] = useState(1);
-  const pageSize = useResponsivePageSize(52);
 
-  const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
+  const newCount = useMemo(() => rows.filter((r) => r.status === 'Baru').length, [rows]);
+  const inProgressCount = useMemo(() => rows.filter((r) => r.status === 'Diproses').length, [rows]);
+  const resolvedCount = useMemo(() => rows.filter((r) => r.status === 'Ditinjau').length, [rows]);
+
+  const combinedQuery = localSearch.trim().toLowerCase();
 
   const filtered = useMemo(
     () =>
@@ -60,233 +75,255 @@ export function AdminReportsSection({
     [rows, category, status, targetType, combinedQuery],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const displayRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <section
-      className="admin-card admin-table-card"
-      aria-label="Laporan Pengguna"
-    >
-      <div className="admin-toolbar">
-        <label className="admin-search-box">
-          <Search
-            size={15}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={localSearch}
+    <>
+      <OperationsSummary
+        items={[
+          {
+            label: 'Total laporan',
+            value: loading ? <LoadingValue /> : formatCount(rows.length),
+            icon: Flag,
+            tone: 'purple',
+          },
+          {
+            label: 'Laporan baru',
+            value: loading ? <LoadingValue /> : formatCount(newCount),
+            icon: AlertTriangle,
+            tone: 'orange',
+          },
+          {
+            label: 'Sedang diproses',
+            value: loading ? <LoadingValue /> : formatCount(inProgressCount),
+            icon: Clock3,
+            tone: 'purple',
+          },
+          {
+            label: 'Sudah ditinjau',
+            value: loading ? <LoadingValue /> : formatCount(resolvedCount),
+            icon: CheckCircle2,
+            tone: 'green',
+          },
+        ]}
+      />
+
+      <section
+        className="admin-card admin-table-card"
+        aria-label="Laporan Pengguna"
+      >
+        <div className="admin-toolbar">
+          <label className="admin-search-box">
+            <Search
+              size={15}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari ID laporan, pelapor, atau target..."
+            />
+          </label>
+          <select
+            className="admin-select"
+            aria-label="Filter kategori laporan"
+            value={category}
             onChange={(e) => {
-              setLocalSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Cari ID laporan, pelapor, atau target..."
-          />
-        </label>
-        <select
-          className="admin-select"
-          aria-label="Filter kategori laporan"
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Kategori</option>
-          <option value="Spam Listing">Spam Listing</option>
-          <option value="Penyalahgunaan Akun">Penyalahgunaan Akun</option>
-          <option value="Konten Menyesatkan">Konten Menyesatkan</option>
-          <option value="Pelanggaran Hak Cipta">Pelanggaran Hak Cipta</option>
-        </select>
-        <select
-          className="admin-select"
-          aria-label="Filter status laporan"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Status</option>
-          <option value="Baru">Baru</option>
-          <option value="Diproses">Diproses</option>
-          <option value="Ditinjau">Ditinjau</option>
-          <option value="Ditolak">Ditolak</option>
-        </select>
-        <select
-          className="admin-select"
-          aria-label="Filter jenis target laporan"
-          value={targetType}
-          onChange={(e) => {
-            setTargetType(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Jenis Target</option>
-          <option value="UMKM">UMKM</option>
-          <option value="Akun">Akun</option>
-        </select>
-        {(localSearch || category !== 'all' || status !== 'all' || targetType !== 'all') && (
-          <button
-            type="button"
-            className="admin-btn-soft"
-            onClick={() => {
-              setLocalSearch('');
-              setCategory('all');
-              setStatus('all');
-              setTargetType('all');
+              setCategory(e.target.value);
               setPage(1);
             }}
           >
-            <RotateCcw
-              size={14}
-              aria-hidden="true"
-            />
-            Reset Filter
-          </button>
-        )}
-      </div>
+            <option value="all">Semua Kategori</option>
+            <option value="Spam Listing">Spam Listing</option>
+            <option value="Penyalahgunaan Akun">Penyalahgunaan Akun</option>
+            <option value="Konten Menyesatkan">Konten Menyesatkan</option>
+            <option value="Pelanggaran Hak Cipta">Pelanggaran Hak Cipta</option>
+          </select>
+          <select
+            className="admin-select"
+            aria-label="Filter status laporan"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Semua Status</option>
+            <option value="Baru">Baru</option>
+            <option value="Diproses">Diproses</option>
+            <option value="Ditinjau">Ditinjau</option>
+            <option value="Ditolak">Ditolak</option>
+          </select>
+          <select
+            className="admin-select"
+            aria-label="Filter jenis target laporan"
+            value={targetType}
+            onChange={(e) => {
+              setTargetType(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Semua Jenis Target</option>
+            <option value="UMKM">UMKM</option>
+            <option value="Akun">Akun</option>
+          </select>
+          {(localSearch || category !== 'all' || status !== 'all' || targetType !== 'all') && (
+            <button
+              type="button"
+              className="admin-btn-soft"
+              onClick={() => {
+                setLocalSearch('');
+                setCategory('all');
+                setStatus('all');
+                setTargetType('all');
+                setPage(1);
+              }}
+            >
+              <RotateCcw
+                size={14}
+                aria-hidden="true"
+              />
+              Reset Filter
+            </button>
+          )}
+        </div>
 
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>ID Laporan</th>
-              <th>Pelapor</th>
-              <th>Target</th>
-              <th>Kategori</th>
-              <th>Bukti</th>
-              <th>Status</th>
-              <th>Dilaporkan</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
               <tr>
-                <td
-                  colSpan={8}
-                  className="admin-empty-cell"
-                >
-                  Memuat laporan pengguna dari server…
-                </td>
+                <th>ID Laporan</th>
+                <th>Pelapor</th>
+                <th>Target</th>
+                <th>Kategori</th>
+                <th>Bukti</th>
+                <th>Status</th>
+                <th>Dilaporkan</th>
+                <th>Aksi</th>
               </tr>
-            ) : error ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="admin-empty-cell"
-                >
-                  {error}{' '}
-                  {onRetry && (
-                    <button
-                      type="button"
-                      className="admin-btn-xs-soft"
-                      style={{ marginLeft: 8 }}
-                      onClick={onRetry}
-                    >
-                      Coba lagi
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ) : displayRows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="admin-empty-cell"
-                >
-                  Tidak ada laporan yang sesuai dengan filter.
-                </td>
-              </tr>
-            ) : (
-              displayRows.map((row) => (
-                <tr key={row.id}>
-                  <td className="admin-code-cell">{row.reportCode}</td>
-                  <td>
-                    <strong>{row.reporterName}</strong>
-                  </td>
-                  <td>{row.targetLabel}</td>
-                  <td>
-                    <StatusPill label={row.category} />
-                  </td>
-                  <td>
-                    {row.hasEvidence ? (
-                      <StatusPill
-                        label="Ada"
-                        tone="green"
-                        icon="check"
-                      />
-                    ) : (
-                      <StatusPill
-                        label="Tidak Ada"
-                        tone="muted"
-                      />
-                    )}
-                  </td>
-                  <td>
-                    <StatusPill label={row.status} />
-                  </td>
-                  <td className="admin-date-cell">{row.reportedAt}</td>
-                  <td>
-                    {row.status === 'Ditolak' ? (
-                      <button
-                        type="button"
-                        className="admin-btn-xs-danger"
-                        onClick={() => onReviewReport(row)}
-                      >
-                        Lihat Alasan
-                      </button>
-                    ) : row.status === 'Diproses' ? (
+            </thead>
+            <tbody aria-busy={loading}>
+              {loading ? (
+                <LoadingTableRows columns={8} />
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-cell"
+                  >
+                    {error}{' '}
+                    {onRetry && (
                       <button
                         type="button"
                         className="admin-btn-xs-soft"
-                        onClick={() => onReviewReport(row)}
+                        style={{ marginLeft: 8 }}
+                        onClick={onRetry}
                       >
-                        Lihat Detail
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="admin-btn-xs-primary"
-                        onClick={() => onReviewReport(row)}
-                      >
-                        Tinjau
+                        Coba lagi
                       </button>
                     )}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : displayRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-cell"
+                  >
+                    Tidak ada laporan yang sesuai dengan filter.
+                  </td>
+                </tr>
+              ) : (
+                displayRows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="admin-code-cell">{row.reportCode}</td>
+                    <td>
+                      <strong>{row.reporterName}</strong>
+                    </td>
+                    <td>{row.targetLabel}</td>
+                    <td>
+                      <StatusPill label={row.category} />
+                    </td>
+                    <td>
+                      {row.hasEvidence ? (
+                        <StatusPill
+                          label="Ada"
+                          tone="green"
+                          icon="check"
+                        />
+                      ) : (
+                        <StatusPill
+                          label="Tidak Ada"
+                          tone="muted"
+                        />
+                      )}
+                    </td>
+                    <td>
+                      <StatusPill label={row.status} />
+                    </td>
+                    <td className="admin-date-cell">{row.reportedAt}</td>
+                    <td>
+                      {row.status === 'Ditolak' ? (
+                        <button
+                          type="button"
+                          className="admin-btn-xs-danger"
+                          onClick={() => onReviewReport(row)}
+                        >
+                          Lihat Alasan
+                        </button>
+                      ) : row.status === 'Diproses' ? (
+                        <button
+                          type="button"
+                          className="admin-btn-xs-soft"
+                          onClick={() => onReviewReport(row)}
+                        >
+                          Lihat Detail
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="admin-btn-xs-primary"
+                          onClick={() => onReviewReport(row)}
+                        >
+                          Tinjau
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <AdminPagination
-        page={safePage}
-        totalPages={totalPages}
-        displayTotal={filtered.length}
-        showingCount={displayRows.length}
-        pageSize={pageSize}
-        noun="laporan"
-        onPageChange={setPage}
-      />
-    </section>
+        <AdminPagination
+          page={safePage}
+          totalPages={totalPages}
+          displayTotal={filtered.length}
+          showingCount={displayRows.length}
+          pageSize={PAGE_SIZE}
+          noun="laporan"
+          onPageChange={setPage}
+        />
+      </section>
+    </>
   );
 }
 
 export function AdminTicketsSection({
   rows,
-  globalSearch,
   loading,
   error,
   onRetry,
   onOpenTicket,
 }: {
   rows: SupportTicketRow[];
-  globalSearch: string;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -296,9 +333,15 @@ export function AdminTicketsSection({
   const [status, setStatus] = useState('all');
   const [category, setCategory] = useState('all');
   const [page, setPage] = useState(1);
-  const pageSize = useResponsivePageSize(52);
 
-  const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
+  const waitingCount = useMemo(
+    () => rows.filter((r) => r.status === 'Baru' || r.status === 'Menunggu Respon').length,
+    [rows],
+  );
+  const inProgressCount = useMemo(() => rows.filter((r) => r.status === 'Diproses').length, [rows]);
+  const doneCount = useMemo(() => rows.filter((r) => r.status === 'Selesai').length, [rows]);
+
+  const combinedQuery = localSearch.trim().toLowerCase();
 
   const filtered = useMemo(
     () =>
@@ -315,196 +358,218 @@ export function AdminTicketsSection({
     [rows, status, category, combinedQuery],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const displayRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <section
-      className="admin-card admin-table-card"
-      aria-label="Bantuan Pengguna"
-    >
-      <div className="admin-toolbar">
-        <label className="admin-search-box">
-          <Search
-            size={15}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={localSearch}
+    <>
+      <OperationsSummary
+        items={[
+          {
+            label: 'Total tiket',
+            value: loading ? <LoadingValue /> : formatCount(rows.length),
+            icon: HelpCircle,
+            tone: 'purple',
+          },
+          {
+            label: 'Perlu tanggapan',
+            value: loading ? <LoadingValue /> : formatCount(waitingCount),
+            icon: AlertTriangle,
+            tone: 'orange',
+          },
+          {
+            label: 'Sedang diproses',
+            value: loading ? <LoadingValue /> : formatCount(inProgressCount),
+            icon: Clock3,
+            tone: 'purple',
+          },
+          {
+            label: 'Selesai',
+            value: loading ? <LoadingValue /> : formatCount(doneCount),
+            icon: CheckCircle2,
+            tone: 'green',
+          },
+        ]}
+      />
+
+      <section
+        className="admin-card admin-table-card"
+        aria-label="Bantuan Pengguna"
+      >
+        <div className="admin-toolbar">
+          <label className="admin-search-box">
+            <Search
+              size={15}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari nomor tiket, subjek, atau pengaju..."
+            />
+          </label>
+          <select
+            className="admin-select"
+            aria-label="Filter status tiket"
+            value={status}
             onChange={(e) => {
-              setLocalSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Cari nomor tiket, subjek, atau pengaju..."
-          />
-        </label>
-        <select
-          className="admin-select"
-          aria-label="Filter status tiket"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Status</option>
-          <option value="Baru">Baru</option>
-          <option value="Diproses">Diproses</option>
-          <option value="Menunggu Respon">Menunggu Respon</option>
-          <option value="Selesai">Selesai</option>
-        </select>
-        <select
-          className="admin-select"
-          aria-label="Filter kategori tiket"
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Kategori</option>
-          <option value="Akun & Profil">Akun & Profil</option>
-          <option value="Verifikasi">Verifikasi</option>
-          <option value="Fitur & Layanan">Fitur & Layanan</option>
-          <option value="Peluang Ekspansi">Peluang Ekspansi</option>
-        </select>
-        {(localSearch || status !== 'all' || category !== 'all') && (
-          <button
-            type="button"
-            className="admin-btn-soft"
-            onClick={() => {
-              setLocalSearch('');
-              setStatus('all');
-              setCategory('all');
+              setStatus(e.target.value);
               setPage(1);
             }}
           >
-            <RotateCcw
-              size={14}
-              aria-hidden="true"
-            />
-            Reset Filter
-          </button>
-        )}
-      </div>
+            <option value="all">Semua Status</option>
+            <option value="Baru">Baru</option>
+            <option value="Diproses">Diproses</option>
+            <option value="Menunggu Respon">Menunggu Respon</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+          <select
+            className="admin-select"
+            aria-label="Filter kategori tiket"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Semua Kategori</option>
+            <option value="Akun & Profil">Akun & Profil</option>
+            <option value="Verifikasi">Verifikasi</option>
+            <option value="Fitur & Layanan">Fitur & Layanan</option>
+            <option value="Peluang Ekspansi">Peluang Ekspansi</option>
+          </select>
+          {(localSearch || status !== 'all' || category !== 'all') && (
+            <button
+              type="button"
+              className="admin-btn-soft"
+              onClick={() => {
+                setLocalSearch('');
+                setStatus('all');
+                setCategory('all');
+                setPage(1);
+              }}
+            >
+              <RotateCcw
+                size={14}
+                aria-hidden="true"
+              />
+              Reset Filter
+            </button>
+          )}
+        </div>
 
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>No. Tiket</th>
-              <th>Pengguna</th>
-              <th>Subjek</th>
-              <th>Kategori</th>
-              <th>Status</th>
-              <th>Waktu Dibuat</th>
-              <th>Terakhir Dibalas</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
               <tr>
-                <td
-                  colSpan={8}
-                  className="admin-empty-cell"
-                >
-                  Memuat tiket bantuan dari server…
-                </td>
+                <th>No. Tiket</th>
+                <th>Pengguna</th>
+                <th>Subjek</th>
+                <th>Kategori</th>
+                <th>Status</th>
+                <th>Waktu Dibuat</th>
+                <th>Terakhir Dibalas</th>
+                <th>Aksi</th>
               </tr>
-            ) : error ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="admin-empty-cell"
-                >
-                  {error}{' '}
-                  {onRetry && (
-                    <button
-                      type="button"
-                      className="admin-btn-xs-soft"
-                      style={{ marginLeft: 8 }}
-                      onClick={onRetry}
-                    >
-                      Coba lagi
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ) : displayRows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="admin-empty-cell"
-                >
-                  Tidak ada tiket bantuan yang sesuai dengan filter.
-                </td>
-              </tr>
-            ) : (
-              displayRows.map((row) => (
-                <tr key={row.id}>
-                  <td className="admin-code-cell">{row.ticketCode}</td>
-                  <td>
-                    <strong>{row.userName}</strong>
-                  </td>
-                  <td>{row.subject}</td>
-                  <td>{row.category}</td>
-                  <td>
-                    <StatusPill label={row.status} />
-                  </td>
-                  <td className="admin-date-cell">{row.createdAt}</td>
-                  <td className="admin-date-cell">{row.lastRepliedAt}</td>
-                  <td>
-                    {row.status === 'Baru' || row.status === 'Menunggu Respon' ? (
-                      <button
-                        type="button"
-                        className="admin-btn-xs-primary"
-                        onClick={() => onOpenTicket(row)}
-                      >
-                        Tanggapi
-                      </button>
-                    ) : (
+            </thead>
+            <tbody aria-busy={loading}>
+              {loading ? (
+                <LoadingTableRows columns={8} />
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-cell"
+                  >
+                    {error}{' '}
+                    {onRetry && (
                       <button
                         type="button"
                         className="admin-btn-xs-soft"
-                        onClick={() => onOpenTicket(row)}
+                        style={{ marginLeft: 8 }}
+                        onClick={onRetry}
                       >
-                        Lihat Detail
+                        Coba lagi
                       </button>
                     )}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : displayRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-cell"
+                  >
+                    Tidak ada tiket bantuan yang sesuai dengan filter.
+                  </td>
+                </tr>
+              ) : (
+                displayRows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="admin-code-cell">{row.ticketCode}</td>
+                    <td>
+                      <strong>{row.userName}</strong>
+                    </td>
+                    <td>{row.subject}</td>
+                    <td>{row.category}</td>
+                    <td>
+                      <StatusPill label={row.status} />
+                    </td>
+                    <td className="admin-date-cell">{row.createdAt}</td>
+                    <td className="admin-date-cell">{row.lastRepliedAt}</td>
+                    <td>
+                      {row.status === 'Baru' || row.status === 'Menunggu Respon' ? (
+                        <button
+                          type="button"
+                          className="admin-btn-xs-primary"
+                          onClick={() => onOpenTicket(row)}
+                        >
+                          Tanggapi
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="admin-btn-xs-soft"
+                          onClick={() => onOpenTicket(row)}
+                        >
+                          Lihat Detail
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <AdminPagination
-        page={safePage}
-        totalPages={totalPages}
-        displayTotal={filtered.length}
-        showingCount={displayRows.length}
-        pageSize={pageSize}
-        noun="tiket"
-        onPageChange={setPage}
-      />
-    </section>
+        <AdminPagination
+          page={safePage}
+          totalPages={totalPages}
+          displayTotal={filtered.length}
+          showingCount={displayRows.length}
+          pageSize={PAGE_SIZE}
+          noun="tiket"
+          onPageChange={setPage}
+        />
+      </section>
+    </>
   );
 }
 
 export function AdminActivitySection({
   rows,
-  globalSearch,
   loading,
   error,
   onRetry,
   onExportCsv,
 }: {
   rows: ActivityLogRow[];
-  globalSearch: string;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -514,14 +579,29 @@ export function AdminActivitySection({
   const [activityType, setActivityType] = useState('all');
   const [adminName, setAdminName] = useState('all');
   const [page, setPage] = useState(1);
-  const pageSize = useResponsivePageSize(50);
 
   const adminNames = useMemo(
     () => Array.from(new Set(rows.map((r) => r.admin).filter(Boolean))).sort(),
     [rows],
   );
 
-  const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
+  const accountModCount = useMemo(
+    () => rows.filter((r) => r.activityType === 'Moderasi Akun').length,
+    [rows],
+  );
+  const productModCount = useMemo(
+    () => rows.filter((r) => r.activityType === 'Moderasi Produk').length,
+    [rows],
+  );
+  const reportSupportCount = useMemo(
+    () =>
+      rows.filter(
+        (r) => r.activityType === 'Laporan Pengguna' || r.activityType === 'Bantuan Pengguna',
+      ).length,
+    [rows],
+  );
+
+  const combinedQuery = localSearch.trim().toLowerCase();
 
   const filtered = useMemo(
     () =>
@@ -538,172 +618,196 @@ export function AdminActivitySection({
     [rows, activityType, adminName, combinedQuery],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const displayRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const displayRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <section
-      className="admin-card admin-table-card"
-      aria-label="Log Aktivitas"
-    >
-      <div className="admin-toolbar">
-        <label className="admin-search-box">
-          <Search
-            size={15}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={localSearch}
+    <>
+      <OperationsSummary
+        items={[
+          {
+            label: 'Total aktivitas',
+            value: loading ? <LoadingValue /> : formatCount(rows.length),
+            icon: ClipboardList,
+            tone: 'purple',
+          },
+          {
+            label: 'Moderasi akun',
+            value: loading ? <LoadingValue /> : formatCount(accountModCount),
+            icon: ShieldCheck,
+            tone: 'purple',
+          },
+          {
+            label: 'Moderasi katalog',
+            value: loading ? <LoadingValue /> : formatCount(productModCount),
+            icon: Package,
+            tone: 'purple',
+          },
+          {
+            label: 'Laporan & bantuan',
+            value: loading ? <LoadingValue /> : formatCount(reportSupportCount),
+            icon: CheckCircle2,
+            tone: 'green',
+          },
+        ]}
+      />
+
+      <section
+        className="admin-card admin-table-card"
+        aria-label="Log Aktivitas"
+      >
+        <div className="admin-toolbar">
+          <label className="admin-search-box">
+            <Search
+              size={15}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari aktivitas, admin, atau ID terkait..."
+            />
+          </label>
+          <select
+            className="admin-select"
+            aria-label="Filter jenis aktivitas"
+            value={activityType}
             onChange={(e) => {
-              setLocalSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Cari aktivitas, admin, atau ID terkait..."
-          />
-        </label>
-        <select
-          className="admin-select"
-          aria-label="Filter jenis aktivitas"
-          value={activityType}
-          onChange={(e) => {
-            setActivityType(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Jenis Aktivitas</option>
-          <option value="Moderasi Akun">Moderasi Akun</option>
-          <option value="Moderasi Produk">Moderasi Produk</option>
-          <option value="Laporan Pengguna">Laporan Pengguna</option>
-          <option value="Bantuan Pengguna">Bantuan Pengguna</option>
-        </select>
-        <select
-          className="admin-select"
-          aria-label="Filter admin"
-          value={adminName}
-          onChange={(e) => {
-            setAdminName(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="all">Semua Admin</option>
-          {adminNames.map((item) => (
-            <option
-              key={item}
-              value={item}
-            >
-              {item}
-            </option>
-          ))}
-        </select>
-        {(localSearch || activityType !== 'all' || adminName !== 'all') && (
-          <button
-            type="button"
-            className="admin-btn-soft"
-            onClick={() => {
-              setLocalSearch('');
-              setActivityType('all');
-              setAdminName('all');
+              setActivityType(e.target.value);
               setPage(1);
             }}
           >
-            <RotateCcw
+            <option value="all">Semua Jenis Aktivitas</option>
+            <option value="Moderasi Akun">Moderasi Akun</option>
+            <option value="Moderasi Produk">Moderasi Produk</option>
+            <option value="Laporan Pengguna">Laporan Pengguna</option>
+            <option value="Bantuan Pengguna">Bantuan Pengguna</option>
+          </select>
+          <select
+            className="admin-select"
+            aria-label="Filter admin"
+            value={adminName}
+            onChange={(e) => {
+              setAdminName(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Semua Admin</option>
+            {adminNames.map((item) => (
+              <option
+                key={item}
+                value={item}
+              >
+                {item}
+              </option>
+            ))}
+          </select>
+          {(localSearch || activityType !== 'all' || adminName !== 'all') && (
+            <button
+              type="button"
+              className="admin-btn-soft"
+              onClick={() => {
+                setLocalSearch('');
+                setActivityType('all');
+                setAdminName('all');
+                setPage(1);
+              }}
+            >
+              <RotateCcw
+                size={14}
+                aria-hidden="true"
+              />
+              Reset Filter
+            </button>
+          )}
+          <button
+            type="button"
+            className="admin-btn-soft admin-toolbar-end"
+            onClick={() => onExportCsv(filtered)}
+          >
+            <Download
               size={14}
               aria-hidden="true"
             />
-            Reset Filter
+            Ekspor Log
           </button>
-        )}
-        <button
-          type="button"
-          className="admin-btn-soft admin-toolbar-end"
-          onClick={() => onExportCsv(filtered)}
-        >
-          <Download
-            size={14}
-            aria-hidden="true"
-          />
-          Ekspor Log
-        </button>
-      </div>
+        </div>
 
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Waktu</th>
-              <th>Admin</th>
-              <th>Aktivitas</th>
-              <th>Target / ID</th>
-              <th>Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
               <tr>
-                <td
-                  colSpan={5}
-                  className="admin-empty-cell"
-                >
-                  Memuat log aktivitas dari server…
-                </td>
+                <th>Waktu</th>
+                <th>Admin</th>
+                <th>Aktivitas</th>
+                <th>Target / ID</th>
+                <th>Detail</th>
               </tr>
-            ) : error ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="admin-empty-cell"
-                >
-                  {error}{' '}
-                  {onRetry && (
-                    <button
-                      type="button"
-                      className="admin-btn-xs-soft"
-                      style={{ marginLeft: 8 }}
-                      onClick={onRetry}
-                    >
-                      Coba lagi
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ) : displayRows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="admin-empty-cell"
-                >
-                  Tidak ada log aktivitas yang sesuai dengan filter.
-                </td>
-              </tr>
-            ) : (
-              displayRows.map((row) => (
-                <tr key={row.id}>
-                  <td className="admin-date-cell">{row.time}</td>
-                  <td>
-                    <strong>{row.admin}</strong>
+            </thead>
+            <tbody aria-busy={loading}>
+              {loading ? (
+                <LoadingTableRows columns={5} />
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="admin-empty-cell"
+                  >
+                    {error}{' '}
+                    {onRetry && (
+                      <button
+                        type="button"
+                        className="admin-btn-xs-soft"
+                        style={{ marginLeft: 8 }}
+                        onClick={onRetry}
+                      >
+                        Coba lagi
+                      </button>
+                    )}
                   </td>
-                  <td>{row.activity}</td>
-                  <td className="admin-code-cell">{row.targetId}</td>
-                  <td>{row.detail}</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : displayRows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="admin-empty-cell"
+                  >
+                    Tidak ada log aktivitas yang sesuai dengan filter.
+                  </td>
+                </tr>
+              ) : (
+                displayRows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="admin-date-cell">{row.time}</td>
+                    <td>
+                      <strong>{row.admin}</strong>
+                    </td>
+                    <td>{row.activity}</td>
+                    <td className="admin-code-cell">{row.targetId}</td>
+                    <td>{row.detail}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <AdminPagination
-        page={safePage}
-        totalPages={totalPages}
-        displayTotal={filtered.length}
-        showingCount={displayRows.length}
-        pageSize={pageSize}
-        noun="aktivitas"
-        onPageChange={setPage}
-      />
-    </section>
+        <AdminPagination
+          page={safePage}
+          totalPages={totalPages}
+          displayTotal={filtered.length}
+          showingCount={displayRows.length}
+          pageSize={PAGE_SIZE}
+          noun="aktivitas"
+          onPageChange={setPage}
+        />
+      </section>
+    </>
   );
 }
 
@@ -761,14 +865,15 @@ export function AdminSettingsSection({
   }
 
   return (
-    <>
+    <div className="admin-settings-wrap">
       <nav
         className="admin-settings-tabs"
         aria-label="Bagian pengaturan admin"
       >
         <button
           type="button"
-          className={activeTab === 'profil' ? 'admin-settings-tab active' : 'admin-settings-tab'}
+          className={activeTab === 'profil' ? 'active' : undefined}
+          aria-pressed={activeTab === 'profil'}
           onClick={() => setActiveTab('profil')}
         >
           <User
@@ -779,7 +884,8 @@ export function AdminSettingsSection({
         </button>
         <button
           type="button"
-          className={activeTab === 'keamanan' ? 'admin-settings-tab active' : 'admin-settings-tab'}
+          className={activeTab === 'keamanan' ? 'active' : undefined}
+          aria-pressed={activeTab === 'keamanan'}
           onClick={() => setActiveTab('keamanan')}
         >
           <Shield
@@ -790,9 +896,8 @@ export function AdminSettingsSection({
         </button>
         <button
           type="button"
-          className={
-            activeTab === 'notifikasi' ? 'admin-settings-tab active' : 'admin-settings-tab'
-          }
+          className={activeTab === 'notifikasi' ? 'active' : undefined}
+          aria-pressed={activeTab === 'notifikasi'}
           onClick={() => setActiveTab('notifikasi')}
         >
           <Bell
@@ -803,7 +908,8 @@ export function AdminSettingsSection({
         </button>
         <button
           type="button"
-          className={activeTab === 'sistem' ? 'admin-settings-tab active' : 'admin-settings-tab'}
+          className={activeTab === 'sistem' ? 'active' : undefined}
+          aria-pressed={activeTab === 'sistem'}
           onClick={() => setActiveTab('sistem')}
         >
           <SlidersHorizontal
@@ -820,9 +926,16 @@ export function AdminSettingsSection({
             className="admin-card"
             aria-label="Formulir Profil Admin"
           >
-            <div className="admin-card-title">
-              <h2>Profil Admin</h2>
-            </div>
+            <header className="admin-settings-heading">
+              <UserRound
+                size={20}
+                aria-hidden="true"
+              />
+              <div>
+                <h2>Profil Admin</h2>
+                <p>Identitas admin yang tampil pada catatan moderasi dan log aktivitas.</p>
+              </div>
+            </header>
             <div className="admin-profile-editor-grid">
               <div className="admin-photo-box">
                 <div className="admin-photo-circle">
@@ -848,7 +961,7 @@ export function AdminSettingsSection({
                 <button
                   type="button"
                   className="admin-btn-soft"
-                  style={{ minHeight: 33, padding: '0 12px', fontSize: '0.76rem' }}
+                  style={{ minHeight: 34, padding: '0 12px', fontSize: '0.76rem' }}
                   onClick={() => fileRef.current?.click()}
                 >
                   Ubah Foto
@@ -906,6 +1019,20 @@ export function AdminSettingsSection({
                 </label>
               </div>
             </div>
+            <div className="admin-settings-actions">
+              <button
+                type="button"
+                className="admin-btn-primary"
+                disabled={saving}
+                onClick={() => onSaveProfile(draftProfile)}
+              >
+                <Save
+                  size={15}
+                  aria-hidden="true"
+                />
+                {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
+              </button>
+            </div>
           </section>
         )}
 
@@ -914,15 +1041,22 @@ export function AdminSettingsSection({
             className="admin-card"
             aria-label="Keamanan Akun Admin"
           >
-            <div className="admin-card-title">
-              <h2>Keamanan Akun</h2>
-            </div>
+            <header className="admin-settings-heading">
+              <Shield
+                size={20}
+                aria-hidden="true"
+              />
+              <div>
+                <h2>Keamanan Akun</h2>
+                <p>Perbarui kata sandi dan pantau status sesi login admin saat ini.</p>
+              </div>
+            </header>
             <div style={{ marginTop: 14 }}>
               <ChangePasswordForm embedded />
             </div>
             <div
               className="admin-toggle-list"
-              style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid #ece5fc' }}
+              style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid #e2dcf5' }}
             >
               <div className="admin-toggle-row">
                 <div>
@@ -940,9 +1074,18 @@ export function AdminSettingsSection({
             className="admin-card"
             aria-label="Preferensi Notifikasi"
           >
-            <div className="admin-card-title">
-              <h2>Notifikasi Moderasi</h2>
-            </div>
+            <header className="admin-settings-heading">
+              <Bell
+                size={20}
+                aria-hidden="true"
+              />
+              <div>
+                <h2>Notifikasi Moderasi</h2>
+                <p>
+                  Atur peringatan otomatis untuk laporan, tiket bantuan, dan pengajuan ekspansi.
+                </p>
+              </div>
+            </header>
             <div className="admin-toggle-list">
               {(
                 [
@@ -980,7 +1123,7 @@ export function AdminSettingsSection({
                     type="button"
                     role="switch"
                     aria-checked={draftNotif[key]}
-                    className="admin-switch"
+                    className="umkm-switch"
                     onClick={() =>
                       setDraftNotif((prev) => ({
                         ...prev,
@@ -988,10 +1131,24 @@ export function AdminSettingsSection({
                       }))
                     }
                   >
-                    <span className="admin-switch-thumb" />
+                    <span className="umkm-switch-thumb" />
                   </button>
                 </div>
               ))}
+            </div>
+            <div className="admin-settings-actions">
+              <button
+                type="button"
+                className="admin-btn-primary"
+                disabled={saving}
+                onClick={() => onSaveNotifications(draftNotif)}
+              >
+                <Save
+                  size={15}
+                  aria-hidden="true"
+                />
+                {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
+              </button>
             </div>
           </section>
         )}
@@ -1001,9 +1158,16 @@ export function AdminSettingsSection({
             className="admin-card"
             aria-label="Preferensi Sistem"
           >
-            <div className="admin-card-title">
-              <h2>Preferensi Sistem Lokama</h2>
-            </div>
+            <header className="admin-settings-heading">
+              <SlidersHorizontal
+                size={20}
+                aria-hidden="true"
+              />
+              <div>
+                <h2>Preferensi Sistem Lokama</h2>
+                <p>Konfigurasi kebijakan moderasi katalog, ambang batas laporan, dan audit log.</p>
+              </div>
+            </header>
             <div
               className="admin-form-grid"
               style={{ marginTop: 14 }}
@@ -1059,7 +1223,7 @@ export function AdminSettingsSection({
                   type="button"
                   role="switch"
                   aria-checked={draftSystem.maintenanceBanner}
-                  className="admin-switch"
+                  className="umkm-switch"
                   onClick={() =>
                     setDraftSystem((prev) => ({
                       ...prev,
@@ -1067,9 +1231,23 @@ export function AdminSettingsSection({
                     }))
                   }
                 >
-                  <span className="admin-switch-thumb" />
+                  <span className="umkm-switch-thumb" />
                 </button>
               </div>
+            </div>
+            <div className="admin-settings-actions">
+              <button
+                type="button"
+                className="admin-btn-primary"
+                disabled={saving}
+                onClick={() => onSaveSystemPrefs(draftSystem)}
+              >
+                <Save
+                  size={15}
+                  aria-hidden="true"
+                />
+                {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
+              </button>
             </div>
           </section>
         )}
@@ -1078,9 +1256,16 @@ export function AdminSettingsSection({
           className="admin-card"
           aria-label="Ringkasan Akun"
         >
-          <div className="admin-card-title">
-            <h2>Ringkasan Akun</h2>
-          </div>
+          <header className="admin-settings-heading">
+            <ShieldCheck
+              size={20}
+              aria-hidden="true"
+            />
+            <div>
+              <h2>Ringkasan Akun</h2>
+              <p>Status akses administrator aktif di platform Lokama.</p>
+            </div>
+          </header>
           <div className="admin-summary-rows">
             <div className="admin-summary-row">
               <span>Status Akun</span>
@@ -1099,23 +1284,8 @@ export function AdminSettingsSection({
               <strong>{createdAt || '01 Jan 2025'}</strong>
             </div>
           </div>
-          {activeTab !== 'keamanan' && (
-            <button
-              type="button"
-              className="admin-btn-primary"
-              style={{ width: '100%' }}
-              disabled={saving}
-              onClick={() => {
-                if (activeTab === 'notifikasi') onSaveNotifications(draftNotif);
-                else if (activeTab === 'sistem') onSaveSystemPrefs(draftSystem);
-                else onSaveProfile(draftProfile);
-              }}
-            >
-              {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
-            </button>
-          )}
         </aside>
       </div>
-    </>
+    </div>
   );
 }

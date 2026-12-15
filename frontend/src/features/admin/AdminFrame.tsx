@@ -134,7 +134,9 @@ export function AdminFrame({
     }
   }
 
-  const initial = (profile.fullName || 'A').trim().charAt(0).toLocaleUpperCase('id-ID');
+  const displayName =
+    profile.fullName && profile.fullName !== 'Admin Internal' ? profile.fullName : 'Administrator';
+  const initial = displayName.trim().charAt(0).toLocaleUpperCase('id-ID');
 
   return (
     <section
@@ -175,16 +177,17 @@ export function AdminFrame({
           <p>{meta.subtitle}</p>
         </div>
 
-        <div className="admin-header-right">
+        <div className="umkm-header-utilities">
           <div
             className="admin-header-popover-wrap"
             ref={bellWrapRef}
           >
             <button
               type="button"
-              className="admin-circle-btn"
+              className="icon-button workspace-bell admin-bell-trigger"
               aria-label="Notifikasi admin"
               aria-expanded={bellOpen}
+              title="Notifikasi moderasi"
               onClick={() => setBellOpen((prev) => !prev)}
             >
               <Bell
@@ -325,8 +328,8 @@ export function AdminFrame({
             >
               <summary
                 className="button outline"
-                aria-label={'Menu akun ' + profile.fullName}
-                title={profile.fullName}
+                aria-label={'Menu akun ' + displayName}
+                title={displayName}
               >
                 <span className="workspace-account-initial">
                   {profile.photoPreview ? (
@@ -345,8 +348,7 @@ export function AdminFrame({
                   )}
                 </span>
                 <span className="workspace-account-label">
-                  <span className="workspace-account-name">{profile.fullName}</span>
-                  <span className="workspace-account-role">{profile.roleTitle}</span>
+                  <span className="workspace-account-name">{displayName}</span>
                 </span>
                 <ChevronDown
                   size={14}
