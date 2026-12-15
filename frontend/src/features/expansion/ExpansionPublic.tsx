@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAccount, useSession } from '../auth/session';
 import { api, money } from '../../shared/lib/api';
 import { AddedDate } from '../../shared/components/AddedDate';
 import { fallbackCategories, useCategories } from '../../shared/lib/categories';
@@ -44,7 +45,7 @@ type PublicPlan = {
 const expansionTabs = [
   { id: 'plans', label: 'Rencana Ekspansi', Icon: FileText },
   { id: 'projection', label: 'Simulasi Omzet', Icon: Calculator },
-  { id: 'partners', label: 'Mitra Ekspansi', Icon: Users },
+  { id: 'partners', label: 'Cara Berpartisipasi', Icon: Users },
 ] as const;
 
 type ExpansionTabID = (typeof expansionTabs)[number]['id'];
@@ -104,11 +105,21 @@ function ExpansionRevenueSimulation() {
           </span>
           <div>
             <h2>Simulasi Omzet Bulanan</h2>
-            <p>Masukkan asumsi penjualan usaha untuk melihat perkiraan omzet.</p>
+            <p>Hitung perkiraan omzet dari asumsi penjualan yang Anda masukkan.</p>
           </div>
         </div>
 
-        <div className="exp-pub-sim-fields">
+        <p
+          className="exp-pub-sim-note"
+          id="exp-sim-assumptions"
+        >
+          Nilai awal adalah asumsi yang dapat Anda ubah, bukan data penjualan toko. Perhitungan ini
+          menggunakan unit terjual × harga jual, tanpa memperhitungkan biaya atau laba.
+        </p>
+        <div
+          className="exp-pub-sim-fields"
+          aria-describedby="exp-sim-assumptions"
+        >
           <label className="exp-pub-field">
             <span>Unit terjual saat ini</span>
             <div className="exp-pub-input-unit">
@@ -262,7 +273,7 @@ function ExpansionRevenueSimulation() {
   );
 }
 
-function ExpansionPartnersPanel() {
+function ExpansionPartnersPanel({ onBrowse }: { onBrowse: () => void }) {
   return (
     <div className="exp-pub-panel exp-pub-partners">
       <div className="exp-pub-partners-lead">
@@ -280,16 +291,17 @@ function ExpansionPartnersPanel() {
             Pelajari rencana pengembangan usaha, ajukan minat, dan berdiskusi langsung dengan
             pemilik UMKM dalam mode simulasi.
           </p>
-          <Link
+          <button
             className="button primary"
-            to="/mitra-modal"
+            type="button"
+            onClick={onBrowse}
           >
-            Buka Ruang Mitra Modal{' '}
+            Jelajahi Rencana{' '}
             <ArrowRight
               size={16}
               aria-hidden="true"
             />
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -351,6 +363,25 @@ function ExpansionPartnersPanel() {
 }
 
 export function ExpansionPublic() {
+  const { session, loading: sessionLoading } = useSession();
+  const account = useAccount();
+  const primaryAction = !session
+    ? {
+        label: 'Susun Rencana',
+        to: '/masuk?' + new URLSearchParams({ next: '/app/ekspansi' }),
+        Icon: Plus,
+      }
+    : account.data?.role === 'business_manager'
+      ? {
+          label: 'Susun Rencana',
+          to: account.data.business ? '/app/ekspansi' : '/onboarding',
+          Icon: Plus,
+        }
+      : account.data?.role === 'capital_partner'
+        ? { label: 'Ruang Investor', to: '/mitra-modal', Icon: MessageCircle }
+        : account.data?.role === 'admin'
+          ? { label: 'Kelola Ekspansi', to: '/admin/ekspansi', Icon: FileSearch }
+          : null;
   const [view, setView] = useState<ExpansionTabID>('plans');
   const [queryText, setQueryText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -419,16 +450,18 @@ export function ExpansionPublic() {
             simulasi.
           </p>
         </div>
-        <Link
-          className="button primary exp-pub-create"
-          to="/app/ekspansi"
-        >
-          <Plus
-            size={16}
-            aria-hidden="true"
-          />
-          <span>Susun Rencana</span>
-        </Link>
+        {!sessionLoading && primaryAction && (
+          <Link
+            className="button primary exp-pub-create"
+            to={primaryAction.to}
+          >
+            <primaryAction.Icon
+              size={16}
+              aria-hidden="true"
+            />
+            <span>{primaryAction.label}</span>
+          </Link>
+        )}
       </header>
 
       <div className="exp-pub-subbar">
@@ -555,9 +588,9 @@ export function ExpansionPublic() {
                 <p>Belum ada rencana simulasi yang diterbitkan saat ini.</p>
                 <Link
                   className="button primary"
-                  to="/app/ekspansi"
+                  to={primaryAction?.to ?? '/masuk'}
                 >
-                  Susun Rencana Pertama
+                  {primaryAction?.label ?? 'Masuk ke Akun'}
                 </Link>
               </div>
             ) : filteredPlans.length === 0 ? (
@@ -637,8 +670,9 @@ export function ExpansionPublic() {
                               to={'/ekspansi/' + plan.id}
                               aria-label={`Lihat rencana ${plan.title}`}
                             >
+                              <span>Lihat Rencana</span>
                               <ArrowRight
-                                size={18}
+                                size={16}
                                 aria-hidden="true"
                               />
                             </Link>
@@ -696,7 +730,7 @@ export function ExpansionPublic() {
 
       {view === 'partners' && (
         <div role="tabpanel">
-          <ExpansionPartnersPanel />
+          <ExpansionPartnersPanel onBrowse={() => setView('plans')} />
         </div>
       )}
     </section>
