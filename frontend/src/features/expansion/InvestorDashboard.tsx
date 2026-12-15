@@ -24,7 +24,11 @@ import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router-do
 import { api, money } from '../../shared/lib/api';
 import { useQuery } from '@tanstack/react-query';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
-import { LoadingRows, LoadingValue } from '../../shared/components/DashboardSkeleton';
+import {
+  LoadingRows,
+  LoadingTableRows,
+  LoadingValue,
+} from '../../shared/components/DashboardSkeleton';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
 import { supabase } from '../auth/session';
@@ -60,7 +64,13 @@ type Summary = {
   unread?: number;
   last_message?: { body: string; created_at: string };
   meetings: { id: string; meeting_at: string; body: string }[];
-  access: { id: string; status: string; purpose: string; expires_at?: string; created_at?: string }[];
+  access: {
+    id: string;
+    status: string;
+    purpose: string;
+    expires_at?: string;
+    created_at?: string;
+  }[];
   outcome?: { outcome: string; note: string };
 };
 type InvestorReportData = {
@@ -225,9 +235,11 @@ export function ShopPhoto({ name, image }: { name: string; image?: string | null
 function DataTable({
   headers,
   rows,
+  loading = false,
 }: {
   headers: string[];
   rows: { id: string; cells: ReactNode[] }[];
+  loading?: boolean;
 }) {
   return (
     <div
@@ -247,22 +259,26 @@ function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.map(({ id, cells }) => (
-            <tr key={id}>
-              {cells.map((cell, index) => (
-                <td key={index}>
-                  <span
-                    className="investor-mobile-label"
-                    aria-hidden="true"
-                  >
-                    {headers[index]}
-                  </span>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
+        <tbody aria-busy={loading}>
+          {loading ? (
+            <LoadingTableRows columns={headers.length} />
+          ) : (
+            rows.map(({ id, cells }) => (
+              <tr key={id}>
+                {cells.map((cell, index) => (
+                  <td key={index}>
+                    <span
+                      className="investor-mobile-label"
+                      aria-hidden="true"
+                    >
+                      {headers[index]}
+                    </span>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -1036,7 +1052,7 @@ export function InvestorDashboard({
               )}
               <BrowseStatus
                 error={sectionName ? result.error : null}
-                loading={Boolean(sectionName) && result.isPending}
+                loading={false}
                 empty={false}
                 retry={() => void result.refetch()}
               >
@@ -1288,8 +1304,9 @@ export function InvestorDashboard({
                             {
                               id: 'waiting',
                               label: 'Menunggu akses',
-                              count: interestRows.filter((item) => item.interestStatus === 'waiting')
-                                .length,
+                              count: interestRows.filter(
+                                (item) => item.interestStatus === 'waiting',
+                              ).length,
                             },
                             {
                               id: 'open',
@@ -1308,8 +1325,9 @@ export function InvestorDashboard({
                           onChange={setFilter}
                         />
                         <Panel title="Minat berdiskusi">
-                          {visibleInterests.length ? (
+                          {result.isPending || visibleInterests.length ? (
                             <DataTable
+                              loading={result.isPending}
                               headers={[
                                 'UMKM',
                                 'Rencana & modal',
@@ -1364,7 +1382,11 @@ export function InvestorDashboard({
                   })()}
                 {sectionName === 'diskusi' && (
                   <Panel title="Daftar diskusi">
-                    {list(discussionRows(discussions), 'Belum ada ruang diskusi.')}
+                    {result.isPending ? (
+                      <LoadingRows />
+                    ) : (
+                      list(discussionRows(discussions), 'Belum ada ruang diskusi.')
+                    )}
                   </Panel>
                 )}
                 {sectionName === 'laporan' && (
@@ -1381,8 +1403,10 @@ export function InvestorDashboard({
                       onChange={setFilter}
                     />
                     <Panel title="Permintaan dan izin laporan">
-                      {accesses.some((item) => filter === 'all' || item.status === filter) ? (
+                      {result.isPending ||
+                      accesses.some((item) => filter === 'all' || item.status === filter) ? (
                         <DataTable
+                          loading={result.isPending}
                           headers={['UMKM', 'Tujuan akses', 'Masa berlaku', 'Status', 'Aksi']}
                           rows={accesses
                             .filter((item) => filter === 'all' || item.status === filter)
@@ -1432,7 +1456,11 @@ export function InvestorDashboard({
                       onSelect={setMeetingDay}
                     />
                     <div className="investor-meeting-lists">
-                      {meetingDay ? (
+                      {result.isPending ? (
+                        <Panel title="Usulan pertemuan">
+                          <LoadingRows />
+                        </Panel>
+                      ) : meetingDay ? (
                         <Panel title="Usulan pada tanggal terpilih">
                           {list(
                             meetingRows(
@@ -1486,8 +1514,9 @@ export function InvestorDashboard({
                           onChange={setFilter}
                         />
                         <Panel title="Hasil penjajakan">
-                          {visible.length ? (
+                          {result.isPending || visible.length ? (
                             <DataTable
+                              loading={result.isPending}
                               headers={[
                                 'UMKM',
                                 'Jenis penjajakan',

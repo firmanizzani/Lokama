@@ -15,7 +15,7 @@ export function AdminRouteState({ error, retry }: { error?: string; retry?: () =
     <AdminFrame
       activeSection={activeSection}
       profile={{
-        fullName: 'Administrator',
+        fullName: 'Admin Internal',
         roleTitle: 'Administrator',
         email: '',
         phone: '',

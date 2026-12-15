@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Check, ChevronLeft, ChevronRight, Flag, Package, Store, X } from 'lucide-react';
 
 import { CatalogImage } from '../../shared/components/Media';
@@ -117,30 +117,14 @@ export function AdminEntityPhoto({
           aria-label={`${label} ${name} belum tersedia`}
           title={`${label} belum tersedia`}
         >
-          <Icon size={detail ? 30 : 19} aria-hidden="true" />
+          <Icon
+            size={detail ? 30 : 19}
+            aria-hidden="true"
+          />
         </span>
       }
     />
   );
-}
-
-export function useResponsivePageSize(rowHeight = 59) {
-  const compute = () => {
-    if (typeof window === 'undefined') return 8;
-    const chromeOffset = window.innerWidth <= 760 ? 350 : 300;
-    const available = Math.max(240, window.innerHeight - chromeOffset);
-    return Math.max(4, Math.min(20, Math.floor(available / rowHeight)));
-  };
-
-  const [pageSize, setPageSize] = useState(compute);
-
-  useEffect(() => {
-    const handleResize = () => setPageSize(compute());
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [rowHeight]);
-
-  return pageSize;
 }
 
 export function AdminPagination({

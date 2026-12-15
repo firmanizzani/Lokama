@@ -187,7 +187,7 @@ export function AdminDashboard({
     }
     return {
       profile: {
-        fullName: 'Administrator',
+        fullName: 'Admin Internal',
         roleTitle: 'Administrator',
         email: adminEmail || 'admin@lokama.id',
         phone: '+62 812-3456-7890',

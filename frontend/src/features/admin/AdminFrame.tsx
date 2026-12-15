@@ -134,9 +134,11 @@ export function AdminFrame({
     }
   }
 
-  const displayName =
-    profile.fullName && profile.fullName !== 'Admin Internal' ? profile.fullName : 'Administrator';
-  const initial = displayName.trim().charAt(0).toLocaleUpperCase('id-ID');
+  const initial = (profile.fullName || 'A').trim().charAt(0).toLocaleUpperCase('id-ID');
+  const roleLabel =
+    profile.roleTitle && profile.roleTitle !== 'Administrator Lokama'
+      ? profile.roleTitle
+      : 'Administrator';
 
   return (
     <section
@@ -328,8 +330,8 @@ export function AdminFrame({
             >
               <summary
                 className="button outline"
-                aria-label={'Menu akun ' + displayName}
-                title={displayName}
+                aria-label={'Menu akun ' + profile.fullName}
+                title={profile.fullName}
               >
                 <span className="workspace-account-initial">
                   {profile.photoPreview ? (
@@ -348,7 +350,8 @@ export function AdminFrame({
                   )}
                 </span>
                 <span className="workspace-account-label">
-                  <span className="workspace-account-name">{displayName}</span>
+                  <span className="workspace-account-name">{profile.fullName}</span>
+                  <span className="workspace-account-role">{roleLabel}</span>
                 </span>
                 <ChevronDown
                   size={14}
