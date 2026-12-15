@@ -115,6 +115,9 @@ func (a api) changeImage(kind string) fiber.Handler {
 		if previous != "" {
 			a.removeImage(ctx, kind, previous)
 		}
+		if kind == "profile" {
+			a.invalidateMapCache()
+		}
 		if deleteImage {
 			return respond(c, 200, fiber.Map{"image_id": nil}, "")
 		}

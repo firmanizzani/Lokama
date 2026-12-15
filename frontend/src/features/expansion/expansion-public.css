@@ -509,6 +509,7 @@
 .exp-pub-sim-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
   gap: 14px;
 }
 
@@ -577,6 +578,11 @@
   font-size: 0.86rem;
   font-weight: 680;
   flex-shrink: 0;
+}
+
+.exp-pub-input-unit.is-prefix span {
+  margin-left: 0;
+  margin-right: 8px;
 }
 
 .exp-pub-sim-actions {

@@ -4,12 +4,12 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
+  Handshake,
   LocateFixed,
   MapPin,
   Minus,
   Plus,
   Search,
-  SlidersHorizontal,
   Store,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -184,7 +184,7 @@ function MapFilters({
       <div className="map-filter-row">
         <label className="map-filter-pill">
           <Store
-            size={19}
+            size={16}
             aria-hidden="true"
           />
           <span className="sr-only">Kategori usaha</span>
@@ -202,10 +202,14 @@ function MapFilters({
               </option>
             ))}
           </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
         </label>
         <label className="map-filter-pill">
           <MapPin
-            size={20}
+            size={16}
             aria-hidden="true"
           />
           <span className="sr-only">Kota</span>
@@ -223,10 +227,14 @@ function MapFilters({
               </option>
             ))}
           </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
         </label>
         <label className="map-filter-pill">
           <LocateFixed
-            size={20}
+            size={16}
             aria-hidden="true"
           />
           <span className="sr-only">Radius dari lokasi saya</span>
@@ -243,40 +251,39 @@ function MapFilters({
               </option>
             ))}
           </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
         </label>
-        <details className="map-extra-filters">
-          <summary>
-            <SlidersHorizontal
-              size={20}
-              aria-hidden="true"
-            />
-            Filter lainnya
-            <ChevronDown
-              size={17}
-              aria-hidden="true"
-            />
-          </summary>
-          <div className="map-extra-panel">
-            <label>
-              Jenis mitra
-              <select
-                name="position"
-                defaultValue={params.get('position') || ''}
-              >
-                <option value="">Semua mitra</option>
-                <option value="producer">Produsen</option>
-                <option value="retailer">Toko penerima</option>
-              </select>
-            </label>
-            <button
-              className="text-link map-reset"
-              type="button"
-              onClick={() => onChange(new URLSearchParams())}
-            >
-              Reset filter
-            </button>
-          </div>
-        </details>
+        <label className="map-filter-pill">
+          <Handshake
+            size={16}
+            aria-hidden="true"
+          />
+          <span className="sr-only">Jenis mitra</span>
+          <select
+            name="position"
+            defaultValue={params.get('position') || ''}
+          >
+            <option value="">Jenis mitra</option>
+            <option value="producer">Menitipkan produk</option>
+            <option value="retailer">Menerima titipan</option>
+          </select>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
+        </label>
+        {['q', 'city', 'category', 'position'].some((key) => params.has(key)) && (
+          <button
+            className="text-link map-reset"
+            type="button"
+            onClick={() => onChange(new URLSearchParams())}
+          >
+            Reset filter
+          </button>
+        )}
         {params.has('bbox') && (
           <button
             type="button"
@@ -308,15 +315,61 @@ export default function MapPage() {
   const layer = useRef<L.MarkerClusterGroup | null>(null);
   const markers = useRef(new Map<string, L.Marker>());
   const requestedMarker = useRef<L.Marker | null>(null);
+  const mapPointsCacheKey = 'lokama:map:points:v1';
+  const mapFiltersCacheKey = 'lokama:map:filters:v1';
+  const mapSessionTTL = 5 * 60 * 1000;
+
+  function readSessionCache<T>(key: string): { data: T; updatedAt: number } | undefined {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return undefined;
+      const parsed = JSON.parse(raw) as { data?: T; updatedAt?: number };
+      if (
+        parsed?.data === undefined ||
+        typeof parsed.updatedAt !== 'number' ||
+        Date.now() - parsed.updatedAt > mapSessionTTL
+      )
+        return undefined;
+      return { data: parsed.data, updatedAt: parsed.updatedAt };
+    } catch {
+      return undefined;
+    }
+  }
+
+  function writeSessionCache(key: string, data: unknown) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ data, updatedAt: Date.now() }));
+    } catch {
+      // Ignore storage quota or privacy-mode failures.
+    }
+  }
+
   const query = params.toString();
+  const cachedPoints = query === '' ? readSessionCache<Point[]>(mapPointsCacheKey) : undefined;
+  const cachedFilters = readSessionCache<Filters>(mapFiltersCacheKey);
   const points = useQuery({
     queryKey: ['discovery', 'map', query],
-    queryFn: ({ signal }) =>
-      api<Point[]>('/map/businesses?' + query, { signal }).then((result) => result.data),
+    queryFn: async ({ signal }) => {
+      const data = await api<Point[]>('/map/businesses?' + query, { signal }).then(
+        (result) => result.data,
+      );
+      if (query === '') writeSessionCache(mapPointsCacheKey, data);
+      return data;
+    },
+    initialData: cachedPoints?.data,
+    initialDataUpdatedAt: cachedPoints?.updatedAt,
+    staleTime: 60_000,
   });
   const filters = useQuery({
     queryKey: ['discovery', 'map-filters'],
-    queryFn: ({ signal }) => api<Filters>('/map/filters', { signal }).then((result) => result.data),
+    queryFn: async ({ signal }) => {
+      const data = await api<Filters>('/map/filters', { signal }).then((result) => result.data);
+      writeSessionCache(mapFiltersCacheKey, data);
+      return data;
+    },
+    initialData: cachedFilters?.data,
+    initialDataUpdatedAt: cachedFilters?.updatedAt,
+    staleTime: 60_000,
   });
   const rows = useMemo(() => {
     const results = (points.data ?? []).map((point) => ({

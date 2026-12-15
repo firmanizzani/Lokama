@@ -27,6 +27,7 @@ var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 type api struct {
 	storage        *storageClient
+	mapCache       *publicMapCache
 	sandboxEnabled bool
 	auth           authenticator
 	store          store
@@ -76,6 +77,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 		store:          store{pool},
 		assistant:      configuredAssistant(),
 		storage:        configuredStorage(),
+		mapCache:       newPublicMapCache(),
 		sandboxEnabled: os.Getenv("EXPANSION_SANDBOX") == "true",
 		recordEnabled:  os.Getenv("AI_RECORD_ENABLED") == "true",
 		analyzeEnabled: os.Getenv("AI_ANALYZE_ENABLED") == "true",
@@ -285,6 +287,7 @@ func (a api) create(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	a.invalidateMapCache()
 	return respond(c, 201, result, "")
 }
 
@@ -311,6 +314,7 @@ func (a api) publish(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	a.invalidateMapCache()
 	return respond(c, 200, result, "")
 }
 

@@ -256,10 +256,10 @@ export function PublicOpportunities() {
             value={activeSort}
             onChange={(e) => updateParam('sort', e.target.value)}
           >
-            <option value="">Urutan bawaan</option>
+            <option value="">Urutkan</option>
             <option value="newest">Terbaru</option>
             <option value="oldest">Terlama</option>
-            <option value="name">Urutkan A–Z</option>
+            <option value="name">A–Z</option>
           </select>
           <ChevronDown
             size={15}

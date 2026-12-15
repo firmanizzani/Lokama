@@ -155,17 +155,20 @@ function ExpansionRevenueSimulation() {
           </label>
 
           <label className="exp-pub-field">
-            <span>Harga jual per unit (Rp)</span>
-            <input
-              name="price"
-              type="number"
-              min={0}
-              max={1000000000}
-              placeholder="Contoh: 10.000"
-              value={priceInput}
-              onChange={(e) => setPriceInput(e.target.value)}
-              required
-            />
+            <span>Harga per unit</span>
+            <div className="exp-pub-input-unit is-prefix">
+              <span aria-hidden="true">Rp</span>
+              <input
+                name="price"
+                type="number"
+                min={0}
+                max={1000000000}
+                placeholder="Contoh: 10.000"
+                value={priceInput}
+                onChange={(e) => setPriceInput(e.target.value)}
+                required
+              />
+            </div>
           </label>
         </div>
 
@@ -367,7 +370,7 @@ export function ExpansionPublic() {
   const [queryText, setQueryText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'name'>('newest');
+  const [sortOrder, setSortOrder] = useState<'' | 'newest' | 'oldest' | 'name'>('');
   const [page, setPage] = useState(1);
 
   const plans = useQuery({
@@ -425,14 +428,14 @@ export function ExpansionPublic() {
   const startIndex = (safePage - 1) * PLANS_PER_PAGE;
   const visiblePlans = filteredPlans.slice(startIndex, startIndex + PLANS_PER_PAGE);
   const hasActiveFilters = Boolean(
-    queryText.trim() || selectedCategory || selectedCity || sortOrder !== 'newest',
+    queryText.trim() || selectedCategory || selectedCity || sortOrder,
   );
 
   function resetFilters() {
     setQueryText('');
     setSelectedCategory('');
     setSelectedCity('');
-    setSortOrder('newest');
+    setSortOrder('');
     setPage(1);
   }
 
@@ -577,13 +580,14 @@ export function ExpansionPublic() {
               <select
                 value={sortOrder}
                 onChange={(e) => {
-                  setSortOrder(e.target.value as 'newest' | 'oldest' | 'name');
+                  setSortOrder(e.target.value as '' | 'newest' | 'oldest' | 'name');
                   setPage(1);
                 }}
               >
+                <option value="">Urutkan</option>
                 <option value="newest">Terbaru</option>
                 <option value="oldest">Terlama</option>
-                <option value="name">Urutkan A–Z</option>
+                <option value="name">A–Z</option>
               </select>
               <ChevronDown
                 size={15}

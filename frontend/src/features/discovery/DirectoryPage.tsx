@@ -232,7 +232,7 @@ export function Directory() {
     const next = new URLSearchParams();
     for (const [key, value] of new FormData(event.currentTarget)) {
       const cleaned = String(value).trim();
-      if (cleaned && !(key === 'sort' && cleaned === 'name')) next.set(key, cleaned);
+      if (cleaned) next.set(key, cleaned);
     }
     if (next.get('sort') === 'nearest' && params.get('lat') && params.get('lng')) {
       next.set('lat', params.get('lat')!);
@@ -394,12 +394,13 @@ export function Directory() {
               <span className="sr-only">Urutkan UMKM</span>
               <select
                 name="sort"
-                defaultValue={isNearest ? 'nearest' : params.get('sort') || 'name'}
+                defaultValue={isNearest ? 'nearest' : params.get('sort') || ''}
               >
                 {isNearest && <option value="nearest">Terdekat</option>}
-                <option value="name">Urutkan A–Z</option>
+                <option value="">Urutkan</option>
                 <option value="newest">Terbaru</option>
                 <option value="oldest">Terlama</option>
+                <option value="name">A–Z</option>
               </select>
               <ChevronDown
                 size={15}

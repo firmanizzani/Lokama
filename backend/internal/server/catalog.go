@@ -2,9 +2,11 @@ package server
 
 import (
 	"errors"
+	"encoding/json"
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -330,10 +332,9 @@ func (a api) catalog(c fiber.Ctx) error {
 		(maximum != 0 && maximum < minimum) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter katalog tidak valid.")
 	}
-	order, after := "p.id", "p.id>NULLIF($4,'')::uuid"
+	var order, after string
 	switch sortBy {
-	case "":
-	case "newest":
+	case "", "newest":
 		order = "p.created_at DESC,p.id DESC"
 		after = "(p.created_at,p.id) < (SELECT cp.created_at,cp.id FROM lokama.products cp WHERE cp.id=NULLIF($4,'')::uuid)"
 	case "oldest":
@@ -383,16 +384,53 @@ type mapPoint struct {
 	CreatedAt           time.Time `json:"created_at"`
 }
 
+type publicMapCache struct {
+	mu            sync.Mutex
+	points        []mapPoint
+	pointsUntil   time.Time
+	filters       json.RawMessage
+	filtersUntil  time.Time
+}
+
+const mapCacheTTL = 60 * time.Second
+
+func newPublicMapCache() *publicMapCache {
+	return &publicMapCache{}
+}
+
+func (a api) invalidateMapCache() {
+	if a.mapCache == nil {
+		return
+	}
+	a.mapCache.mu.Lock()
+	a.mapCache.points = nil
+	a.mapCache.pointsUntil = time.Time{}
+	a.mapCache.filters = nil
+	a.mapCache.filtersUntil = time.Time{}
+	a.mapCache.mu.Unlock()
+}
+
 func (a api) mapBusinesses(c fiber.Ctx) error {
 	if a.store.pool == nil {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Peta belum tersedia.")
 	}
 	q, city, position, category := strings.TrimSpace(c.Query("q")), strings.TrimSpace(c.Query("city")), c.Query("position"), c.Query("category")
+	bbox := c.Query("bbox")
 	if !validLength(q, 0, 100) || !validLength(city, 0, 70) || len(category) > 40 || (position != "" && position != "producer" && position != "retailer") {
 		return fail(c, 400, "INVALID_REQUEST", "Filter peta tidak valid.")
 	}
+	isDefault := q == "" && city == "" && position == "" && category == "" && bbox == ""
+	if isDefault && a.mapCache != nil {
+		a.mapCache.mu.Lock()
+		if a.mapCache.points != nil && time.Now().Before(a.mapCache.pointsUntil) {
+			cached := a.mapCache.points
+			a.mapCache.mu.Unlock()
+			return respond(c, 200, cached, "")
+		}
+		a.mapCache.mu.Unlock()
+	}
 	bounds := [4]float64{94.8, -11.5, 141.2, 6.1}
-	if bbox := c.Query("bbox"); bbox != "" {
+	if bbox != "" {
 		values := strings.Split(bbox, ",")
 		if len(values) != 4 {
 			return fail(c, 400, "INVALID_REQUEST", "Batas peta tidak valid.")
@@ -418,12 +456,30 @@ func (a api) mapBusinesses(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if items == nil {
+		items = []mapPoint{}
+	}
+	if isDefault && a.mapCache != nil {
+		a.mapCache.mu.Lock()
+		a.mapCache.points = items
+		a.mapCache.pointsUntil = time.Now().Add(mapCacheTTL)
+		a.mapCache.mu.Unlock()
+	}
 	return respond(c, 200, items, "")
 }
 
 func (a api) mapFilters(c fiber.Ctx) error {
 	if a.store.pool == nil {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Filter peta belum tersedia.")
+	}
+	if a.mapCache != nil {
+		a.mapCache.mu.Lock()
+		if a.mapCache.filters != nil && time.Now().Before(a.mapCache.filtersUntil) {
+			cached := a.mapCache.filters
+			a.mapCache.mu.Unlock()
+			return respond(c, 200, cached, "")
+		}
+		a.mapCache.mu.Unlock()
 	}
 	data, err := readJSON(a.store.pool.QueryRow(c.Context(), `WITH mapped AS (
 	 SELECT trim(b.city) AS city,b.category`+directoryTable+`
@@ -437,6 +493,12 @@ func (a api) mapFilters(c fiber.Ctx) error {
 	)`))
 	if err != nil {
 		return err
+	}
+	if a.mapCache != nil {
+		a.mapCache.mu.Lock()
+		a.mapCache.filters = data
+		a.mapCache.filtersUntil = time.Now().Add(mapCacheTTL)
+		a.mapCache.mu.Unlock()
 	}
 	return respond(c, 200, data, "")
 }
@@ -501,6 +563,7 @@ func (a api) updateBusiness(c fiber.Ctx) error {
 	if err != nil {
 		return catalogError(c, err)
 	}
+	a.invalidateMapCache()
 	return respond(c, 200, result, "")
 }
 
@@ -522,5 +585,6 @@ func (a api) hideBusiness(c fiber.Ctx) error {
 	if err != nil {
 		return catalogError(c, err)
 	}
+	a.invalidateMapCache()
 	return respond(c, 200, result, "")
 }

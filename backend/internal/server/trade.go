@@ -163,10 +163,9 @@ func (a api) publicOpportunities(c fiber.Ctx) error {
 		(cursor != "" && !uuidPattern.MatchString(cursor)) {
 		return fail(c, 400, "INVALID_REQUEST", "Filter peluang tidak valid.")
 	}
-	order, after := "o.id", "o.id>NULLIF($5,'')::uuid"
+	var order, after string
 	switch sortBy {
-	case "":
-	case "newest":
+	case "", "newest":
 		order = "o.created_at DESC,o.id DESC"
 		after = "(o.created_at,o.id) < (SELECT co.created_at,co.id FROM lokama.partnership_opportunities co WHERE co.id=NULLIF($5,'')::uuid)"
 	case "oldest":

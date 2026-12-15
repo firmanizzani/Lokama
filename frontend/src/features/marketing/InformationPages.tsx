@@ -126,7 +126,7 @@ const aboutStats = [
 const lokamaTeam = [
   { name: 'Muhammad Firman Izzani', initials: 'FI', role: 'Fullstack Engineer' },
   { name: 'Ibnu Ahmad Fauzan', initials: 'IF', role: 'Product Analyst' },
-  { name: 'Muhammad Syarif Hidayah', initials: 'SH', role: 'QA & Research Analyst' },
+  { name: 'Muhammad Syarif Hidayah', initials: 'SH', role: 'QA & Researcher' },
 ];
 
 export function AboutLokama() {
@@ -313,7 +313,7 @@ export const info: Record<'privasi' | 'ketentuan', InfoDocument> = {
         id: 'layanan-pendukung',
         title: '4. Layanan Pihak Ketiga & Sesi Browser',
         paragraphs: [
-          'Lokama menggunakan Supabase (akun & berkas), penyedia pencarian lokasi (peta & alamat), serta penyedia AI saat Anda memakai Asisten AI.',
+          'Lokama menggunakan Supabase (akun & berkas), penyedia pencarian lokasi (peta & alamat), serta penyedia AI saat Anda memakai Loka AI.',
           'Sesi login dan preferensi tampilan disimpan secara lokal di browser agar aplikasi tetap lancar digunakan.',
         ],
       },
@@ -329,14 +329,14 @@ export const info: Record<'privasi' | 'ketentuan', InfoDocument> = {
   },
   ketentuan: {
     title: 'Syarat dan Ketentuan',
-    text: 'Aturan ringkas penggunaan Lokama untuk kemitraan UMKM, direktori publik, Asisten AI, dan simulasi ekspansi.',
+    text: 'Aturan ringkas penggunaan Lokama untuk kemitraan UMKM, direktori publik, Loka AI, dan simulasi ekspansi.',
     meta: ['Berlaku untuk seluruh pengguna Lokama', 'Akun UMKM & Investor simulasi'],
     sections: [
       {
         id: 'cakupan-layanan',
         title: '1. Layanan Lokama',
         paragraphs: [
-          'Lokama menyediakan direktori UMKM, katalog produk, peta usaha, pencatatan konsinyasi (stok, kasir, retur, setoran), Asisten AI, dan ruang simulasi ekspansi investor.',
+          'Lokama menyediakan direktori UMKM, katalog produk, peta usaha, pencatatan konsinyasi (stok, kasir, retur, setoran), Loka AI, dan ruang simulasi ekspansi investor.',
         ],
       },
       {
@@ -366,7 +366,7 @@ export const info: Record<'privasi' | 'ketentuan', InfoDocument> = {
       },
       {
         id: 'simulasi-ai',
-        title: '4. Simulasi Ekspansi & Asisten AI',
+        title: '4. Simulasi Ekspansi & Loka AI',
         paragraphs: ['Ketentuan khusus untuk fitur simulasi dan kecerdasan buatan:'],
         bullets: [
           {
@@ -375,9 +375,9 @@ export const info: Record<'privasi' | 'ketentuan', InfoDocument> = {
               'Diskusi ekspansi dan akses laporan investor berjalan dalam mode simulasi tanpa transaksi dana atau investasi nyata.',
           },
           {
-            label: 'Asisten AI',
+            label: 'Loka AI',
             detail:
-              'Keluaran Asisten AI bersifat referensi bantu operasional, bukan nasihat hukum, pajak, atau keuangan yang mengikat.',
+              'Keluaran Loka AI bersifat referensi bantu operasional, bukan nasihat hukum, pajak, atau keuangan yang mengikat.',
           },
         ],
       },

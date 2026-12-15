@@ -11,7 +11,6 @@ import {
   List,
   Map,
   MapPin,
-  Navigation,
   Package,
   Phone,
   Search,
@@ -498,10 +497,10 @@ function BrowseToolbar({
                 setParams(next);
               }}
             >
-              <option value="">Urutan bawaan</option>
+              <option value="">Urutkan</option>
               <option value="newest">Terbaru</option>
               <option value="oldest">Terlama</option>
-              <option value="name">Urutkan A–Z</option>
+              <option value="name">A–Z</option>
             </select>
             <ChevronDown
               size={15}
@@ -797,27 +796,6 @@ export function BusinessDetail() {
                       aria-hidden="true"
                     />
                   </Link>
-                  {hasCoordinates && (
-                    <a
-                      className="button soft"
-                      href={
-                        'https://www.google.com/maps/dir/?' +
-                        new URLSearchParams({
-                          api: '1',
-                          destination: `${business.data.public_latitude},${business.data.public_longitude}`,
-                        })
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={'Petunjuk arah ke ' + business.data.name + ' di Google Maps'}
-                    >
-                      <Navigation
-                        size={15}
-                        aria-hidden="true"
-                      />
-                      <span>Petunjuk Arah</span>
-                    </a>
-                  )}
                   {hasCoordinates && (
                     <Link
                       className="button outline"

@@ -262,8 +262,8 @@ const features = [
   ],
   [
     Sparkles,
-    'Asisten AI',
-    'Buat draf pencatatan stok atau tanyakan hasil penjualan minggu ini.',
+    'Loka AI',
+    'Tanya Loka AI untuk buat draf pencatatan stok atau cek hasil penjualan minggu ini.',
     '/app/ai',
   ],
   [
@@ -337,273 +337,273 @@ export function Landing() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="front">
-      <div className="front-intro">
-        <section className="container front-hero">
-          <motion.div
+        <div className="front-intro">
+          <section className="container front-hero">
+            <motion.div
+              variants={staggerContainer}
+              initial="hidden"
+              animate="show"
+            >
+              <motion.h1 variants={staggerItem}>
+                Temukan mitra, <span>kembangkan usaha</span> bersama.
+              </motion.h1>
+              <motion.p variants={staggerItem}>
+                Lokama mempertemukan produsen lokal dan toko penerima titipan. Kelola stok,
+                penjualan, dan setoran bersama mitra di satu tempat.
+              </motion.p>
+              <motion.div
+                className="front-actions"
+                variants={staggerItem}
+              >
+                <Link
+                  className="button primary"
+                  to="/daftar/umkm"
+                >
+                  Mulai Sekarang <ArrowRight size={17} />
+                </Link>
+                <a
+                  className="button outline"
+                  href="#jelajahi"
+                >
+                  Jelajahi UMKM
+                </a>
+              </motion.div>
+            </motion.div>
+            <motion.img
+              src="/images/umkm-partnership-illustration-perspective.webp"
+              width={1536}
+              height={1024}
+              fetchPriority="high"
+              alt="Produsen menyerahkan produk titipan kepada pemilik toko mitra."
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.18, ease: easeOutSoft }}
+            />
+          </section>
+          <motion.nav
+            className="container front-stats"
+            aria-label="Statistik dan direktori Lokama"
             variants={staggerContainer}
             initial="hidden"
-            animate="show"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.25 }}
           >
-            <motion.h1 variants={staggerItem}>
-              Temukan mitra, <span>kembangkan usaha</span> bersama.
-            </motion.h1>
-            <motion.p variants={staggerItem}>
-              Lokama mempertemukan produsen lokal dan toko penerima titipan. Kelola stok, penjualan,
-              dan setoran bersama mitra di satu tempat.
-            </motion.p>
-            <motion.div
-              className="front-actions"
-              variants={staggerItem}
-            >
-              <Link
-                className="button primary"
-                to="/daftar/umkm"
-              >
-                Mulai Sekarang <ArrowRight size={17} />
-              </Link>
-              <a
-                className="button outline"
-                href="#jelajahi"
-              >
-                Jelajahi UMKM
-              </a>
-            </motion.div>
-          </motion.div>
-          <motion.img
-            src="/images/umkm-partnership-illustration-perspective.webp"
-            width={1536}
-            height={1024}
-            fetchPriority="high"
-            alt="Produsen menyerahkan produk titipan kepada pemilik toko mitra."
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.65, delay: 0.18, ease: easeOutSoft }}
-          />
-        </section>
-        <motion.nav
-          className="container front-stats"
-          aria-label="Statistik dan direktori Lokama"
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, amount: 0.25 }}
-        >
-          {(
-            [
-              ['businesses', '/umkm', 'UMKM publik', 'Jelajahi UMKM', Store],
-              ['products', '/produk', 'Produk lokal', 'Katalog produk', PackageOpen],
+            {(
               [
-                'partnerships',
-                '/kemitraan/peluang',
-                'Kemitraan aktif',
-                'Peluang kemitraan',
-                Handshake,
-              ],
-              ['cities', '/peta', 'Kota terjangkau', 'Peta UMKM', MapPin],
-            ] as const
-          ).map(([key, path, caption, navigationLabel, Icon]) => (
-            <MotionLink
-              key={key}
-              to={path}
-              variants={staggerItem}
+                ['businesses', '/umkm', 'UMKM publik', 'Jelajahi UMKM', Store],
+                ['products', '/produk', 'Produk lokal', 'Katalog produk', PackageOpen],
+                [
+                  'partnerships',
+                  '/kemitraan/peluang',
+                  'Kemitraan aktif',
+                  'Peluang kemitraan',
+                  Handshake,
+                ],
+                ['cities', '/peta', 'Kota terjangkau', 'Peta UMKM', MapPin],
+              ] as const
+            ).map(([key, path, caption, navigationLabel, Icon]) => (
+              <MotionLink
+                key={key}
+                to={path}
+                variants={staggerItem}
+              >
+                <Icon aria-hidden="true" />
+                <span>
+                  <strong>
+                    {typeof stats.data?.[key] === 'number'
+                      ? stats.data[key].toLocaleString('id-ID')
+                      : stats.isPending
+                        ? '…'
+                        : navigationLabel}
+                  </strong>
+                  {(typeof stats.data?.[key] === 'number' || stats.isPending) && (
+                    <small>{caption}</small>
+                  )}
+                </span>
+                <ArrowUpRight
+                  size={16}
+                  aria-hidden="true"
+                />
+              </MotionLink>
+            ))}
+          </motion.nav>
+        </div>
+        <section className="front-band">
+          <div className="container front-section">
+            <motion.div
+              className="front-heading"
+              {...fadeUp}
             >
-              <Icon aria-hidden="true" />
-              <span>
-                <strong>
-                  {typeof stats.data?.[key] === 'number'
-                    ? stats.data[key].toLocaleString('id-ID')
-                    : stats.isPending
-                      ? '…'
-                      : navigationLabel}
-                </strong>
-                {(typeof stats.data?.[key] === 'number' || stats.isPending) && (
-                  <small>{caption}</small>
-                )}
-              </span>
-              <ArrowUpRight
-                size={16}
-                aria-hidden="true"
-              />
-            </MotionLink>
-          ))}
-        </motion.nav>
-      </div>
-      <section className="front-band">
-        <div className="container front-section">
+              <h2>Cara kerja titip jual</h2>
+              <Link
+                className="front-link"
+                to="/cara-kerja"
+              >
+                Pelajari alurnya <ArrowRight size={16} />
+              </Link>
+            </motion.div>
+            <motion.ol
+              className="front-steps"
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, amount: 0.22, margin: '0px 0px -60px 0px' }}
+            >
+              {steps.map(([title, text, image], i) => (
+                <motion.li
+                  key={title}
+                  variants={staggerItem}
+                >
+                  <img
+                    src={image}
+                    alt=""
+                    loading="lazy"
+                  />
+                  <div>
+                    <h3>
+                      <span>0{i + 1}</span>
+                      {title}
+                    </h3>
+                    <p>{text}</p>
+                  </div>
+                </motion.li>
+              ))}
+            </motion.ol>
+          </div>
+        </section>
+        <section className="container front-section">
           <motion.div
             className="front-heading"
             {...fadeUp}
           >
-            <h2>Cara kerja titip jual</h2>
-            <Link
-              className="front-link"
-              to="/cara-kerja"
-            >
-              Pelajari alurnya <ArrowRight size={16} />
-            </Link>
+            <h2>Fitur Lengkap Lokama</h2>
           </motion.div>
-          <motion.ol
-            className="front-steps"
+          <motion.div
+            className="front-tools"
             variants={staggerContainer}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: true, amount: 0.22, margin: '0px 0px -60px 0px' }}
+            viewport={{ once: true, amount: 0.18, margin: '0px 0px -60px 0px' }}
           >
-            {steps.map(([title, text, image], i) => (
-              <motion.li
+            {features.map(([Icon, title, text, to]) => (
+              <MotionLink
                 key={title}
                 variants={staggerItem}
+                whileHover={{ y: -3 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                to={to}
               >
-                <img
-                  src={image}
-                  alt=""
-                  loading="lazy"
-                />
+                <Icon size={24} />
                 <div>
-                  <h3>
-                    <span>0{i + 1}</span>
-                    {title}
-                  </h3>
+                  <h3>{title}</h3>
                   <p>{text}</p>
                 </div>
-              </motion.li>
+                <ArrowUpRight size={18} />
+              </MotionLink>
             ))}
-          </motion.ol>
-        </div>
-      </section>
-      <section className="container front-section">
-        <motion.div
-          className="front-heading"
-          {...fadeUp}
+          </motion.div>
+        </section>
+        <section
+          id="demo-kasir"
+          className="front-demo"
+          tabIndex={-1}
         >
-          <h2>Fitur Lengkap Lokama</h2>
-        </motion.div>
-        <motion.div
-          className="front-tools"
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, amount: 0.18, margin: '0px 0px -60px 0px' }}
-        >
-          {features.map(([Icon, title, text, to]) => (
-            <MotionLink
-              key={title}
-              variants={staggerItem}
-              whileHover={{ y: -3 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              to={to}
+          <div className="container front-section">
+            <motion.div
+              className="front-demo-heading"
+              {...fadeUp}
             >
-              <Icon size={24} />
-              <div>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </div>
-              <ArrowUpRight size={18} />
-            </MotionLink>
-          ))}
-        </motion.div>
-      </section>
-      <section
-        id="demo-kasir"
-        className="front-demo"
-        tabIndex={-1}
-      >
-        <div className="container front-section">
+              <h2>Coba kasir dan dashboard Lokama</h2>
+              <p>
+                Ubah jumlah brownies di struk Kedai Sore dan lihat pembagian hasilnya di dashboard.
+                Dari setiap kotak seharga Rp12.000, Bu Rina mendapat Rp9.000 dan kedai mendapat
+                Rp3.000.
+              </p>
+            </motion.div>
+            <motion.div
+              className="front-split"
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, amount: 0.22, margin: '0px 0px -60px 0px' }}
+            >
+              <motion.div variants={staggerItem}>
+                <DashboardSample quantity={quantity} />
+              </motion.div>
+              <motion.div variants={staggerItem}>
+                <ReceiptDemo
+                  quantity={quantity}
+                  setQuantity={setQuantity}
+                />
+              </motion.div>
+            </motion.div>
+          </div>
+        </section>
+        <LandingDirectory />
+        <section className="container front-section front-opportunities-section">
           <motion.div
-            className="front-demo-heading"
+            className="front-heading"
             {...fadeUp}
           >
-            <h2>Coba kasir dan dashboard Lokama</h2>
-            <p>
-              Ubah jumlah brownies di struk Kedai Sore dan lihat pembagian hasilnya di dashboard.
-              Dari setiap kotak seharga Rp12.000, Bu Rina mendapat Rp9.000 dan kedai mendapat
-              Rp3.000.
-            </p>
-          </motion.div>
-          <motion.div
-            className="front-split"
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.22, margin: '0px 0px -60px 0px' }}
-          >
-            <motion.div variants={staggerItem}>
-              <DashboardSample quantity={quantity} />
-            </motion.div>
-            <motion.div variants={staggerItem}>
-              <ReceiptDemo
-                quantity={quantity}
-                setQuantity={setQuantity}
-              />
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-      <LandingDirectory />
-      <section className="container front-section front-opportunities-section">
-        <motion.div
-          className="front-heading"
-          {...fadeUp}
-        >
-          <h2>Peluang titip jual</h2>
-          <Link
-            className="front-link"
-            to="/kemitraan/peluang"
-          >
-            Semua peluang <ArrowRight size={16} />
-          </Link>
-        </motion.div>
-        <LandingOpportunities />
-      </section>
-      <motion.section
-        className="container front-split front-expansion"
-        {...fadeUp}
-      >
-        <img
-          src="/images/lokama-investor-discussion.png"
-          loading="lazy"
-          alt="Pemilik usaha dan calon investor meninjau rencana pengembangan usaha."
-          width={1536}
-          height={1024}
-        />
-        <div>
-          <h2>Jajaki rencana ekspansi usaha</h2>
-          <p>
-            UMKM dapat menerbitkan rencana pengembangan usaha. Calon investor bisa menyimpan
-            rencana, berdiskusi, dan meminta akses laporan.
-          </p>
-          <p>Penjajakan berlangsung dalam simulasi tanpa transaksi investasi nyata.</p>
-          <div className="front-actions">
-            <Link
-              className="button primary"
-              to="/ekspansi"
-            >
-              Lihat peluang ekspansi
-            </Link>
+            <h2>Peluang titip jual</h2>
             <Link
               className="front-link"
-              to="/daftar/investor"
+              to="/kemitraan/peluang"
             >
-              Daftar investor <ArrowRight size={16} />
+              Semua peluang <ArrowRight size={16} />
             </Link>
-          </div>
-        </div>
-      </motion.section>
-      <LandingGuidance />
-      <section className="front-end">
-        <motion.div
-          className="container"
+          </motion.div>
+          <LandingOpportunities />
+        </section>
+        <motion.section
+          className="container front-split front-expansion"
           {...fadeUp}
         >
-          <h2>Siap menemukan mitra usaha?</h2>
-          <Link
-            className="button light"
-            to="/daftar/umkm"
+          <img
+            src="/images/lokama-investor-discussion.png"
+            loading="lazy"
+            alt="Pemilik usaha dan calon investor meninjau rencana pengembangan usaha."
+            width={1536}
+            height={1024}
+          />
+          <div>
+            <h2>Jajaki rencana ekspansi usaha</h2>
+            <p>
+              UMKM dapat menerbitkan rencana pengembangan usaha. Calon investor bisa menyimpan
+              rencana, berdiskusi, dan meminta akses laporan.
+            </p>
+            <p>Penjajakan berlangsung dalam simulasi tanpa transaksi investasi nyata.</p>
+            <div className="front-actions">
+              <Link
+                className="button primary"
+                to="/ekspansi"
+              >
+                Lihat peluang ekspansi
+              </Link>
+              <Link
+                className="front-link"
+                to="/daftar/investor"
+              >
+                Daftar investor <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </motion.section>
+        <LandingGuidance />
+        <section className="front-end">
+          <motion.div
+            className="container"
+            {...fadeUp}
           >
-            Daftarkan UMKM Anda <ArrowRight size={17} />
-          </Link>
-        </motion.div>
-      </section>
+            <h2>Siap menemukan mitra usaha?</h2>
+            <Link
+              className="button light"
+              to="/daftar/umkm"
+            >
+              Daftarkan UMKM Anda <ArrowRight size={17} />
+            </Link>
+          </motion.div>
+        </section>
       </div>
     </MotionConfig>
   );
