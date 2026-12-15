@@ -40,6 +40,15 @@ export type ExpansionThread = {
 };
 export type ExpansionThreadDetail = ExpansionThread & {
   has_report: boolean;
+  messages?: {
+    id: string;
+    kind: string;
+    body: string;
+    meeting_at?: string | null;
+    created_at: string;
+    is_mine: boolean;
+    author_name?: string;
+  }[];
   outcomes: { id: string; outcome: string; note: string; created_at: string }[];
 };
 export type ExpansionReport = {
@@ -66,8 +75,8 @@ export const reviewStatus = {
 };
 export const outcomeLabels: Record<string, string> = {
   needs_revision: 'Perlu revisi',
-  further_review: 'Dilanjutkan untuk kajian',
-  closed: 'Penjajakan selesai',
+  further_review: 'Lanjut kajian',
+  closed: 'Selesai',
 };
 
 export function currentAccess(entries: ExpansionAccess[]) {

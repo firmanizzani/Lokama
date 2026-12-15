@@ -4,7 +4,8 @@ import { AuthSurface } from './AuthSurface';
 import { GoogleLogin } from './GoogleLogin';
 import { AuthSplitSurface } from './AuthSplitSurface';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { supabase, useSession } from './session';
+import { supabase, useAccount, useSession } from './session';
+import { signInDestination } from './account-navigation';
 import { Notice } from '../../shared/components/Notice';
 
 type Mode = 'login' | 'recovery' | 'password';
@@ -43,16 +44,26 @@ function rememberEmail(email: string, remember: boolean) {
   }
 }
 
-function safeTarget(value: string | null) {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\'))
-    return '/app';
-  const parsed = new URL(value, window.location.origin);
-  return parsed.origin === window.location.origin &&
-    /^\/(?:app(?:\/|$)|onboarding$|umkm\/|ekspansi\/|diskusi\/|mitra-modal(?:\/|$)|admin(?:\/|$))/.test(
-      parsed.pathname,
-    )
-    ? parsed.pathname + parsed.search
-    : '/app';
+function SignedInRedirect({ next }: { next: string | null }) {
+  const account = useAccount();
+  if (account.isPending)
+    return (
+      <AuthSplitSurface
+        title={authCopy.login[0]}
+        subtitle={authCopy.login[1]}
+      >
+        <Notice>Menyiapkan dashboard…</Notice>
+      </AuthSplitSurface>
+    );
+
+  // The workspace already handles account API errors with retry and sign-out actions.
+  const to = account.data ? signInDestination(account.data, next, window.location.origin) : '/app';
+  return (
+    <Navigate
+      to={to}
+      replace
+    />
+  );
 }
 
 export function AuthPage({ mode }: { mode: Mode }) {
@@ -65,7 +76,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const [title, subtitle, button] = authCopy[mode];
   const [showPassword, setShowPassword] = useState(false);
   const [savedEmail] = useState(readSavedEmail);
-  const target = safeTarget(search.get('next'));
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -92,7 +102,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
         if (error)
           throw new Error('Gagal masuk. Periksa email, kata sandi, dan status verifikasi email.');
         rememberEmail(email, form.has('remember_email'));
-        navigate(target, { replace: true });
       }
     } catch (error) {
       setError(errorText(error));
@@ -108,13 +117,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         replace
       />
     );
-  if (session && mode === 'login')
-    return (
-      <Navigate
-        to={target}
-        replace
-      />
-    );
+  if (session && mode === 'login') return <SignedInRedirect next={search.get('next')} />;
   const Surface = mode === 'login' ? AuthSplitSurface : AuthSurface;
   return (
     <Surface

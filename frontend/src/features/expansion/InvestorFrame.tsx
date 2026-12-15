@@ -8,6 +8,7 @@ import {
   Handshake,
   HelpCircle,
   History,
+  Info,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,12 +29,19 @@ export const investorNavigation = [
   ['/pantauan', 'Daftar Pantauan', Bookmark],
   ['/minat', 'Minat Kemitraan', Handshake],
   ['/laporan', 'Akses Laporan', FileText],
-  ['/diskusi', 'Ruang Diskusi', MessageSquare],
   ['/pertemuan', 'Jadwal Pertemuan', CalendarDays],
   ['/riwayat', 'Riwayat Penjajakan', History],
   ['/bantuan', 'Bantuan', HelpCircle],
   ['/pengaturan', 'Pengaturan', Settings],
 ] as const;
+const searchPlaceholders: Record<string, string> = {
+  '': 'Cari peluang, UMKM, atau diskusi…',
+  pantauan: 'Cari UMKM, rencana, atau kota di pantauan…',
+  minat: 'Cari UMKM atau rencana yang diminati…',
+  laporan: 'Cari UMKM atau tujuan akses laporan…',
+  pertemuan: 'Cari UMKM atau agenda pertemuan…',
+  riwayat: 'Cari UMKM, rencana, atau catatan hasil…',
+};
 const descriptions: Record<string, string> = {
   '': 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM.',
   pantauan: 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.',
@@ -83,11 +91,13 @@ export function InvestorFrame({
   const title =
     sectionName === 'notifikasi'
       ? 'Notifikasi'
-      : (investorNavigation.find(([path]) => path === '/' + sectionName)?.[1] ?? 'Dashboard');
+      : sectionName === 'diskusi'
+        ? 'Ruang Diskusi'
+        : (investorNavigation.find(([path]) => path === '/' + sectionName)?.[1] ?? 'Dashboard');
   const groups = [
     { title: 'Utama', items: investorNavigation.slice(0, 2) },
-    { title: 'Penjajakan', items: investorNavigation.slice(2, 7) },
-    { title: 'Akun', items: investorNavigation.slice(7) },
+    { title: 'Penjajakan', items: investorNavigation.slice(2, 6) },
+    { title: 'Akun', items: investorNavigation.slice(6) },
   ];
   return (
     <section
@@ -130,8 +140,12 @@ export function InvestorFrame({
             to={base + '/diskusi'}
             aria-label="Ruang Diskusi"
             title="Ruang Diskusi"
+            aria-current={sectionName === 'diskusi' ? 'page' : undefined}
           >
-            <MessageSquare size={19} />
+            <MessageSquare
+              size={19}
+              aria-hidden="true"
+            />
           </Link>
           <Link
             className="icon-button workspace-bell"
@@ -258,6 +272,18 @@ export function InvestorFrame({
         id="investor-content"
         tabIndex={-1}
       >
+        {!['pengaturan', 'bantuan', 'notifikasi'].includes(sectionName) && (
+          <div
+            className="investor-simulation-notice"
+            role="note"
+          >
+            <Info
+              size={17}
+              aria-hidden="true"
+            />
+            <p>Penjajakan modal dilakukan dalam mode simulasi, tanpa transaksi investasi nyata.</p>
+          </div>
+        )}
         {!['pengaturan', 'bantuan', 'diskusi', 'notifikasi'].includes(sectionName) && (
           <form
             className="investor-search investor-page-search"
@@ -271,7 +297,7 @@ export function InvestorFrame({
             <input
               aria-label="Cari di ruang investor"
               type="search"
-              placeholder="Cari UMKM, rencana, atau diskusi…"
+              placeholder={searchPlaceholders[sectionName] ?? 'Cari UMKM, rencana, atau diskusi…'}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />

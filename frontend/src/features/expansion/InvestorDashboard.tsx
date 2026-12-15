@@ -1,21 +1,24 @@
 import { InvestorFrame } from './InvestorFrame';
 import { NotificationInbox } from '../platform/NotificationInbox';
-import { lazy, Suspense, type ReactNode, useEffect, useState } from 'react';
+import { ChangePasswordForm } from '../auth/ChangePasswordForm';
+import { lazy, Suspense, type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import {
   ArrowRight,
   Bookmark,
-  ShieldCheck,
   TrendingUp,
   CalendarDays,
   ChevronRight,
   BadgeCheck,
+  Eye,
   Handshake,
   MapPin,
   FileText,
   LogOut,
   MessageSquare,
   Search,
+  ShieldCheck,
   UserRound,
+  X,
 } from 'lucide-react';
 import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
@@ -40,6 +43,7 @@ type WatchedPlan = {
   business_name: string;
   city: string;
   funding_need: number;
+  category?: string;
   image_id?: string | null;
 };
 type Summary = {
@@ -53,22 +57,36 @@ type Summary = {
   funding_need: number;
   image_id?: string | null;
   demo_sample?: boolean;
+  unread?: number;
   last_message?: { body: string; created_at: string };
   meetings: { id: string; meeting_at: string; body: string }[];
-  access: { id: string; status: string; purpose: string; expires_at?: string }[];
+  access: { id: string; status: string; purpose: string; expires_at?: string; created_at?: string }[];
   outcome?: { outcome: string; note: string };
+};
+type InvestorReportData = {
+  title: string;
+  facts: {
+    period_start: string;
+    period_end: string;
+    own_sales: number;
+    consignment_gross: number;
+    producer_rights: number;
+    sales_count: number;
+  };
 };
 const labels: Record<string, string> = {
   open: 'Penjajakan Aktif',
-  closed: 'Ditutup',
+  waiting: 'Menunggu akses',
+  closed: 'Selesai',
   requested: 'Menunggu persetujuan',
   approved: 'Diizinkan',
   rejected: 'Ditolak',
   revoked: 'Dicabut',
   expired: 'Kedaluwarsa',
-  further_review: 'Kajian lanjutan',
+  further_review: 'Lanjut kajian',
   needs_revision: 'Perlu revisi',
 };
+const countFormat = new Intl.NumberFormat('id-ID');
 const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 const shortDate = (value: string) => date.format(new Date(value));
 const discussionPath = (id: string) => base + '/diskusi/' + id;
@@ -349,8 +367,8 @@ function MeetingCalendar({
             <span key={'blank-' + i} />
           ))}
           {Array.from({ length: days }, (_, i) => {
-            const value = new Date(year, index, i + 1).toISOString();
-            const key = dayKey(value);
+            const localDate = new Date(year, index, i + 1);
+            const key = `${year}-${String(index + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
             return (
               <button
                 type="button"
@@ -358,7 +376,7 @@ function MeetingCalendar({
                 aria-pressed={selected === key}
                 data-meeting={marked.has(key)}
                 aria-label={
-                  new Date(value).toLocaleDateString('id-ID', { dateStyle: 'long' }) +
+                  localDate.toLocaleDateString('id-ID', { dateStyle: 'long' }) +
                   (marked.has(key) ? ', ada usulan' : '')
                 }
                 onClick={() => onSelect(selected === key ? '' : key)}
@@ -386,6 +404,209 @@ function dayKey(value: string) {
   return new Date(value).toLocaleDateString('en-CA');
 }
 
+function InvestorReportModal({
+  discussionID,
+  businessName,
+  planTitle,
+  token,
+  accountID,
+  onClose,
+}: {
+  discussionID: string;
+  businessName: string;
+  planTitle: string;
+  token: string;
+  accountID: string;
+  onClose: () => void;
+}) {
+  const report = usePrivate<InvestorReportData>(
+    '/expansion/discussions/' + encodeURIComponent(discussionID) + '/report',
+    token,
+    accountID,
+  );
+  return (
+    <div
+      className="investor-report-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="investor-report-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="investor-report-modal-title"
+      >
+        <header>
+          <div>
+            <h2 id="investor-report-modal-title">Ringkasan Laporan Simulasi</h2>
+            <p>
+              {businessName} · {planTitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Tutup ringkasan laporan"
+            onClick={onClose}
+          >
+            <X
+              size={18}
+              aria-hidden="true"
+            />
+          </button>
+        </header>
+        <div className="investor-report-modal-body">
+          <BrowseStatus
+            loading={report.isPending}
+            error={report.error}
+            empty={!report.data}
+            retry={() => void report.refetch()}
+          >
+            {report.data && (
+              <dl className="investor-report-facts">
+                <div>
+                  <dt>Periode laporan</dt>
+                  <dd>
+                    {report.data.facts.period_start} – {report.data.facts.period_end}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Penjualan sendiri</dt>
+                  <dd>{money.format(report.data.facts.own_sales)}</dd>
+                </div>
+                <div>
+                  <dt>Penjualan titipan</dt>
+                  <dd>{money.format(report.data.facts.consignment_gross)}</dd>
+                </div>
+                <div>
+                  <dt>Hak produsen</dt>
+                  <dd>{money.format(report.data.facts.producer_rights)}</dd>
+                </div>
+                <div>
+                  <dt>Jumlah transaksi</dt>
+                  <dd>{countFormat.format(report.data.facts.sales_count)} transaksi</dd>
+                </div>
+              </dl>
+            )}
+          </BrowseStatus>
+        </div>
+        <footer>
+          <Link
+            className="button outline"
+            to={discussionPath(discussionID)}
+            onClick={onClose}
+          >
+            Buka Ruang Diskusi
+          </Link>
+          <button
+            type="button"
+            className="button primary"
+            onClick={onClose}
+          >
+            Tutup
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function InvestorProfileForm({
+  initialName,
+  email,
+  onSaved,
+}: {
+  initialName: string;
+  email: string;
+  onSaved: (nextName: string) => void;
+}) {
+  const [value, setValue] = useState(initialName);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = value.trim();
+    if (trimmed.length < 2) {
+      setFeedback({ text: 'Nama tampilan minimal 2 karakter.', error: true });
+      return;
+    }
+    if (!supabase) {
+      setFeedback({ text: 'Layanan akun belum tersedia.', error: true });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const result = await supabase.auth.updateUser({ data: { display_name: trimmed } });
+      if (result.error) {
+        setFeedback({ text: 'Nama belum berhasil disimpan. Coba lagi.', error: true });
+        return;
+      }
+      onSaved(trimmed);
+      setFeedback({ text: 'Nama profil berhasil diperbarui.', error: false });
+    } catch {
+      setFeedback({ text: 'Tidak dapat terhubung ke layanan akun.', error: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form
+      className="investor-profile-form"
+      onSubmit={save}
+    >
+      <div className="investor-profile-head">
+        <div className="investor-profile-avatar">
+          <UserRound
+            size={26}
+            aria-hidden="true"
+          />
+        </div>
+        <div>
+          <strong>{value.trim() || initialName}</strong>
+          <span>Calon mitra modal · Mode simulasi</span>
+        </div>
+      </div>
+      <label className="investor-settings-field">
+        <span>Nama tampilan</span>
+        <input
+          type="text"
+          value={value}
+          minLength={2}
+          maxLength={80}
+          disabled={saving}
+          required
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </label>
+      <dl className="investor-profile">
+        <div>
+          <dt>Email akun</dt>
+          <dd>{email}</dd>
+        </div>
+        <div>
+          <dt>Peran</dt>
+          <dd>Calon mitra modal (Simulasi)</dd>
+        </div>
+      </dl>
+      {feedback && <Notice error={feedback.error}>{feedback.text}</Notice>}
+      <div className="investor-settings-actions">
+        <button
+          className="button primary"
+          type="submit"
+          disabled={saving || value.trim() === initialName.trim()}
+        >
+          {saving ? 'Menyimpan…' : 'Simpan profil'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function InvestorDashboard({
   accountID,
   token,
@@ -400,7 +621,8 @@ export function InvestorDashboard({
   room?: ReactNode;
 }) {
   const { section = '' } = useParams();
-  const { hash } = useLocation();
+  const { hash, search } = useLocation();
+  const securityTab = new URLSearchParams(search).get('bagian') === 'keamanan';
   const sectionName = room ? 'diskusi' : section;
   const latest = useQuery({
     queryKey: ['discovery', 'expansion'],
@@ -415,6 +637,12 @@ export function InvestorDashboard({
   const [error, setError] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [watchSort, setWatchSort] = useState('recent');
+  const [savedName, setSavedName] = useState('');
+  const [previewReport, setPreviewReport] = useState<{
+    discussionID: string;
+    businessName: string;
+    planTitle: string;
+  } | null>(null);
   const result = usePrivate<Summary[]>(
     '/expansion/discussions',
     token,
@@ -484,9 +712,27 @@ export function InvestorDashboard({
       (a, b) => Date.parse(b.last_message!.created_at) - Date.parse(a.last_message!.created_at),
     );
   const displayName =
+    savedName.trim() ||
     name?.trim() ||
     (email.toLowerCase() === 'investor@lokama.com' ? 'Raka Pratama' : email) ||
     'Investor';
+  const latestAccessStatus = (item: Summary) => {
+    const latestGrant = [...(item.access ?? [])].sort((a, b) =>
+      (b.created_at ?? '').localeCompare(a.created_at ?? ''),
+    )[0];
+    if (!latestGrant) return '';
+    if (
+      latestGrant.status === 'approved' &&
+      latestGrant.expires_at &&
+      Date.parse(latestGrant.expires_at) <= Date.now()
+    )
+      return 'expired';
+    return latestGrant.status;
+  };
+  const interestState = (item: Summary) => {
+    if (item.status === 'closed') return 'closed';
+    return latestAccessStatus(item) === 'requested' ? 'waiting' : 'open';
+  };
   const sortedWatchlist =
     watchSort === 'name'
       ? [...visibleWatchlist].sort((a, b) => a.business_name.localeCompare(b.business_name, 'id'))
@@ -589,6 +835,16 @@ export function InvestorDashboard({
       leaving={leaving}
     >
       {error && <Notice error>{error}</Notice>}
+      {previewReport && (
+        <InvestorReportModal
+          discussionID={previewReport.discussionID}
+          businessName={previewReport.businessName}
+          planTitle={previewReport.planTitle}
+          token={token}
+          accountID={accountID}
+          onClose={() => setPreviewReport(null)}
+        />
+      )}
       {room ? (
         <>
           <div className="investor-inbox">
@@ -613,7 +869,14 @@ export function InvestorDashboard({
                       className="investor-thread"
                       to={discussionPath(item.id)}
                     >
-                      {shop(item)}
+                      <span className="investor-thread-head">
+                        {shop(item)}
+                        {(item.unread ?? 0) > 0 && (
+                          <span className="investor-thread-unread">
+                            {item.unread! > 99 ? '99+' : item.unread}
+                          </span>
+                        )}
+                      </span>
                       <span>{item.last_message?.body ?? item.title}</span>
                     </NavLink>
                   </li>
@@ -640,61 +903,71 @@ export function InvestorDashboard({
               />
             </Suspense>
           ) : sectionName === 'pengaturan' ? (
-            <div className="investor-settings">
-              <div className="investor-settings-menu">
-                <a href="#profil-investor">
-                  <UserRound size={16} /> Profil Investor
-                </a>
-                <a href="#keamanan-investor">
-                  <ShieldCheck size={16} /> Keamanan Akun
-                </a>
-              </div>
-              <Panel
-                title="Profil investor"
-                anchor="profil-investor"
+            <div className="investor-settings-page">
+              <nav
+                className="workspace-section-nav"
+                aria-label="Bagian pengaturan investor"
               >
-                <div className="investor-profile-avatar">
+                <Link
+                  to={base + '/pengaturan'}
+                  aria-current={!securityTab ? 'page' : undefined}
+                >
                   <UserRound
-                    size={28}
+                    size={16}
                     aria-hidden="true"
                   />
-                </div>
-                <dl className="investor-profile">
-                  <div>
-                    <dt>Nama akun</dt>
-                    <dd>{displayName}</dd>
+                  Profil Investor
+                </Link>
+                <Link
+                  to={base + '/pengaturan?bagian=keamanan'}
+                  aria-current={securityTab ? 'page' : undefined}
+                >
+                  <ShieldCheck
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  Keamanan Akun
+                </Link>
+              </nav>
+              {securityTab ? (
+                <Panel
+                  title="Keamanan akun"
+                  anchor="keamanan-investor"
+                >
+                  <div className="investor-security-body">
+                    <ChangePasswordForm embedded />
+                    <div className="investor-signout-row">
+                      <div>
+                        <strong>Keluar dari perangkat ini</strong>
+                        <p>Akhiri sesi akun investor di browser ini dengan aman.</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="button outline"
+                        disabled={leaving}
+                        onClick={() => void signOut()}
+                      >
+                        <LogOut
+                          size={16}
+                          aria-hidden="true"
+                        />
+                        {leaving ? 'Sedang keluar…' : 'Keluar'}
+                      </button>
+                    </div>
                   </div>
-                  <div>
-                    <dt>Email</dt>
-                    <dd>{email}</dd>
-                  </div>
-                  <div>
-                    <dt>Peran</dt>
-                    <dd>Calon mitra modal</dd>
-                  </div>
-                </dl>
-              </Panel>
-              <Panel
-                title="Keamanan akun"
-                anchor="keamanan-investor"
-              >
-                <div className="investor-settings-actions">
-                  <Link
-                    className="button outline"
-                    to="/lupa-kata-sandi"
-                  >
-                    Atur ulang kata sandi
-                  </Link>
-                  <button
-                    type="button"
-                    className="button ghost"
-                    disabled={leaving}
-                    onClick={() => void signOut()}
-                  >
-                    <LogOut size={16} /> Keluar
-                  </button>
-                </div>
-              </Panel>
+                </Panel>
+              ) : (
+                <Panel
+                  title="Profil investor"
+                  anchor="profil-investor"
+                >
+                  <InvestorProfileForm
+                    initialName={displayName}
+                    email={email}
+                    onSaved={setSavedName}
+                  />
+                </Panel>
+              )}
             </div>
           ) : (
             <>
@@ -703,13 +976,14 @@ export function InvestorDashboard({
                   <div className="investor-metrics">
                     {(
                       [
-                        ['Peluang Ekspansi', latest.data?.length, '#peluang-terbaru', TrendingUp],
-                        ['Daftar Pantauan', watched.length, '/pantauan', Bookmark],
+                        ['Peluang Ekspansi', latest.data?.length, '/ekspansi', TrendingUp, true],
+                        ['Daftar Pantauan', watched.length, '/pantauan', Bookmark, false],
                         [
                           'Penjajakan Aktif',
                           all.filter((item) => item.status === 'open').length,
-                          '/diskusi',
+                          '/minat',
                           Handshake,
+                          false,
                         ],
                         [
                           'Akses Laporan',
@@ -726,11 +1000,12 @@ export function InvestorDashboard({
                           ),
                           '/laporan',
                           FileText,
+                          false,
                         ],
                       ] as const
-                    ).map(([label, value, path, Icon]) => (
+                    ).map(([label, value, path, Icon, external]) => (
                       <div key={label}>
-                        <Link to={base + path}>
+                        <Link to={external ? path : base + path}>
                           <Icon
                             size={22}
                             aria-hidden="true"
@@ -739,12 +1014,12 @@ export function InvestorDashboard({
                             <span>{label}</span>
                             <strong>
                               {(
-                                path === '#peluang-terbaru'
+                                external
                                   ? latest.isPending
                                   : path !== '/pantauan' && result.isPending
                               ) ? (
                                 <LoadingValue />
-                              ) : path === '/pantauan' || path === '#peluang-terbaru' ? (
+                              ) : path === '/pantauan' || external ? (
                                 (value ?? '—')
                               ) : result.isPending || result.isError ? (
                                 '—'
@@ -841,6 +1116,18 @@ export function InvestorDashboard({
                     <Panel
                       title="Peluang Ekspansi Terbaru"
                       anchor="peluang-terbaru"
+                      action={
+                        <Link
+                          className="investor-link"
+                          to="/ekspansi"
+                        >
+                          Lihat semua
+                          <ArrowRight
+                            size={14}
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      }
                     >
                       <BrowseStatus
                         error={latest.error}
@@ -852,7 +1139,7 @@ export function InvestorDashboard({
                         {list(
                           (latest.data ?? [])
                             .filter((plan) => matches(plan.business_name, plan.title, plan.city))
-                            .slice(0, 2)
+                            .slice(0, 4)
                             .map((plan) => (
                               <li key={plan.id}>
                                 <Link
@@ -914,20 +1201,39 @@ export function InvestorDashboard({
                               />
                             </div>
                             <div className="investor-watch-body">
+                              <p className="investor-watch-biz">
+                                {plan.business_name} ·{' '}
+                                <span className="investor-watch-city">
+                                  <MapPin
+                                    size={12}
+                                    aria-hidden="true"
+                                  />
+                                  {plan.city}
+                                </span>
+                              </p>
                               <h2>
-                                <Link to={'/ekspansi/' + plan.id}>{plan.business_name}</Link>
+                                <Link to={'/ekspansi/' + plan.id}>{plan.title}</Link>
                               </h2>
-                              <p className="investor-watch-city">
-                                <MapPin size={13} />
-                                {plan.city}
+                              <p className="investor-watch-fund">
+                                Kebutuhan modal <strong>{money.format(plan.funding_need)}</strong>
                               </p>
                             </div>
                             <div className="investor-watch-actions">
-                              <span>Ekspansi</span>
+                              <Link
+                                className="investor-link"
+                                to={'/ekspansi/' + plan.id}
+                              >
+                                Lihat rencana
+                                <ArrowRight
+                                  size={14}
+                                  aria-hidden="true"
+                                />
+                              </Link>
                               <button
                                 className="investor-icon"
                                 type="button"
                                 aria-label={'Hapus ' + plan.title + ' dari pantauan'}
+                                title="Hapus dari pantauan"
                                 onClick={() => remove(plan.id)}
                               >
                                 <Bookmark
@@ -941,50 +1247,121 @@ export function InvestorDashboard({
                       </div>
                     ) : (
                       <Panel title="Rencana tersimpan">
-                        <Empty>Belum ada rencana tersimpan yang cocok.</Empty>
+                        <div className="investor-empty-cta">
+                          <Empty>
+                            {query.trim()
+                              ? 'Tidak ada rencana tersimpan yang sesuai pencarian.'
+                              : 'Belum ada rencana ekspansi yang Anda simpan ke daftar pantauan.'}
+                          </Empty>
+                          {!query.trim() && (
+                            <Link
+                              className="button primary"
+                              to="/ekspansi"
+                            >
+                              Jelajahi Peluang Ekspansi
+                              <ArrowRight
+                                size={15}
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          )}
+                        </div>
                       </Panel>
                     )}
                   </>
                 )}
-                {sectionName === 'minat' && (
-                  <>
-                    <Filters
-                      options={tabs(discussions, [
-                        ['open', 'Diskusi aktif'],
-                        ['closed', 'Ditutup'],
-                      ])}
-                      value={filter}
-                      onChange={setFilter}
-                    />
-                    <Panel title="Minat berdiskusi">
-                      {discussions.some((item) => filter === 'all' || item.status === filter) ? (
-                        <DataTable
-                          headers={[
-                            'UMKM',
-                            'Rencana yang diminati',
-                            'Tanggal pengajuan',
-                            'Status',
-                            'Aksi',
+                {sectionName === 'minat' &&
+                  (() => {
+                    const interestRows = discussions.map((item) => ({
+                      ...item,
+                      interestStatus: interestState(item),
+                      accessStatus: latestAccessStatus(item),
+                    }));
+                    const visibleInterests = interestRows.filter(
+                      (item) => filter === 'all' || item.interestStatus === filter,
+                    );
+                    return (
+                      <>
+                        <Filters
+                          options={[
+                            { id: 'all', label: 'Semua', count: interestRows.length },
+                            {
+                              id: 'waiting',
+                              label: 'Menunggu akses',
+                              count: interestRows.filter((item) => item.interestStatus === 'waiting')
+                                .length,
+                            },
+                            {
+                              id: 'open',
+                              label: 'Diskusi aktif',
+                              count: interestRows.filter((item) => item.interestStatus === 'open')
+                                .length,
+                            },
+                            {
+                              id: 'closed',
+                              label: 'Selesai',
+                              count: interestRows.filter((item) => item.interestStatus === 'closed')
+                                .length,
+                            },
                           ]}
-                          rows={discussions
-                            .filter((item) => filter === 'all' || item.status === filter)
-                            .map((item) => ({
-                              id: item.id,
-                              cells: [
-                                shop(item),
-                                item.title,
-                                shortDate(item.created_at),
-                                <Status status={item.status} />,
-                                link(item, 'Lihat detail'),
-                              ],
-                            }))}
+                          value={filter}
+                          onChange={setFilter}
                         />
-                      ) : (
-                        <Empty>Belum ada minat pada status ini.</Empty>
-                      )}
-                    </Panel>
-                  </>
-                )}
+                        <Panel title="Minat berdiskusi">
+                          {visibleInterests.length ? (
+                            <DataTable
+                              headers={[
+                                'UMKM',
+                                'Rencana & modal',
+                                'Akses laporan',
+                                'Tanggal',
+                                'Status',
+                                'Aksi',
+                              ]}
+                              rows={visibleInterests.map((item) => ({
+                                id: item.id,
+                                cells: [
+                                  shop(item),
+                                  <>
+                                    {item.title}
+                                    <small>{money.format(item.funding_need)} · Simulasi</small>
+                                  </>,
+                                  item.accessStatus ? (
+                                    <Status status={item.accessStatus} />
+                                  ) : (
+                                    <span className="investor-muted-cell">Belum diminta</span>
+                                  ),
+                                  shortDate(item.created_at),
+                                  <Status status={item.interestStatus} />,
+                                  link(item, 'Buka diskusi'),
+                                ],
+                              }))}
+                            />
+                          ) : (
+                            <div className="investor-empty-cta">
+                              <Empty>
+                                {query.trim()
+                                  ? 'Tidak ada minat yang sesuai pencarian.'
+                                  : 'Belum ada minat pada status ini.'}
+                              </Empty>
+                              {!query.trim() && filter === 'all' && (
+                                <Link
+                                  className="button primary"
+                                  to="/ekspansi"
+                                >
+                                  Jelajahi Peluang Ekspansi
+                                  <ArrowRight
+                                    size={15}
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                        </Panel>
+                      </>
+                    );
+                  })()}
                 {sectionName === 'diskusi' && (
                   <Panel title="Daftar diskusi">
                     {list(discussionRows(discussions), 'Belum ada ruang diskusi.')}
@@ -1016,7 +1393,28 @@ export function InvestorDashboard({
                                 item.purpose,
                                 item.expires_at ? shortDate(item.expires_at) : '—',
                                 <Status status={item.status} />,
-                                link(item.item, 'Buka di diskusi'),
+                                <div className="investor-cell-actions">
+                                  {item.status === 'approved' && item.item.status === 'open' && (
+                                    <button
+                                      type="button"
+                                      className="investor-link investor-report-btn"
+                                      onClick={() =>
+                                        setPreviewReport({
+                                          discussionID: item.item.id,
+                                          businessName: item.item.business_name,
+                                          planTitle: item.item.title,
+                                        })
+                                      }
+                                    >
+                                      <Eye
+                                        size={14}
+                                        aria-hidden="true"
+                                      />
+                                      Lihat laporan
+                                    </button>
+                                  )}
+                                  {link(item.item, 'Diskusi')}
+                                </div>,
                               ],
                             }))}
                         />
@@ -1080,9 +1478,9 @@ export function InvestorDashboard({
                       <>
                         <Filters
                           options={tabs(historyRows, [
-                            ['further_review', 'Berlanjut'],
+                            ['further_review', 'Lanjut kajian'],
                             ['needs_revision', 'Perlu revisi'],
-                            ['closed', 'Ditutup'],
+                            ['closed', 'Selesai'],
                           ])}
                           value={filter}
                           onChange={setFilter}

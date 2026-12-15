@@ -26,6 +26,7 @@ import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { InvestorDashboard, ShopPhoto, WatchPlanButton } from './InvestorDashboard';
 import { useAccount, useSession } from '../auth/session';
+import { accountHome } from '../auth/account-navigation';
 import { privateQueryOptions, usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import './expansion-detail.css';
@@ -52,6 +53,8 @@ type DiscussionSummary = {
   investor_name?: string;
 };
 type Discussion = DiscussionSummary & {
+  plan_id?: string;
+  funding_need?: number;
   has_report: boolean;
   image_id?: string | null;
   messages: {
@@ -80,16 +83,17 @@ type Report = {
 };
 const statuses: Record<string, string> = {
   open: 'Terbuka',
-  closed: 'Ditutup',
+  closed: 'Selesai',
   requested: 'Menunggu persetujuan',
   approved: 'Diizinkan',
   rejected: 'Ditolak',
   revoked: 'Dicabut',
   needs_revision: 'Perlu revisi',
-  further_review: 'Dilanjutkan untuk kajian',
+  further_review: 'Lanjut kajian',
   draft: 'Draf',
   published: 'Terbit',
 };
+const countFormat = new Intl.NumberFormat('id-ID');
 const str = (f: FormData, key: string) => String(f.get(key) || '').trim();
 const num = (f: FormData, key: string) => Number(f.get(key));
 
@@ -216,7 +220,10 @@ export function ExpansionDetail() {
                         <FileSearch size={16} />
                       </span>
                       <strong>1. Nyatakan Minat</strong>
-                      <p>Kirim pengantar singkat sebagai calon mitra modal untuk membuka ruang diskusi.</p>
+                      <p>
+                        Kirim pengantar singkat sebagai calon mitra modal untuk membuka ruang
+                        diskusi.
+                      </p>
                     </li>
                     <li>
                       <span
@@ -226,7 +233,9 @@ export function ExpansionDetail() {
                         <MessageCircle size={16} />
                       </span>
                       <strong>2. Diskusi &amp; Akses Laporan</strong>
-                      <p>Tanyakan rencana pengembangan dan ajukan akses ringkasan laporan ke UMKM.</p>
+                      <p>
+                        Tanyakan rencana pengembangan dan ajukan akses ringkasan laporan ke UMKM.
+                      </p>
                     </li>
                     <li>
                       <span
@@ -236,7 +245,9 @@ export function ExpansionDetail() {
                         <Handshake size={16} />
                       </span>
                       <strong>3. Catatan Hasil Diskusi</strong>
-                      <p>Penjajakan selesai pada kesepakatan catatan simulasi tanpa pemrosesan dana.</p>
+                      <p>
+                        Penjajakan selesai pada kesepakatan catatan simulasi tanpa pemrosesan dana.
+                      </p>
                     </li>
                   </ol>
                 </div>
@@ -377,23 +388,38 @@ export function ExpansionDetail() {
 const authPath = (path: string) => '/masuk?' + new URLSearchParams({ next: path });
 
 export function CapitalArea() {
-  const { session, loading } = useSession();
+  const { session, loading, recovery } = useSession();
   const account = useAccount();
   const location = useLocation();
   const { section, id } = useParams();
-  if (loading || (session && account.isPending)) return <InvestorRouteState />;
+  if (recovery)
+    return (
+      <Navigate
+        to="/atur-kata-sandi"
+        replace
+      />
+    );
+  if (loading) return <InvestorRouteState />;
   if (!session)
     return (
       <Navigate
         replace
-        to={authPath(location.pathname)}
+        to={authPath(location.pathname + location.search + location.hash)}
       />
     );
-  if (account.data?.role !== 'capital_partner')
+  if (account.isPending) return <InvestorRouteState />;
+  if (account.isError)
     return (
       <InvestorRouteState
-        error={account.error?.message || 'Halaman ini khusus akun calon mitra modal simulasi.'}
-        retry={account.error ? () => void account.refetch() : undefined}
+        error={account.error.message}
+        retry={() => void account.refetch()}
+      />
+    );
+  if (account.data.role !== 'capital_partner')
+    return (
+      <Navigate
+        to={accountHome(account.data)}
+        replace
       />
     );
   if (
@@ -500,7 +526,7 @@ export function DiscussionRoom({
   const newest = room.data?.messages.at(-1)?.id;
   const isOwner = room.data?.is_owner;
   useEffect(() => {
-    if (investor || !isOwner || !newest || lastRead.current === newest || !document.hasFocus())
+    if ((!investor && !isOwner) || !newest || lastRead.current === newest || !document.hasFocus())
       return;
     lastRead.current = newest;
     void api('/chat/investor/' + encodeURIComponent(id) + '/read', {
@@ -593,10 +619,25 @@ export function DiscussionRoom({
                       <p>
                         {data.business_name
                           ? data.title
-                          : 'Diskusi ' + statuses[data.status]?.toLowerCase()}{' '}
+                          : 'Diskusi ' + statuses[data.status]?.toLowerCase()}
+                        {typeof data.funding_need === 'number'
+                          ? ' · ' + money.format(data.funding_need)
+                          : ''}{' '}
                         · Simulasi
                       </p>
                     </div>
+                    {data.plan_id && (
+                      <Link
+                        className="investor-link investor-chat-plan-link"
+                        to={'/ekspansi/' + data.plan_id}
+                      >
+                        Lihat rencana
+                        <ArrowRight
+                          size={14}
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    )}
                   </div>
                 ) : !inbox ? (
                   <h2>{data.investor_name || 'Calon investor'}</h2>
@@ -841,6 +882,8 @@ export function DiscussionRoom({
                           <dd>{money.format(report.data.facts.consignment_gross)}</dd>
                           <dt>Hak produsen</dt>
                           <dd>{money.format(report.data.facts.producer_rights)}</dd>
+                          <dt>Jumlah transaksi</dt>
+                          <dd>{countFormat.format(report.data.facts.sales_count)} transaksi</dd>
                         </dl>
                       )}
                     </BrowseStatus>
@@ -875,9 +918,9 @@ export function DiscussionRoom({
                       <label>
                         Hasil diskusi
                         <select name="outcome">
+                          <option value="further_review">Lanjut kajian</option>
                           <option value="needs_revision">Perlu revisi</option>
-                          <option value="further_review">Dilanjutkan untuk kajian</option>
-                          <option value="closed">Penjajakan ditutup</option>
+                          <option value="closed">Selesai (tutup diskusi)</option>
                         </select>
                       </label>
                       <label>

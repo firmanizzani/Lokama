@@ -865,6 +865,42 @@ body:has(.business-expansion-modal[open]) {
     flex-basis: 38px;
   }
 }
+.business-expansion-meetings {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.business-expansion-meeting-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--exp-rule);
+  border-radius: 10px;
+  background: #f8f5ff;
+}
+.business-expansion-meeting-item > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--exp-accent);
+}
+.business-expansion-meeting-item strong {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--exp-ink);
+}
+.business-expansion-meeting-item p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--exp-muted);
+  line-height: 1.5;
+}
+.business-expansion-meeting-item small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  color: var(--exp-muted);
+}
 @media (prefers-reduced-motion: no-preference) {
   .business-expansion-modal[open] {
     animation: expansion-modal-in 160ms ease-out;

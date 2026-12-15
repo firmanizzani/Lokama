@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Check,
   FileText,
   Handshake,
@@ -20,6 +21,7 @@ import {
   canReadExpansionReport,
   currentAccess,
   expansionDate,
+  expansionNumber as n,
   outcomeLabels,
   threadState,
   threadStateLabels,
@@ -95,18 +97,25 @@ export function BusinessExpansionDiscussion({
     )
       accessModal.current?.close();
   }
-  async function closeDiscussion(event: FormEvent<HTMLFormElement>) {
+  async function saveOutcome(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const note = String(new FormData(event.currentTarget).get('note') || '').trim();
+    const form = new FormData(event.currentTarget);
+    const outcome = String(form.get('outcome') || 'closed').trim();
+    const note = String(form.get('note') || '').trim();
     if (
       await action.send(
         path + '/outcomes',
-        { outcome: 'closed', note },
-        'Penjajakan selesai. Riwayat percakapan tetap tersedia.',
+        { outcome, note },
+        outcome === 'closed'
+          ? 'Penjajakan selesai. Riwayat percakapan tetap tersedia.'
+          : 'Catatan hasil penjajakan tersimpan.',
       )
     )
       outcomeModal.current?.close();
   }
+  const meetings = (data?.messages ?? [])
+    .filter((message) => Boolean(message.meeting_at))
+    .sort((a, b) => Date.parse(b.meeting_at!) - Date.parse(a.meeting_at!));
   return (
     <>
       <Link
@@ -249,11 +258,40 @@ export function BusinessExpansionDiscussion({
                           <dt>Hak produsen</dt>
                           <dd>{money.format(report.data.facts.producer_rights)}</dd>
                         </div>
+                        <div>
+                          <dt>Jumlah transaksi</dt>
+                          <dd>{n.format(report.data.facts.sales_count)} transaksi</dd>
+                        </div>
                       </dl>
                     )}
                   </BrowseStatus>
                 )}
               </section>
+              {meetings.length > 0 && (
+                <section>
+                  <h3>Usulan jadwal pertemuan</h3>
+                  <div className="business-expansion-meetings">
+                    {meetings.map((meeting) => (
+                      <div
+                        className="business-expansion-meeting-item"
+                        key={meeting.id}
+                      >
+                        <CalendarDays
+                          size={18}
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <strong>{expansionDate(meeting.meeting_at)}</strong>
+                          <p>{meeting.body}</p>
+                          <small>
+                            Diusulkan oleh {meeting.is_mine ? 'Anda' : meeting.author_name || 'Calon investor'}
+                          </small>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
               {data.outcomes.length > 0 && (
                 <section>
                   <h3>Catatan hasil penjajakan</h3>
@@ -286,7 +324,7 @@ export function BusinessExpansionDiscussion({
                     }}
                   >
                     <Check size={17} />
-                    Tandai Selesai
+                    Catat Hasil Penjajakan
                   </button>
                 )}
               </footer>
@@ -421,8 +459,11 @@ export function BusinessExpansionDiscussion({
             aria-hidden="true"
           />
           <div>
-            <h2 id={`${title}-outcome`}>Selesaikan Penjajakan</h2>
-            <p>Percakapan menjadi hanya-baca setelah penjajakan ditutup.</p>
+            <h2 id={`${title}-outcome`}>Catat Hasil Penjajakan</h2>
+            <p>
+              Pilih tindak lanjut diskusi. Memilih Penjajakan selesai akan mengubah percakapan
+              menjadi hanya-baca.
+            </p>
           </div>
           <button
             className="business-expansion-icon-button"
@@ -434,8 +475,20 @@ export function BusinessExpansionDiscussion({
             <X size={20} />
           </button>
         </header>
-        <form onSubmit={closeDiscussion}>
+        <form onSubmit={saveOutcome}>
           {outcomeOpen && action.feedback}
+          <label>
+            Status hasil diskusi
+            <select
+              name="outcome"
+              defaultValue="further_review"
+              disabled={busy}
+            >
+              <option value="further_review">Lanjut kajian</option>
+              <option value="needs_revision">Perlu revisi</option>
+              <option value="closed">Selesai (tutup diskusi)</option>
+            </select>
+          </label>
           <label>
             Catatan hasil dan langkah berikutnya
             <textarea
@@ -461,7 +514,7 @@ export function BusinessExpansionDiscussion({
               type="submit"
               disabled={busy}
             >
-              {busy ? 'Menyimpan…' : 'Selesaikan Penjajakan'}
+              {busy ? 'Menyimpan…' : 'Simpan Hasil'}
             </button>
           </footer>
         </form>
