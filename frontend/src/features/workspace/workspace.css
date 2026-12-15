@@ -2472,6 +2472,105 @@ button:disabled {
   max-width: none;
   min-width: 0;
 }
+@keyframes loka-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes loka-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes loka-leaf-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(7deg);
+  }
+  70% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes loka-sparkle {
+  0%, 100% {
+    opacity: 0.58;
+    transform: scale(0.9) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12) rotate(12deg);
+  }
+}
+@keyframes loka-think-dot {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2.5px);
+  }
+}
+.loka-mascot {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.loka-mascot .loka-eyes-idle,
+.loka-mascot .loka-eyes-happy,
+.loka-mascot .loka-eyes-thinking {
+  display: none;
+}
+.loka-mascot--idle .loka-eyes-idle {
+  display: inline;
+}
+.loka-mascot--happy .loka-eyes-happy {
+  display: inline;
+}
+.loka-mascot--thinking .loka-eyes-thinking {
+  display: inline;
+}
+.loka-mascot--animated .loka-eyes-idle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: loka-blink 4.6s ease-in-out infinite;
+}
+.loka-mascot--animated .loka-mascot-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: loka-sparkle 3.2s ease-in-out infinite;
+}
+.loka-mascot--animated .loka-dot-1 {
+  animation: loka-think-dot 1.1s ease-in-out infinite 0s;
+}
+.loka-mascot--animated .loka-dot-2 {
+  animation: loka-think-dot 1.1s ease-in-out infinite 0.18s;
+}
+.loka-mascot--animated .loka-dot-3 {
+  animation: loka-think-dot 1.1s ease-in-out infinite 0.36s;
+}
+.loka-mascot-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid #ffffff52;
+  background: linear-gradient(135deg, #4938d4 0%, #6352e8 100%);
+  box-shadow: 0 4px 12px #34216a38;
+}
+.loka-mascot--animated.loka-welcome-mascot .loka-mascot-body,
+.loka-welcome-mascot .loka-mascot--animated .loka-mascot-body {
+  animation: loka-float 3.6s ease-in-out infinite;
+}
 .umkm-assistant-launcher {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
@@ -2479,20 +2578,79 @@ button:disabled {
   z-index: 24;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 10px 16px;
-  border: 1px solid #ffffff66;
+  justify-content: center;
+  gap: 0;
+  min-width: 56px;
+  height: 56px;
+  padding: 10px;
+  border: 1px solid #ffffff52;
   border-radius: 999px;
-  background: #5534cc;
+  background: linear-gradient(135deg, #4938d4 0%, #6352e8 100%);
   color: #fff;
-  box-shadow: 0 4px 14px #34216a40;
-  font-size: 0.86rem;
+  box-shadow: 0 8px 24px #34216a4d;
+  font-size: 0.88rem;
   font-weight: 800;
+  cursor: pointer;
+  transition:
+    padding 220ms ease,
+    gap 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease;
 }
-.umkm-assistant-launcher:hover {
-  background: #4525b9;
+.umkm-assistant-launcher-label {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 240ms ease,
+    opacity 180ms ease;
+}
+.umkm-assistant-launcher:hover,
+.umkm-assistant-launcher:focus-visible {
+  gap: 8px;
+  padding: 10px 18px 10px 12px;
+  background: linear-gradient(135deg, #3f2ec4 0%, #5846df 100%);
   color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px #34216a61;
+}
+.umkm-assistant-launcher:hover .umkm-assistant-launcher-label,
+.umkm-assistant-launcher:focus-visible .umkm-assistant-launcher-label {
+  max-width: 110px;
+  opacity: 1;
+}
+.umkm-assistant-launcher:hover .loka-eyes-idle,
+.umkm-assistant-launcher:focus-visible .loka-eyes-idle {
+  display: none;
+}
+.umkm-assistant-launcher:hover .loka-eyes-happy,
+.umkm-assistant-launcher:focus-visible .loka-eyes-happy {
+  display: inline;
+}
+.umkm-assistant-launcher:hover .loka-mascot-leaf,
+.umkm-assistant-launcher:focus-visible .loka-mascot-leaf {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: loka-leaf-wave 0.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loka-mascot--animated .loka-eyes-idle,
+  .loka-mascot--animated .loka-mascot-sparkle,
+  .loka-mascot--animated .loka-dot-1,
+  .loka-mascot--animated .loka-dot-2,
+  .loka-mascot--animated .loka-dot-3,
+  .loka-mascot--animated.loka-welcome-mascot .loka-mascot-body,
+  .loka-welcome-mascot .loka-mascot--animated .loka-mascot-body,
+  .umkm-assistant-launcher:hover .loka-mascot-leaf,
+  .umkm-assistant-launcher:focus-visible .loka-mascot-leaf {
+    animation: none;
+  }
+  .umkm-assistant-launcher,
+  .umkm-assistant-launcher-label {
+    transition: none;
+  }
 }
 .umkm-assistant-dialog {
   position: fixed;
@@ -3306,6 +3464,19 @@ button:disabled {
   border-bottom: 1px solid #e7ddf5;
   background: linear-gradient(120deg, #f0e8ff, #f9f5ff);
 }
+.lokama-assistant-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.lokama-assistant-badge {
+  display: inline-block;
+  color: #24174d;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
 .lokama-assistant-header h1 {
   margin: 0;
   font-size: 1.23rem;
@@ -3331,6 +3502,12 @@ button:disabled {
   max-width: 570px;
   margin: 16px auto 0;
 }
+.lokama-assistant-welcome-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
 .lokama-assistant-welcome h2 {
   color: #281849;
   font-size: 1.46rem;
@@ -3338,7 +3515,7 @@ button:disabled {
 }
 .lokama-assistant-welcome p {
   color: #615474;
-  margin: 4px 0 16px;
+  margin: 4px 0 0;
 }
 .lokama-assistant-prompts {
   display: grid;
@@ -3587,6 +3764,9 @@ button:disabled {
   font-size: 0.81rem;
 }
 .lokama-assistant-working {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: #625479;
   font-size: 0.84rem;
@@ -3627,6 +3807,26 @@ button:disabled {
   display: none;
 }
 @media (max-width: 620px) {
+  .umkm-assistant-launcher {
+    min-width: 52px;
+    height: 52px;
+    padding: 8px;
+  }
+  .umkm-assistant-launcher:hover,
+  .umkm-assistant-launcher:focus-visible {
+    gap: 0;
+    padding: 8px;
+  }
+  .umkm-assistant-launcher:hover .umkm-assistant-launcher-label,
+  .umkm-assistant-launcher:focus-visible .umkm-assistant-launcher-label {
+    max-width: 0;
+    opacity: 0;
+  }
+  .lokama-assistant-welcome-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
   .umkm-assistant-dialog {
     inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
     width: auto;

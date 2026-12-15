@@ -4,6 +4,7 @@ import { WorkspaceHeaderActionsTarget, WorkspaceHeadingTarget } from './workspac
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { BrandIcon } from '../../shared/components/BrandIcon';
+import { LokaMascot } from '../../shared/components/LokaMascot';
 import { CatalogImage } from '../../shared/components/Media';
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -669,6 +670,7 @@ export function WorkspaceFrame({
           <button
             className="umkm-assistant-launcher"
             type="button"
+            aria-label="Tanya Loka — Asisten AI Lokama"
             aria-haspopup="dialog"
             aria-controls="umkm-assistant-dialog"
             onClick={() => {
@@ -676,13 +678,17 @@ export function WorkspaceFrame({
               assistantDialog.current?.showModal();
             }}
           >
-            <span>Asisten AI</span>
+            <LokaMascot
+              size={36}
+              className="umkm-assistant-launcher-mascot"
+            />
+            <span className="umkm-assistant-launcher-label">Tanya Loka</span>
           </button>
           <dialog
             className="umkm-assistant-dialog"
             id="umkm-assistant-dialog"
             ref={assistantDialog}
-            aria-label="Asisten Lokama"
+            aria-label="Loka — Asisten Lokama"
             onClick={(event) => {
               if (event.target === event.currentTarget) event.currentTarget.close();
             }}
@@ -690,7 +696,7 @@ export function WorkspaceFrame({
             <button
               className="icon-button umkm-assistant-close"
               type="button"
-              aria-label="Tutup Asisten AI"
+              aria-label="Tutup Loka"
               onClick={() => assistantDialog.current?.close()}
             >
               <X
@@ -699,7 +705,7 @@ export function WorkspaceFrame({
               />
             </button>
             {assistantMounted && (
-              <Suspense fallback={<Notice>Memuat Asisten AI…</Notice>}>
+              <Suspense fallback={<Notice>Memuat Loka…</Notice>}>
                 <WorkspaceAssistant
                   key={session.user.id}
                   token={session.access_token}

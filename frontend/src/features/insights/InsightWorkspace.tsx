@@ -13,6 +13,7 @@ import {
   type ReportPeriod,
 } from '../workspace/ReportPeriodSelect';
 import { CatalogImage } from '../../shared/components/Media';
+import { LokaMascot } from '../../shared/components/LokaMascot';
 import { OperationsSummary } from '../workspace/OperationsSummary';
 import {
   type FormEvent,
@@ -1958,19 +1959,39 @@ export function Assistant({
   return (
     <section className="lokama-assistant">
       <header className="lokama-assistant-header">
-        <div>
-          {inPanel ? (
-            <>
-              <h2>Asisten Lokama</h2>
-              <p>Tanya data usaha, analisis laporan, atau siapkan draf stok awal di satu percakapan.</p>
-            </>
-          ) : (
-            <WorkspacePageHeading>
-              <h1>Asisten Lokama</h1>
-              <p>Tanya data usaha, analisis laporan, atau siapkan draf stok awal di satu percakapan.</p>
-            </WorkspacePageHeading>
-          )}
-        </div>
+        {inPanel ? (
+          <div className="lokama-assistant-brand">
+            <LokaMascot
+              size={40}
+              framed
+              mood={busy ? 'thinking' : 'idle'}
+            />
+            <div>
+              <h2>Loka</h2>
+              <p>Asisten AI Lokama — tanya data usaha, cek stok, atau catat stok harian.</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="lokama-assistant-brand">
+              <LokaMascot
+                size={36}
+                framed
+                mood={busy ? 'thinking' : 'idle'}
+              />
+              <div>
+                <span className="lokama-assistant-badge">Loka · Asisten AI</span>
+                <p>{busy ? 'Sedang memeriksa data usahamu…' : 'Siap bantu cek data & catat stok.'}</p>
+              </div>
+            </div>
+            <div>
+              <WorkspacePageHeading>
+                <h1>Loka · Asisten Lokama</h1>
+                <p>Tanya data usaha, analisis laporan, atau siapkan draf stok awal di satu percakapan.</p>
+              </WorkspacePageHeading>
+            </div>
+          </>
+        )}
         {entries.length > 0 && (
           <button
             type="button"
@@ -1990,15 +2011,25 @@ export function Assistant({
         className="lokama-assistant-thread"
         ref={transcript}
         role="log"
-        aria-label="Percakapan dengan Asisten Lokama"
+        aria-label="Percakapan dengan Loka"
       >
         {!entries.length && (
           <div className="lokama-assistant-welcome">
-            <h2>Apa yang bisa saya bantu?</h2>
-            <p>
-              Tanyakan penjualan, produk terlaris, stok & kedaluwarsa, kemitraan, tagihan, atau
-              siapkan draf stok awal.
-            </p>
+            <div className="lokama-assistant-welcome-hero">
+              <LokaMascot
+                size={64}
+                framed
+                mood="idle"
+                className="loka-welcome-mascot"
+              />
+              <div>
+                <h2>Halo, saya Loka!</h2>
+                <p>
+                  Tanyakan penjualan, produk terlaris, stok & kedaluwarsa, kemitraan, tagihan, atau
+                  siapkan draf stok awal.
+                </p>
+              </div>
+            </div>
             <div className="lokama-assistant-prompts">
               {assistantPrompts.map(({ title, text, icon: Icon, sendImmediately }) => (
                 <button
@@ -2332,12 +2363,17 @@ export function Assistant({
           </div>
         ))}
         {busy && (
-          <p
+          <div
             className="lokama-assistant-working"
             role="status"
           >
-            Asisten sedang memproses…
-          </p>
+            <LokaMascot
+              size={28}
+              framed
+              mood="thinking"
+            />
+            <span>Loka sedang memproses…</span>
+          </div>
         )}
         {action.feedback}
       </div>
@@ -2349,7 +2385,7 @@ export function Assistant({
           className="sr-only"
           htmlFor="lokama-assistant-input"
         >
-          Pesan untuk Asisten Lokama
+          Pesan untuk Loka
         </label>
         <div>
           <textarea
