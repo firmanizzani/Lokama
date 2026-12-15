@@ -34,6 +34,7 @@ func (a api) registerTrade(v1 fiber.Router) {
 	v1.Get("/inventory/balances", a.authorize, a.inventory)
 	v1.Get("/inventory/ledger", a.authorize, a.stockLedger)
 	v1.Post("/inventory/opening-stock", a.authorize, a.openingStock)
+	v1.Delete("/inventory/batches/:id", a.authorize, a.deleteStockBatch)
 	v1.Get("/shipments", a.authorize, a.shipments)
 	v1.Post("/shipments", a.authorize, a.dispatchShipment)
 	v1.Post("/shipments/:id/receipts", a.authorize, a.receiveShipment)

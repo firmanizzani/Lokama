@@ -9,6 +9,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (a api) partnerships(c fiber.Ctx) error {
@@ -198,6 +199,63 @@ func postOpeningBatch(ctx context.Context, tx pgx.Tx, actor tradeActor, in batch
 		return nil, "", err
 	}
 	return row, id, movement(ctx, tx, id, "", actor.BusinessID, actor.BusinessID, actor.UserID, id, "opening", "own", in.Quantity)
+}
+
+func (a api) deleteStockBatch(c fiber.Ctx) error {
+	id := c.Params("id")
+	if !uuidPattern.MatchString(id) {
+		return fail(c, 422, "VALIDATION_FAILED", "ID batch tidak valid.")
+	}
+	actor, err := a.businessActor(c)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Layanan data belum tersedia.")
+	}
+	tx, err := a.store.pool.Begin(c.Context())
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(c.Context())
+
+	var existingID string
+	err = tx.QueryRow(c.Context(), `SELECT id::text FROM lokama.stock_batches WHERE id=$1::uuid AND owner_id=$2::uuid FOR UPDATE`, id, actor.BusinessID).Scan(&existingID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fail(c, 404, "NOT_FOUND", "Batch stok tidak ditemukan.")
+		}
+		return err
+	}
+
+	var hasHistory bool
+	err = tx.QueryRow(c.Context(), `SELECT EXISTS(SELECT 1 FROM lokama.shipments WHERE batch_id=$1::uuid)
+ OR EXISTS(SELECT 1 FROM lokama.sale_allocations WHERE batch_id=$1::uuid)
+ OR EXISTS(SELECT 1 FROM lokama.stock_movements WHERE batch_id=$1::uuid AND source_kind<>'opening')`, id).Scan(&hasHistory)
+	if err != nil {
+		return err
+	}
+	if hasHistory {
+		return fail(c, 409, "STATE_CONFLICT", "Batch ini sudah memiliki riwayat penjualan, titipan, atau koreksi sehingga tidak dapat dihapus.")
+	}
+
+	if _, err = tx.Exec(c.Context(), `UPDATE lokama.ai_drafts SET confirmed_batch_id=NULL WHERE confirmed_batch_id=$1::uuid`, id); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(c.Context(), `DELETE FROM lokama.stock_movements WHERE batch_id=$1::uuid AND owner_id=$2::uuid`, id, actor.BusinessID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(c.Context(), `DELETE FROM lokama.stock_batches WHERE id=$1::uuid AND owner_id=$2::uuid`, id, actor.BusinessID); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return fail(c, 409, "STATE_CONFLICT", "Batch ini masih terhubung dengan data lain sehingga tidak dapat dihapus.")
+		}
+		return err
+	}
+	if err = tx.Commit(c.Context()); err != nil {
+		return err
+	}
+	return respond(c, 200, fiber.Map{"id": id, "deleted": true}, "")
 }
 
 func (a api) inventory(c fiber.Ctx) error {

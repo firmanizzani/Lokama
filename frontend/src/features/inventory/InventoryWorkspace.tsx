@@ -6,23 +6,27 @@ import {
   CalendarDays,
   ClipboardCheck,
   Clock3,
+  Eye,
   MoreHorizontal,
   Package,
   PackageCheck,
   Plus,
   Search,
   SlidersHorizontal,
+  Trash2,
   TriangleAlert,
   Truck,
   X,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Notice } from '../../shared/components/Notice';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
-import type { Product } from '../../shared/lib/api';
+import { api, type Product } from '../../shared/lib/api';
 import { categoryLabel } from '../../shared/lib/categories';
 import { InventoryReconciliation } from './InventoryReconciliation';
 import {
@@ -161,10 +165,15 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
   const [detailTab, setDetailTab] = useState<'history' | 'info'>('history');
   const [today, setToday] = useState(businessDate);
   const action = useTradeAction(token);
+  const queryClient = useQueryClient();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const [deleteBusy, setDeleteBusy] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteNotice, setDeleteNotice] = useState('');
   const modal = useRef<HTMLDialogElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const modalTitle = useId();
-  const busy = Boolean(action.pending);
+  const busy = Boolean(action.pending) || Boolean(deleteBusy);
   useEffect(() => {
     setSearch('');
     setCategory('');
@@ -279,6 +288,33 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
     }
   }
 
+  async function removeBatch(batch: PositionedBatch) {
+    if (batch.position !== 'own' || busy) return;
+    const ok = await confirm({
+      title: 'Hapus batch stok?',
+      message: `Batch "${batch.lot_code}" (${batch.product_name}, ${n.format(batch.available_quantity)} ${batch.unit}) akan dihapus permanen. Batch yang sudah dipakai penjualan atau titipan tidak dapat dihapus.`,
+      confirmLabel: 'Hapus batch',
+      danger: true,
+    });
+    if (!ok) return;
+    setDeleteBusy(batch.id);
+    setDeleteError('');
+    setDeleteNotice('');
+    try {
+      await api('/inventory/batches/' + encodeURIComponent(batch.id), {
+        method: 'DELETE',
+        token,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['trade'] });
+      if (detail?.id === batch.id) closeDetail();
+      setDeleteNotice(`Batch ${batch.lot_code} berhasil dihapus.`);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus batch stok.');
+    } finally {
+      setDeleteBusy('');
+    }
+  }
+
   return (
     <>
       <WorkspacePageHeading>
@@ -375,6 +411,15 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
           </>
         )}
         {!modalOpen && action.feedback}
+        {deleteError && (
+          <Notice
+            error
+            onClose={() => setDeleteError('')}
+          >
+            {deleteError}
+          </Notice>
+        )}
+        {deleteNotice && <Notice onClose={() => setDeleteNotice('')}>{deleteNotice}</Notice>}
         {detailRequested ? (
           <>
             <button
@@ -402,9 +447,26 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
                         batch={detail}
                         token={token}
                       />
-                      <InventoryBadge tone={batchStatus(detail, today).tone}>
-                        {batchStatus(detail, today).label}
-                      </InventoryBadge>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <InventoryBadge tone={batchStatus(detail, today).tone}>
+                          {batchStatus(detail, today).label}
+                        </InventoryBadge>
+                        {detail.position === 'own' && (
+                          <button
+                            type="button"
+                            className="button outline"
+                            style={{ color: '#b4233c', borderColor: '#f2c5cf' }}
+                            disabled={busy}
+                            onClick={() => void removeBatch(detail)}
+                          >
+                            <Trash2
+                              size={15}
+                              aria-hidden="true"
+                            />
+                            Hapus
+                          </button>
+                        )}
+                      </div>
                     </header>
                     <dl>
                       {[
@@ -767,15 +829,85 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
                                   <InventoryBadge tone={state.tone}>{state.label}</InventoryBadge>
                                 </td>
                                 <td>
-                                  <button
-                                    type="button"
-                                    className="inventory-more"
-                                    aria-label={`Lihat detail batch ${batch.lot_code}`}
-                                    title="Lihat detail batch"
-                                    onClick={() => openDetail(batch)}
-                                  >
-                                    <MoreHorizontal size={18} />
-                                  </button>
+                                  {batch.position === 'own' ? (
+                                    <div className="product-row-actions">
+                                      <button
+                                        type="button"
+                                        className="inventory-more"
+                                        popoverTarget={'batch-actions-' + batch.id}
+                                        disabled={busy}
+                                        aria-label={`Aksi batch ${batch.lot_code}`}
+                                        title="Aksi batch"
+                                        onClick={(event) => {
+                                          const bounds =
+                                            event.currentTarget.getBoundingClientRect();
+                                          const popover = document.getElementById(
+                                            'batch-actions-' + batch.id,
+                                          );
+                                          if (popover) {
+                                            popover.style.top =
+                                              Math.max(
+                                                8,
+                                                Math.min(bounds.bottom + 4, window.innerHeight - 104),
+                                              ) + 'px';
+                                            popover.style.left =
+                                              Math.max(8, bounds.right - 176) + 'px';
+                                          }
+                                        }}
+                                      >
+                                        <MoreHorizontal size={18} />
+                                      </button>
+                                      <div
+                                        id={'batch-actions-' + batch.id}
+                                        className="product-actions-popover"
+                                        popover="auto"
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={(event) => {
+                                            event.currentTarget
+                                              .closest<HTMLElement>('[popover]')
+                                              ?.hidePopover();
+                                            openDetail(batch);
+                                          }}
+                                        >
+                                          <Eye
+                                            size={16}
+                                            aria-hidden="true"
+                                          />
+                                          Lihat detail
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="is-danger"
+                                          disabled={busy}
+                                          aria-label={`Hapus batch ${batch.lot_code}`}
+                                          onClick={(event) => {
+                                            event.currentTarget
+                                              .closest<HTMLElement>('[popover]')
+                                              ?.hidePopover();
+                                            void removeBatch(batch);
+                                          }}
+                                        >
+                                          <Trash2
+                                            size={16}
+                                            aria-hidden="true"
+                                          />
+                                          Hapus
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="inventory-more"
+                                      aria-label={`Lihat detail batch ${batch.lot_code}`}
+                                      title="Lihat detail batch"
+                                      onClick={() => openDetail(batch)}
+                                    >
+                                      <MoreHorizontal size={18} />
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                             );
@@ -944,6 +1076,7 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
           </footer>
         </form>
       </dialog>
+      {confirmDialog}
     </>
   );
 }

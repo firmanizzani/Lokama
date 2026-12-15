@@ -83,13 +83,13 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 		analyzeEnabled: os.Getenv("AI_ANALYZE_ENABLED") == "true",
 	}
 	if pool != nil {
-		a.aiStore = pgAssistantStore{pool: pool}
+		a.aiStore = pgAssistantStore{pool: pool, dailyLimit: configuredAssistantDailyLimit()}
 	}
 	return newAppWithAPI(a)
 }
 
 func newAppWithAPI(a api) *fiber.App {
-	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadTimeout: 8 * time.Second, WriteTimeout: 20 * time.Second,
+	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadTimeout: 8 * time.Second, WriteTimeout: 30 * time.Second,
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			var httpError *fiber.Error
 			if errors.As(err, &httpError) {
@@ -108,7 +108,7 @@ func newAppWithAPI(a api) *fiber.App {
 	app.Use(func(c fiber.Ctx) error {
 		timeout := 6 * time.Second
 		if strings.HasPrefix(c.Path(), "/api/v1/ai/") {
-			timeout = 15 * time.Second
+			timeout = 25 * time.Second
 		}
 		ctx, cancel := context.WithTimeout(c.Context(), timeout)
 		defer cancel()

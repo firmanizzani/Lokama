@@ -36,12 +36,26 @@ export function useTradeAction(token: string) {
       setPending('');
     }
   }
+  function clear() {
+    setError('');
+    setStatus('');
+  }
   return {
     pending,
+    error,
+    status,
+    clear,
     feedback: (
       <>
-        {error && <Notice error>{error}</Notice>}
-        {status && <Notice>{status}</Notice>}
+        {error && (
+          <Notice
+            error
+            onClose={() => setError('')}
+          >
+            {error}
+          </Notice>
+        )}
+        {status && <Notice onClose={() => setStatus('')}>{status}</Notice>}
       </>
     ),
     send,

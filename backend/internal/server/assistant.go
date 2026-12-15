@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -37,7 +38,7 @@ func configuredAssistant() assistantProvider {
 		return nil
 	}
 	client := &http.Client{
-		Timeout:       8 * time.Second,
+		Timeout:       15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	switch provider {
@@ -98,6 +99,24 @@ func geminiResponseSchema(raw json.RawMessage) any {
 				}
 			case "items":
 				out[k] = convert(val)
+			case "enum":
+				if arr, ok := val.([]any); ok {
+					filtered := make([]any, 0, len(arr))
+					hasEmpty := false
+					for _, item := range arr {
+						if s, ok := item.(string); ok && s == "" {
+							hasEmpty = true
+							continue
+						}
+						filtered = append(filtered, item)
+					}
+					if len(filtered) > 0 {
+						out[k] = filtered
+					}
+					if hasEmpty {
+						out["nullable"] = true
+					}
+				}
 			default:
 				out[k] = val
 			}
@@ -110,7 +129,7 @@ func geminiResponseSchema(raw json.RawMessage) any {
 func (p geminiProvider) Structured(ctx context.Context, _, instruction, input string, schema json.RawMessage, out any) error {
 	genConfig := map[string]any{
 		"responseMimeType": "application/json",
-		"maxOutputTokens":  600,
+		"maxOutputTokens":  800,
 		"temperature":      0.1,
 	}
 	if rs := geminiResponseSchema(schema); rs != nil {
@@ -131,38 +150,54 @@ func (p geminiProvider) Structured(ctx context.Context, _, instruction, input st
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.endpoint, bytes.NewReader(payload))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("x-goog-api-key", p.key)
-	req.Header.Set("Content-Type", "application/json")
-	res, err := p.client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 {
-		return errUnavailable
-	}
-	var output struct {
-		Candidates []struct {
-			Content struct {
-				Parts []struct {
-					Text string `json:"text"`
-				} `json:"parts"`
-			} `json:"content"`
-		} `json:"candidates"`
-	}
-	if err = json.NewDecoder(io.LimitReader(res.Body, 128<<10)).Decode(&output); err != nil {
-		return errUnavailable
-	}
-	for _, cand := range output.Candidates {
-		for _, part := range cand.Content.Parts {
-			if txt := strings.TrimSpace(part.Text); txt != "" {
-				return json.Unmarshal([]byte(txt), out)
+	for attempt := 0; attempt < 2; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.endpoint, bytes.NewReader(payload))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("x-goog-api-key", p.key)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := p.client.Do(req)
+		if err != nil {
+			return err
+		}
+		if res.StatusCode == http.StatusServiceUnavailable && attempt == 0 {
+			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4<<10))
+			res.Body.Close()
+			timer := time.NewTimer(400 * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
+			continue
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			log.Printf("assistant provider=gemini model=%s status=%d", p.model, res.StatusCode)
+			return errUnavailable
+		}
+		var output struct {
+			Candidates []struct {
+				Content struct {
+					Parts []struct {
+						Text string `json:"text"`
+					} `json:"parts"`
+				} `json:"content"`
+			} `json:"candidates"`
+		}
+		if err = json.NewDecoder(io.LimitReader(res.Body, 128<<10)).Decode(&output); err != nil {
+			return errUnavailable
+		}
+		for _, cand := range output.Candidates {
+			for _, part := range cand.Content.Parts {
+				if txt := strings.TrimSpace(part.Text); txt != "" {
+					return json.Unmarshal([]byte(txt), out)
+				}
 			}
 		}
+		return errUnavailable
 	}
 	return errUnavailable
 }

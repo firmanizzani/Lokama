@@ -1727,6 +1727,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     setConversationID('');
     setEditingDraftID('');
     setDraftError('');
+    action.clear();
   }, [accountID]);
 
   useEffect(() => {
@@ -1867,6 +1868,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     abortRef.current?.abort();
     setDraftError('');
     setEditingDraftID('');
+    action.clear();
     try {
       await api('/ai/conversations/current', { method: 'DELETE', token });
     } catch {
@@ -1951,7 +1953,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     const ok = await action.send(
       '/ai/record/drafts/' + draft.id + '/confirm',
       { confirm: true },
-      'Draf disimpan sebagai stok awal.',
+      '',
     );
     if (ok) {
       if (editingDraftID === draft.id) setEditingDraftID('');
@@ -2084,9 +2086,6 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
                 </button>
               ))}
             </div>
-            <p className="lokama-deck-hint">
-              Tambah stok cukup ketik <strong>&ldquo;tambah [produk] [jumlah]&rdquo;</strong>
-            </p>
           </div>
         )}
         {entries.map((entry) => (
@@ -2444,7 +2443,14 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
             <span>Loka sedang memproses…</span>
           </div>
         )}
-        {action.feedback}
+        {action.error && (
+          <Notice
+            error
+            onClose={action.clear}
+          >
+            {action.error}
+          </Notice>
+        )}
       </div>
       <form
         className="lokama-assistant-compose"

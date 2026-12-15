@@ -1,7 +1,21 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, FileText, Globe, Info, Rocket, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { money } from '../../shared/lib/api';
+import {
+  ArrowLeft,
+  ArrowRight,
+  EyeOff,
+  FileText,
+  Globe,
+  Info,
+  Rocket,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, money } from '../../shared/lib/api';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
+import { Notice } from '../../shared/components/Notice';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import { useAccount } from '../auth/session';
 import { ExpansionBadge, ExpansionPlanImage } from './BusinessExpansionUI';
@@ -20,10 +34,15 @@ export function BusinessExpansionPlanDetail({
 }: ExpansionSession & { plan: ExpansionPlan }) {
   const business = useAccount().data?.business;
   const action = useTradeAction(token);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const modal = useRef<HTMLDialogElement>(null);
   const modalTitle = useId();
   const [open, setOpen] = useState(false);
-  const busy = Boolean(action.pending);
+  const busy = Boolean(action.pending) || deleting;
   const publicVisible =
     plan.status === 'published' && (!plan.review_status || plan.review_status === 'approved');
   async function publish(event: FormEvent<HTMLFormElement>) {
@@ -38,6 +57,33 @@ export function BusinessExpansionPlanDetail({
     )
       modal.current?.close();
   }
+  async function removePlan() {
+    if (busy) return;
+    const ok = await confirm({
+      title: 'Hapus rencana ekspansi?',
+      message: `Rencana "${plan.title}" beserta ringkasan dan riwayat diskusi terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Hapus rencana',
+      danger: true,
+    });
+    if (!ok) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await api('/expansion/plans/' + encodeURIComponent(plan.id), {
+        method: 'DELETE',
+        token,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['trade'] }),
+        queryClient.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+      navigate('/app/ekspansi');
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus rencana ekspansi.');
+    } finally {
+      setDeleting(false);
+    }
+  }
   return (
     <>
       <Link
@@ -48,6 +94,14 @@ export function BusinessExpansionPlanDetail({
         Kembali ke rencana
       </Link>
       {!open && action.feedback}
+      {deleteError && (
+        <Notice
+          error
+          onClose={() => setDeleteError('')}
+        >
+          {deleteError}
+        </Notice>
+      )}
       <article className="business-expansion-panel business-expansion-plan-detail">
         <header>
           <ExpansionPlanImage
@@ -186,6 +240,46 @@ export function BusinessExpansionPlanDetail({
               Lihat Ringkasan Publik
             </Link>
           )}
+          {plan.status === 'published' && (
+            <button
+              type="button"
+              className="button outline"
+              disabled={busy}
+              onClick={() =>
+                void action.send(
+                  `/expansion/plans/${plan.id}/close`,
+                  { expected_version: plan.revision },
+                  'Rencana ekspansi dinonaktifkan dari publik.',
+                )
+              }
+            >
+              <EyeOff
+                size={16}
+                aria-hidden="true"
+              />
+              Nonaktifkan
+            </button>
+          )}
+          {plan.status === 'closed' && (
+            <button
+              type="button"
+              className="button primary"
+              disabled={busy}
+              onClick={() =>
+                void action.send(
+                  `/expansion/plans/${plan.id}/reopen`,
+                  { expected_version: plan.revision },
+                  'Rencana ekspansi diaktifkan kembali.',
+                )
+              }
+            >
+              <RotateCcw
+                size={16}
+                aria-hidden="true"
+              />
+              Aktifkan Kembali
+            </button>
+          )}
           <Link
             className="button outline"
             to="/app/ekspansi#diskusi-ekspansi"
@@ -193,6 +287,19 @@ export function BusinessExpansionPlanDetail({
             Penjajakan Investor
             <ArrowRight size={16} />
           </Link>
+          <button
+            type="button"
+            className="button outline"
+            style={{ color: '#b4233c', borderColor: '#f2c5cf', marginLeft: 'auto' }}
+            disabled={busy}
+            onClick={() => void removePlan()}
+          >
+            <Trash2
+              size={16}
+              aria-hidden="true"
+            />
+            {deleting ? 'Menghapus…' : 'Hapus Rencana'}
+          </button>
         </footer>
       </article>
       <dialog
@@ -260,6 +367,7 @@ export function BusinessExpansionPlanDetail({
           </footer>
         </form>
       </dialog>
+      {confirmDialog}
     </>
   );
 }

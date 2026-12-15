@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   FileCheck2,
   FileText,
   Handshake,
@@ -9,14 +11,18 @@ import {
   MoreHorizontal,
   Plus,
   Rocket,
+  RotateCcw,
   Search,
+  Trash2,
   UserRound,
 } from 'lucide-react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
+import { useConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Notice } from '../../shared/components/Notice';
 import { usePrivate } from '../../shared/hooks/usePrivate';
-import { money } from '../../shared/lib/api';
+import { api, money } from '../../shared/lib/api';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { useAccount } from '../auth/session';
 import { BusinessExpansionPlanForm } from './BusinessExpansionPlanForm';
@@ -43,6 +49,12 @@ import './business-expansion.css';
 export function BusinessExpansion({ token, accountID }: ExpansionSession) {
   const business = useAccount().data?.business;
   const { hash } = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const [deleteBusy, setDeleteBusy] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteNotice, setDeleteNotice] = useState('');
   const [params] = useSearchParams();
   const showThreads = hash === '#diskusi-ekspansi';
   const newPlan = params.get('view') === 'new';
@@ -54,6 +66,61 @@ export function BusinessExpansion({ token, accountID }: ExpansionSession) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   useEffect(() => { setSearch(''); setFilter('all'); }, [showThreads]);
+  async function togglePlanStatus(plan: ExpansionPlan, mode: 'close' | 'reopen') {
+    if (deleteBusy) return;
+    setDeleteBusy(plan.id);
+    setDeleteError('');
+    setDeleteNotice('');
+    try {
+      await api(`/expansion/plans/${encodeURIComponent(plan.id)}/${mode}`, {
+        method: 'POST',
+        token,
+        key: crypto.randomUUID(),
+        body: { expected_version: plan.revision },
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['trade'] }),
+        queryClient.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+      setDeleteNotice(
+        mode === 'close'
+          ? `Rencana "${plan.title}" dinonaktifkan dari publik.`
+          : `Rencana "${plan.title}" diaktifkan kembali.`,
+      );
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal mengubah status rencana ekspansi.');
+    } finally {
+      setDeleteBusy('');
+    }
+  }
+  async function removePlan(plan: ExpansionPlan) {
+    if (deleteBusy) return;
+    const ok = await confirm({
+      title: 'Hapus rencana ekspansi?',
+      message: `Rencana "${plan.title}" beserta ringkasan dan riwayat diskusi terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Hapus rencana',
+      danger: true,
+    });
+    if (!ok) return;
+    setDeleteBusy(plan.id);
+    setDeleteError('');
+    setDeleteNotice('');
+    try {
+      await api('/expansion/plans/' + encodeURIComponent(plan.id), {
+        method: 'DELETE',
+        token,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['trade'] }),
+        queryClient.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+      setDeleteNotice(`Rencana "${plan.title}" berhasil dihapus.`);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus rencana ekspansi.');
+    } finally {
+      setDeleteBusy('');
+    }
+  }
   const foundPlan = plans.data?.find((plan) => plan.id === planID);
   const term = search.trim().toLocaleLowerCase('id-ID');
   const visiblePlans =
@@ -324,6 +391,15 @@ export function BusinessExpansion({ token, accountID }: ExpansionSession) {
                 ringkasannya.
               </Notice>
             )}
+            {deleteError && (
+              <Notice
+                error
+                onClose={() => setDeleteError('')}
+              >
+                {deleteError}
+              </Notice>
+            )}
+            {deleteNotice && <Notice onClose={() => setDeleteNotice('')}>{deleteNotice}</Notice>}
             <header className="business-expansion-list-heading">
               <h2>Rencana Ekspansi Saya</h2>
               <Link
@@ -380,14 +456,101 @@ export function BusinessExpansion({ token, accountID }: ExpansionSession) {
                       <ExpansionBadge tone={plan.status === 'published' ? 'green' : 'neutral'}>
                         {planStatus[plan.status]}
                       </ExpansionBadge>
-                      <Link
-                        className="business-expansion-icon-button"
-                        to={'/app/ekspansi?plan=' + plan.id}
-                        title="Lihat dan kelola rencana"
-                        aria-label={'Lihat detail ' + plan.title}
-                      >
-                        <MoreHorizontal size={20} />
-                      </Link>
+                      <div className="product-row-actions">
+                        <button
+                          type="button"
+                          className="business-expansion-icon-button"
+                          popoverTarget={'expansion-plan-actions-' + plan.id}
+                          disabled={Boolean(deleteBusy)}
+                          title="Aksi rencana"
+                          aria-label={'Aksi ' + plan.title}
+                          onClick={(event) => {
+                            const bounds = event.currentTarget.getBoundingClientRect();
+                            const popover = document.getElementById(
+                              'expansion-plan-actions-' + plan.id,
+                            );
+                            if (popover) {
+                              popover.style.top =
+                                Math.max(
+                                  8,
+                                  Math.min(bounds.bottom + 4, window.innerHeight - 148),
+                                ) + 'px';
+                              popover.style.left = Math.max(8, bounds.right - 176) + 'px';
+                            }
+                          }}
+                        >
+                          <MoreHorizontal size={20} />
+                        </button>
+                        <div
+                          id={'expansion-plan-actions-' + plan.id}
+                          className="product-actions-popover"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                              navigate('/app/ekspansi?plan=' + plan.id);
+                            }}
+                          >
+                            <Eye
+                              size={16}
+                              aria-hidden="true"
+                            />
+                            Lihat detail
+                          </button>
+                          {plan.status === 'published' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(deleteBusy)}
+                              aria-label={'Nonaktifkan ' + plan.title}
+                              onClick={(event) => {
+                                event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                                void togglePlanStatus(plan, 'close');
+                              }}
+                            >
+                              <EyeOff
+                                size={16}
+                                aria-hidden="true"
+                              />
+                              Nonaktifkan
+                            </button>
+                          )}
+                          {plan.status === 'closed' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(deleteBusy)}
+                              aria-label={'Aktifkan kembali ' + plan.title}
+                              onClick={(event) => {
+                                event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                                void togglePlanStatus(plan, 'reopen');
+                              }}
+                            >
+                              <RotateCcw
+                                size={16}
+                                aria-hidden="true"
+                              />
+                              Aktifkan kembali
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="is-danger"
+                            disabled={Boolean(deleteBusy)}
+                            aria-label={'Hapus ' + plan.title}
+                            onClick={(event) => {
+                              event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                              void removePlan(plan);
+                            }}
+                          >
+                            <Trash2
+                              size={16}
+                              aria-hidden="true"
+                            />
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -402,6 +565,7 @@ export function BusinessExpansion({ token, accountID }: ExpansionSession) {
           </>
         )}
       </div>
+      {confirmDialog}
     </>
   );
 }

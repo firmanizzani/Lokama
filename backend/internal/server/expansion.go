@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -16,6 +17,9 @@ func (a api) registerExpansion(v1 fiber.Router) {
 	v1.Get("/expansion/plans/:id", a.publicPlan)
 	v1.Post("/expansion/plans", a.authorize, a.createPlan)
 	v1.Post("/expansion/plans/:id/publish", a.authorize, a.publishPlan)
+	v1.Post("/expansion/plans/:id/close", a.authorize, a.closePlan)
+	v1.Post("/expansion/plans/:id/reopen", a.authorize, a.reopenPlan)
+	v1.Delete("/expansion/plans/:id", a.authorize, a.deletePlan)
 	v1.Post("/expansion/plans/:id/interest", a.authorize, a.requestInterest)
 	v1.Get("/expansion/discussions", a.authorize, a.discussions)
 	v1.Get("/expansion/discussions/:id", a.authorize, a.discussion)
@@ -190,6 +194,88 @@ func (a api) publishPlan(c fiber.Ctx) error {
 		}
 		return result, nil
 	})
+}
+
+func (a api) transitionPlan(c fiber.Ctx, fromStatus, toStatus, opName string) error {
+	id := c.Params("id")
+	actor, err := a.sandboxActor(c)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	if actor.BusinessID == "" {
+		return fail(c, 403, "FORBIDDEN", "Hanya pemilik rencana yang dapat mengubah status.")
+	}
+	var in versionInput
+	if !uuidPattern.MatchString(id) || !decodeJSON(c, &in) || in.Version < 1 {
+		return fail(c, 422, "VALIDATION_FAILED", "Versi rencana tidak valid.")
+	}
+	return a.mutateAs(c, actor, opName+"."+id, in, 200, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
+		return readJSON(tx.QueryRow(ctx, `UPDATE lokama.expansion_plans p SET status=$4,revision=revision+1
+   WHERE id=$1::uuid AND business_id=$2::uuid AND status=$3 AND revision=$5 RETURNING to_jsonb(p)`,
+			id, actor.BusinessID, fromStatus, toStatus, in.Version))
+	})
+}
+
+func (a api) closePlan(c fiber.Ctx) error {
+	return a.transitionPlan(c, "published", "closed", "expansion.plan.close")
+}
+
+func (a api) reopenPlan(c fiber.Ctx) error {
+	return a.transitionPlan(c, "closed", "published", "expansion.plan.reopen")
+}
+
+func (a api) deletePlan(c fiber.Ctx) error {
+	id := c.Params("id")
+	if !uuidPattern.MatchString(id) {
+		return fail(c, 422, "VALIDATION_FAILED", "ID rencana ekspansi tidak valid.")
+	}
+	actor, err := a.sandboxActor(c)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	if actor.BusinessID == "" {
+		return fail(c, 403, "FORBIDDEN", "Hanya pemilik rencana yang dapat menghapus.")
+	}
+	if a.store.pool == nil {
+		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Layanan data belum tersedia.")
+	}
+	tx, err := a.store.pool.Begin(c.Context())
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(c.Context())
+
+	var existingID string
+	err = tx.QueryRow(c.Context(), `SELECT id::text FROM lokama.expansion_plans WHERE id=$1::uuid AND business_id=$2::uuid FOR UPDATE`, id, actor.BusinessID).Scan(&existingID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fail(c, 404, "NOT_FOUND", "Rencana ekspansi tidak ditemukan.")
+		}
+		return err
+	}
+
+	cleanup := []string{
+		`DELETE FROM lokama.expansion_access WHERE discussion_id IN (SELECT id FROM lokama.expansion_discussions WHERE plan_id=$1::uuid) OR snapshot_id IN (SELECT id FROM lokama.expansion_snapshots WHERE plan_id=$1::uuid)`,
+		`DELETE FROM lokama.discussion_messages WHERE discussion_id IN (SELECT id FROM lokama.expansion_discussions WHERE plan_id=$1::uuid)`,
+		`DELETE FROM lokama.discussion_outcomes WHERE discussion_id IN (SELECT id FROM lokama.expansion_discussions WHERE plan_id=$1::uuid)`,
+		`DELETE FROM lokama.expansion_discussions WHERE plan_id=$1::uuid`,
+		`DELETE FROM lokama.expansion_snapshots WHERE plan_id=$1::uuid`,
+		`DELETE FROM lokama.expansion_plans WHERE id=$1::uuid AND business_id=$2::uuid`,
+	}
+	for i, stmt := range cleanup {
+		if i == len(cleanup)-1 {
+			_, err = tx.Exec(c.Context(), stmt, id, actor.BusinessID)
+		} else {
+			_, err = tx.Exec(c.Context(), stmt, id)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if err = tx.Commit(c.Context()); err != nil {
+		return err
+	}
+	return respond(c, 200, fiber.Map{"id": id, "deleted": true}, "")
 }
 
 func (a api) requestInterest(c fiber.Ctx) error {

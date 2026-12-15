@@ -65,7 +65,7 @@ export type ExpansionReport = {
 export const planStatus: Record<ExpansionPlan['status'], string> = {
   draft: 'Draf',
   published: 'Terbit',
-  closed: 'Ditutup',
+  closed: 'Nonaktif',
 };
 export const reviewStatus = {
   approved: 'Disetujui',

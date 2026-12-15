@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -223,13 +225,38 @@ type assistantDataStore interface {
 	ClearConversation(ctx context.Context, actor tradeActor) error
 }
 
+const (
+	defaultAssistantDailyLimit = 200
+	maxAssistantDailyLimit     = 10000
+)
+
+func configuredAssistantDailyLimit() int {
+	raw := strings.TrimSpace(os.Getenv("AI_DAILY_LIMIT"))
+	if raw == "" {
+		return defaultAssistantDailyLimit
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil || v < 1 {
+		return defaultAssistantDailyLimit
+	}
+	if v > maxAssistantDailyLimit {
+		return maxAssistantDailyLimit
+	}
+	return v
+}
+
 type pgAssistantStore struct {
-	pool *pgxpool.Pool
+	pool       *pgxpool.Pool
+	dailyLimit int
 }
 
 func (s pgAssistantStore) ChargeQuota(ctx context.Context, actor tradeActor, kind string) error {
 	if s.pool == nil {
 		return errUnavailable
+	}
+	limit := s.dailyLimit
+	if limit <= 0 {
+		limit = configuredAssistantDailyLimit()
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -242,8 +269,8 @@ func (s pgAssistantStore) ChargeQuota(ctx context.Context, actor tradeActor, kin
 	var allowed bool
 	err = tx.QueryRow(ctx, `WITH quota AS (SELECT count(*) AS uses FROM lokama.ai_requests WHERE actor_user_id=$1::uuid
   AND (created_at AT TIME ZONE 'Asia/Jakarta')::date=`+businessDate+`), written AS (
-   INSERT INTO lokama.ai_requests(actor_user_id,kind) SELECT $1::uuid,$2 FROM quota WHERE uses<20 RETURNING id)
-  SELECT EXISTS(SELECT 1 FROM written)`, actor.UserID, kind).Scan(&allowed)
+   INSERT INTO lokama.ai_requests(actor_user_id,kind) SELECT $1::uuid,$2 FROM quota WHERE uses<$3 RETURNING id)
+  SELECT EXISTS(SELECT 1 FROM written)`, actor.UserID, kind, limit).Scan(&allowed)
 	if err != nil {
 		return err
 	}

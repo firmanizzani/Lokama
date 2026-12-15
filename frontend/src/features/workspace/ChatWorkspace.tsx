@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, MessageCircle, Search, Send } from 'lucide-react';
-import { lazy, Suspense, type FormEvent, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, MessageCircle, Search, Send, X } from 'lucide-react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
@@ -8,10 +8,6 @@ import { LoadingRows } from '../../shared/components/DashboardSkeleton';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { ApiError, api } from '../../shared/lib/api';
 import { WorkspacePageHeading } from './WorkspacePageHeading';
-
-const InvestorConversation = lazy(() =>
-  import('../expansion/ExpansionWorkspace').then((module) => ({ default: module.DiscussionRoom })),
-);
 
 type ChatSession = { token: string; accountID: string };
 type Partner = {
@@ -28,15 +24,43 @@ type Thread = { can_send: boolean; messages: Message[] };
 type InvestorThread = {
   id: string;
   title: string;
+  status?: 'open' | 'closed';
   investor_name?: string;
   is_owner: boolean;
   created_at: string;
   last_message: { body: string; created_at: string } | null;
   unread: number;
 };
+type InvestorMessage = {
+  id: string;
+  body: string;
+  created_at: string;
+  is_mine: boolean;
+  meeting_at?: string | null;
+};
+type InvestorDiscussionDetail = {
+  id: string;
+  title: string;
+  status: 'open' | 'closed';
+  is_owner: boolean;
+  investor_name?: string;
+  messages: InvestorMessage[];
+};
 
 const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+const meetingDate = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function initials(name?: string) {
+  const parts = (name || 'Investor').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0]?.slice(0, 2) || 'IN').toUpperCase();
+}
 
 function PartnerConversation({ partner, token, accountID }: ChatSession & { partner: Partner }) {
   const query = useQueryClient();
@@ -246,6 +270,268 @@ function PartnerConversation({ partner, token, accountID }: ChatSession & { part
   );
 }
 
+function InvestorInboxConversation({
+  discussion,
+  token,
+  accountID,
+}: ChatSession & { discussion: InvestorThread }) {
+  const query = useQueryClient();
+  const path = '/expansion/discussions/' + discussion.id;
+  const room = useQuery({
+    ...privateQueryOptions<InvestorDiscussionDetail>(path, token, accountID),
+    staleTime: 8_000,
+    refetchInterval: 8_000,
+    refetchIntervalInBackground: false,
+  });
+  const [text, setText] = useState('');
+  const [meetingOpen, setMeetingOpen] = useState(false);
+  const [meetingAt, setMeetingAt] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const list = useRef<HTMLDivElement>(null);
+  const lastRead = useRef('');
+  const retryKey = useRef<{ payload: string; key: string } | null>(null);
+  const messages = room.data?.messages ?? [];
+  const newest = messages.at(-1)?.id;
+  const investorName = room.data?.investor_name || discussion.investor_name || 'Calon investor';
+  const status = room.data?.status ?? discussion.status ?? 'open';
+
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [newest]);
+
+  useEffect(() => {
+    if (!newest || lastRead.current === newest || !document.hasFocus()) return;
+    lastRead.current = newest;
+    void api('/chat/investor/' + encodeURIComponent(discussion.id) + '/read', {
+      method: 'POST',
+      body: { through: newest },
+      token,
+    })
+      .then(() => {
+        for (const resource of ['/chat/unread', '/expansion/discussions', '/notifications']) {
+          void query.invalidateQueries({ queryKey: ['trade', accountID, resource] });
+        }
+      })
+      .catch(() => {
+        lastRead.current = '';
+      });
+  }, [accountID, discussion.id, newest, query, room.dataUpdatedAt, token]);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = text.trim();
+    if (body.length < 2 || pending) return;
+    setError('');
+    setPending(true);
+    const isoMeeting = meetingAt ? new Date(meetingAt).toISOString() : '';
+    const signature = body + '|' + isoMeeting;
+    if (retryKey.current?.payload !== signature) {
+      retryKey.current = { payload: signature, key: crypto.randomUUID() };
+    }
+    try {
+      await api(path + '/messages', {
+        method: 'POST',
+        body: { body, meeting_at: isoMeeting },
+        token,
+        key: retryKey.current.key,
+      });
+      retryKey.current = null;
+      setText('');
+      setMeetingAt('');
+      setMeetingOpen(false);
+      await Promise.all([
+        room.refetch(),
+        query.invalidateQueries({ queryKey: ['trade', accountID, '/expansion/discussions'] }),
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Pesan belum terkirim.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section
+      className="chat-conversation"
+      aria-label={'Diskusi dengan ' + investorName}
+    >
+      <header className="chat-thread-header">
+        <Link
+          className="chat-mobile-back icon-button"
+          to="/app/chat?jenis=investor"
+          aria-label="Kembali ke daftar chat investor"
+        >
+          <ArrowLeft
+            size={19}
+            aria-hidden="true"
+          />
+        </Link>
+        <span
+          className="chat-avatar"
+          aria-hidden="true"
+        >
+          {initials(investorName)}
+        </span>
+        <div className="chat-header-copy">
+          <h2>{investorName}</h2>
+          <p>{discussion.title}</p>
+        </div>
+        <Link
+          className="button outline chat-header-link"
+          to={'/app/ekspansi?discussion=' + discussion.id + '#diskusi-ekspansi'}
+        >
+          Detail penjajakan
+          <ArrowUpRight
+            size={15}
+            aria-hidden="true"
+          />
+        </Link>
+      </header>
+      <div
+        className="chat-transcript"
+        ref={list}
+        role="log"
+        aria-label="Riwayat pesan"
+      >
+        {room.isPending && <Notice>Memuat percakapan…</Notice>}
+        {room.isError && (
+          <Notice error>
+            Percakapan belum dapat dimuat.{' '}
+            <button
+              type="button"
+              onClick={() => void room.refetch()}
+            >
+              Coba lagi
+            </button>
+          </Notice>
+        )}
+        {room.data && messages.length === 0 && (
+          <p className="chat-thread-empty">Belum ada pesan. Mulai percakapan dengan calon investor.</p>
+        )}
+        {messages.map((message) => (
+          <div
+            className={message.is_mine ? 'chat-message mine' : 'chat-message'}
+            key={message.id}
+          >
+            <p>{message.body}</p>
+            {message.meeting_at && (
+              <span className="chat-meeting-chip">
+                <CalendarDays
+                  size={13}
+                  aria-hidden="true"
+                />
+                Usulan pertemuan · {meetingDate.format(new Date(message.meeting_at))}
+              </span>
+            )}
+            <time
+              dateTime={message.created_at}
+              title={date.format(new Date(message.created_at))}
+            >
+              {time.format(new Date(message.created_at))}
+            </time>
+          </div>
+        ))}
+      </div>
+      {error && (
+        <Notice
+          error
+          onClose={() => setError('')}
+        >
+          {error}
+        </Notice>
+      )}
+      {status === 'open' ? (
+        <div className="chat-compose-wrap">
+          {meetingOpen && (
+            <div className="chat-meeting-bar">
+              <label>
+                <CalendarDays
+                  size={15}
+                  aria-hidden="true"
+                />
+                <span>Usulkan pertemuan</span>
+                <input
+                  type="datetime-local"
+                  value={meetingAt}
+                  onChange={(event) => setMeetingAt(event.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="chat-meeting-close"
+                aria-label="Tutup usulan pertemuan"
+                onClick={() => {
+                  setMeetingAt('');
+                  setMeetingOpen(false);
+                }}
+              >
+                <X
+                  size={15}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          )}
+          <form
+            className="chat-compose"
+            onSubmit={(event) => void send(event)}
+          >
+            <textarea
+              aria-label="Pesan"
+              placeholder="Tulis pesan…"
+              rows={1}
+              minLength={2}
+              maxLength={1200}
+              value={text}
+              disabled={pending}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <button
+              type="button"
+              className={
+                meetingOpen || meetingAt
+                  ? 'button outline chat-compose-icon active'
+                  : 'button outline chat-compose-icon'
+              }
+              title="Usulkan waktu pertemuan"
+              aria-label="Usulkan waktu pertemuan"
+              aria-pressed={meetingOpen || Boolean(meetingAt)}
+              onClick={() => setMeetingOpen((current) => !current)}
+            >
+              <CalendarDays
+                size={18}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="submit"
+              className="button primary"
+              disabled={pending || text.trim().length < 2}
+              aria-label="Kirim pesan"
+            >
+              <Send
+                size={18}
+                aria-hidden="true"
+              />
+            </button>
+          </form>
+        </div>
+      ) : (
+        room.data && (
+          <p className="chat-read-only">Riwayat tetap tersedia. Diskusi ini sudah ditutup.</p>
+        )
+      )}
+    </section>
+  );
+}
+
 export function ChatWorkspace({ token, accountID }: ChatSession) {
   const [params] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -364,11 +650,11 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
                   to={'?jenis=investor&diskusi=' + thread.id}
                   aria-current={discussion?.id === thread.id ? 'page' : undefined}
                 >
-                  <span className="chat-avatar">
-                    <MessageCircle
-                      size={18}
-                      aria-hidden="true"
-                    />
+                  <span
+                    className="chat-avatar"
+                    aria-hidden="true"
+                  >
+                    {initials(thread.investor_name)}
                   </span>
                   <span className="chat-row-copy">
                     <strong>{thread.investor_name || 'Calon investor'}</strong>
@@ -432,38 +718,12 @@ export function ChatWorkspace({ token, accountID }: ChatSession) {
             accountID={accountID}
           />
         ) : discussion ? (
-          <section
-            className="chat-conversation"
-            aria-label={discussion.title}
-          >
-            <header className="chat-thread-header">
-              <Link
-                className="chat-mobile-back icon-button"
-                to="/app/chat?jenis=investor"
-                aria-label="Kembali ke daftar chat investor"
-              >
-                <ArrowLeft
-                  size={19}
-                  aria-hidden="true"
-                />
-              </Link>
-              <div>
-                <h2>{discussion.investor_name || 'Calon investor'}</h2>
-                <p>{discussion.title}</p>
-              </div>
-            </header>
-            <div className="chat-investor-body">
-              <Suspense fallback={<Notice>Memuat diskusi…</Notice>}>
-                <InvestorConversation
-                  key={discussion.id}
-                  id={discussion.id}
-                  token={token}
-                  accountID={accountID}
-                  inbox
-                />
-              </Suspense>
-            </div>
-          </section>
+          <InvestorInboxConversation
+            key={discussion.id}
+            discussion={discussion}
+            token={token}
+            accountID={accountID}
+          />
         ) : (
           <div className="chat-inbox-empty">
             <MessageCircle
