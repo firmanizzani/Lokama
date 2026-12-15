@@ -2686,11 +2686,20 @@ button:disabled {
 }
 .umkm-assistant-dialog .umkm-assistant-close {
   position: absolute;
-  top: 11px;
-  right: 10px;
+  top: 15px;
+  right: 12px;
   width: 34px;
   height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5a4b7a;
+  box-shadow: none;
   z-index: 1;
+}
+.umkm-assistant-dialog .umkm-assistant-close:hover {
+  background: #e9dffb;
+  color: #24174d;
 }
 .umkm-assistant-dialog > .notice {
   margin: 0;
@@ -3464,6 +3473,9 @@ button:disabled {
   border-bottom: 1px solid #e7ddf5;
   background: linear-gradient(120deg, #f0e8ff, #f9f5ff);
 }
+.lokama-assistant-header--compact {
+  padding: 9px 14px;
+}
 .lokama-assistant-brand {
   display: flex;
   align-items: center;
@@ -3497,48 +3509,155 @@ button:disabled {
   padding: 16px;
   min-height: 0;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d6c8f3 transparent;
+}
+.lokama-assistant-thread::-webkit-scrollbar {
+  width: 6px;
+}
+.lokama-assistant-thread::-webkit-scrollbar-thumb {
+  background: #d6c8f3;
+  border-radius: 999px;
 }
 .lokama-assistant-welcome {
   max-width: 570px;
-  margin: 16px auto 0;
+  margin: 4px auto 0;
+  display: grid;
+  gap: 12px;
 }
 .lokama-assistant-welcome-hero {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 12px;
 }
 .lokama-assistant-welcome h2 {
-  color: #281849;
-  font-size: 1.46rem;
+  color: #211347;
+  font-size: 1.06rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .lokama-assistant-welcome p {
-  color: #615474;
-  margin: 4px 0 0;
+  color: #645582;
+  font-size: 0.82rem;
+  margin: 3px 0 0;
 }
-.lokama-assistant-prompts {
+.lokama-deck-primary {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
 }
-.lokama-assistant-prompts button {
+.lokama-deck-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid #e5dbf7;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7f3ff 100%);
+  box-shadow: 0 1px 2px #29204a0a;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.lokama-deck-tile:hover:not(:disabled) {
+  border-color: #4938d4;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px #4938d426;
+}
+.lokama-deck-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex: none;
+}
+.lokama-deck-icon--violet {
+  background: #4938d4;
+}
+.lokama-deck-icon--emerald {
+  background: #157a54;
+}
+.lokama-deck-icon--amber {
+  background: #c2610c;
+}
+.lokama-deck-secondary {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.lokama-deck-sub {
+  display: flex;
   align-items: center;
   gap: 9px;
   text-align: left;
-  min-height: 44px;
-  border: 1px solid #e8def5;
-  border-radius: 11px;
-  padding: 7px 11px;
-  background: #f7f2ff;
-  color: #4d3382;
+  padding: 9px 11px;
+  border: 1px solid #e5dbf7;
+  border-radius: 12px;
+  background: #ffffff;
   cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 700;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease;
 }
-.lokama-assistant-prompts button:hover {
-  background: #eee3fc;
+.lokama-deck-sub:hover:not(:disabled) {
+  border-color: #4938d4;
+  background: #f6f1ff;
+  transform: translateY(-1px);
+}
+.lokama-deck-sub-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.lokama-deck-sub-icon--rose {
+  background: #fdecf3;
+  color: #b42364;
+}
+.lokama-deck-sub-icon--violet {
+  background: #efeaff;
+  color: #4938d4;
+}
+.lokama-deck-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.lokama-deck-copy strong {
+  color: #211347;
+  font-size: 0.82rem;
+  font-weight: 780;
+  line-height: 1.25;
+}
+.lokama-deck-copy small {
+  color: #6e608b;
+  font-size: 0.73rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.lokama-deck-hint {
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid #e3d6fa;
+  border-radius: 11px;
+  background: #f3ecfe;
+  color: #56457c;
+  font-size: 0.78rem;
+}
+.lokama-deck-hint strong {
+  color: #3a27b8;
 }
 .lokama-assistant-turn {
   display: grid;
@@ -3611,6 +3730,10 @@ button:disabled {
   font-weight: 750;
   text-align: right;
   white-space: nowrap;
+}
+.lokama-assistant-more {
+  margin: 2px 0 6px;
+  font-size: 0.78rem;
 }
 .lokama-assistant-period {
   display: inline-flex;
@@ -3773,35 +3896,118 @@ button:disabled {
 }
 .lokama-assistant-compose {
   display: grid;
-  gap: 6px;
-  padding: 10px 14px;
+  gap: 7px;
+  padding: 10px 14px 12px;
   border-top: 1px solid #e7ddf5;
   background: #fdfbff;
 }
-.lokama-assistant-compose > div:first-of-type {
+.lokama-assistant-period-bar {
   display: flex;
-  gap: 7px;
+  flex-wrap: wrap;
   align-items: center;
-}
-.lokama-assistant-compose textarea {
-  resize: vertical;
-  min-height: 52px;
-  border: 1px solid #ded0f2;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #dfd2f8;
   border-radius: 11px;
-}
-.lokama-assistant-compose .button {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  padding: 6px;
-  border-radius: 11px;
-}
-.lokama-assistant-compose-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #625479;
+  background: #f2ecfe;
   font-size: 0.76rem;
+}
+.lokama-assistant-period-label {
+  color: #472e96;
+  font-weight: 700;
+}
+.lokama-assistant-period-sep {
+  color: #6e608b;
+}
+.lokama-assistant-period-bar input[type='date'] {
+  width: auto;
+  min-height: 30px;
+  padding: 3px 7px;
+  border: 1px solid #d6c7f5;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #24174d;
+  font-size: 0.76rem;
+}
+.lokama-assistant-period-reset {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+.lokama-assistant-composer-box {
+  display: grid;
+  gap: 4px;
+  padding: 8px 9px 7px;
+  border: 1.5px solid #ded2f4;
+  border-radius: 14px;
+  background: #ffffff;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.lokama-assistant-composer-box:focus-within {
+  border-color: #4938d4;
+  box-shadow: 0 0 0 3px #4938d41f;
+}
+.lokama-assistant-composer-box textarea {
+  width: 100%;
+  resize: none;
+  min-height: 40px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.lokama-assistant-composer-box textarea:focus,
+.lokama-assistant-composer-box textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.lokama-assistant-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lokama-assistant-period-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #5a4b7a;
+  font-size: 0.77rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+.lokama-assistant-period-btn:hover,
+.lokama-assistant-period-btn.active {
+  background: #efe7fd;
+  color: #4938d4;
+}
+.lokama-assistant-composer-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lokama-assistant-count {
+  color: #7c6f99;
+  font-size: 0.73rem;
+}
+.lokama-assistant-compose .lokama-assistant-send {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 9px;
 }
 .lokama-assistant-compose [hidden] {
   display: none;
@@ -3850,6 +4056,12 @@ button:disabled {
   }
   .lokama-assistant-draft-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lokama-deck-primary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lokama-deck-hint {
+    flex-wrap: wrap;
   }
   .lokama-assistant-compose {
     padding: 8px;

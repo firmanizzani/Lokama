@@ -28,7 +28,7 @@ export function LokaMascot({
     .filter(Boolean)
     .join(' ');
 
-  const iconSize = framed ? Math.round(size * 0.72) : size;
+  const iconSize = framed ? Math.round(size * 0.68) : size;
 
   const svg = (
     <svg
@@ -39,7 +39,7 @@ export function LokaMascot({
       fill="none"
       aria-hidden="true"
     >
-      <g className="loka-mascot-body">
+      <g className="loka-mascot-body" transform={framed ? 'translate(-3, 2)' : undefined}>
         <g className="loka-mascot-leaf">
           <path d="M63 34 C66 14, 88 10, 96 22 C102 31, 91 48, 72 46 Z" fill="#D5CBFF" />
           <path

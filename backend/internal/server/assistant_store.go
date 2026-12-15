@@ -152,6 +152,9 @@ type aiConvContext struct {
 	LastPeriodEnd        string                  `json:"last_period_end,omitempty"`
 	LastPeriodLabel      string                  `json:"last_period_label,omitempty"`
 	LastSourceFilter     string                  `json:"last_source_filter,omitempty"`
+	LastCategory         string                  `json:"last_category,omitempty"`
+	LastPartner          string                  `json:"last_partner,omitempty"`
+	LastStockStatus      string                  `json:"last_stock_status,omitempty"`
 	LastSortBy           string                  `json:"last_sort_by,omitempty"`
 	LastProductID        string                  `json:"last_product_id,omitempty"`
 	LastProductName      string                  `json:"last_product_name,omitempty"`
@@ -341,7 +344,11 @@ func (s pgAssistantStore) GetInventory(ctx context.Context, actor tradeActor, so
  )
  SELECT COALESCE(jsonb_agg(to_jsonb(q)),'[]'::jsonb) FROM (
   SELECT * FROM positions
-  WHERE $2='all' OR ($2='own' AND position='own') OR ($2='consignment' AND position IN ('incoming','outgoing'))
+  WHERE $2='' OR $2='all'
+   OR ($2='own' AND position='own')
+   OR ($2='incoming' AND position='incoming')
+   OR ($2='outgoing' AND position='outgoing')
+   OR ($2='consignment' AND position IN ('incoming','outgoing'))
   ORDER BY CASE position WHEN 'own' THEN 1 WHEN 'incoming' THEN 2 ELSE 3 END, product_name, location_name
   LIMIT 250
  ) q`
@@ -368,10 +375,12 @@ func (s pgAssistantStore) GetExpiringBatches(ctx context.Context, actor tradeAct
   FROM lokama.stock_batches b JOIN lokama.products p ON p.id=b.product_id JOIN lokama.businesses w ON w.id=b.owner_id
   WHERE b.owner_id=$1::uuid AND b.available_quantity>0 AND NOT p.archived AND b.expires_on IS NOT NULL
   UNION ALL
-  SELECT s.id::text, p.name, b.lot_code, b.expires_on, s.available_quantity, p.unit, w.name,
+  SELECT s.id::text, p.name, b.lot_code, b.expires_on, s.available_quantity, p.unit,
+   CASE WHEN s.retailer_id=$1::uuid THEN prod.name ELSE ret.name END AS location_name,
    CASE WHEN s.retailer_id=$1::uuid THEN 'incoming' ELSE 'outgoing' END
   FROM lokama.shipments s JOIN lokama.stock_batches b ON b.id=s.batch_id JOIN lokama.products p ON p.id=s.product_id
-  JOIN lokama.businesses w ON w.id=s.retailer_id
+  JOIN lokama.businesses prod ON prod.id=s.producer_id
+  JOIN lokama.businesses ret ON ret.id=s.retailer_id
   WHERE $1::uuid IN (s.retailer_id,s.producer_id) AND s.available_quantity>0 AND NOT p.archived AND b.expires_on IS NOT NULL
  )
  SELECT COALESCE(jsonb_agg(to_jsonb(q)),'[]'::jsonb) FROM (

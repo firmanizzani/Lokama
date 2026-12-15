@@ -158,11 +158,23 @@ func (m *memAssistantStore) GetInventory(_ context.Context, actor tradeActor, so
 	}
 	var out []aiInventoryItem
 	for _, item := range m.inventory[actor.BusinessID] {
-		if sourceFilter == "own" && item.Position != "own" {
-			continue
-		}
-		if sourceFilter == "consignment" && item.Position == "own" {
-			continue
+		switch sourceFilter {
+		case "own":
+			if item.Position != "own" {
+				continue
+			}
+		case "incoming":
+			if item.Position != "incoming" {
+				continue
+			}
+		case "outgoing":
+			if item.Position != "outgoing" {
+				continue
+			}
+		case "consignment":
+			if item.Position == "own" {
+				continue
+			}
 		}
 		out = append(out, item)
 	}
@@ -458,9 +470,9 @@ func newAssistantTestFixture(t *testing.T, provider assistantProvider, analyzeOn
 		{ID: "30000000-0000-4000-8000-000000000010", Name: "Brownies Mitra", Unit: "kotak", Quantity: 25, Sales: 600000, IsOwn: false},
 	}
 	mem.inventory[bizA] = []aiInventoryItem{
-		{ProductID: prodA1, ProductName: "Roti Susu Cokelat", Unit: "buah", Position: "own", LocationName: "Toko A", AvailableQuantity: 3, BatchCount: 1, EarliestExpiry: "2026-12-18"},
-		{ProductID: prodA2, ProductName: "Roti Susu Keju", Unit: "buah", Position: "own", LocationName: "Toko A", AvailableQuantity: 15, BatchCount: 1},
-		{ProductID: prodA3, ProductName: "Kopi Robusta", Unit: "bungkus", Position: "own", LocationName: "Toko A", AvailableQuantity: 22, BatchCount: 2},
+		{ProductID: prodA1, ProductName: "Roti Susu Cokelat", Unit: "buah", Category: "makanan", Position: "own", LocationName: "Toko A", AvailableQuantity: 3, BatchCount: 1, EarliestExpiry: "2026-12-18"},
+		{ProductID: prodA2, ProductName: "Roti Susu Keju", Unit: "buah", Category: "makanan", Position: "own", LocationName: "Toko A", AvailableQuantity: 15, BatchCount: 1},
+		{ProductID: prodA3, ProductName: "Kopi Robusta", Unit: "bungkus", Category: "minuman", Position: "own", LocationName: "Toko A", AvailableQuantity: 22, BatchCount: 2},
 	}
 	mem.inventory[bizB] = []aiInventoryItem{
 		{ProductID: prodB1, ProductName: "Keripik Rahasia B", Unit: "pak", Position: "own", LocationName: "Toko B", AvailableQuantity: 99, BatchCount: 1},
@@ -751,8 +763,8 @@ func TestAssistantAmbiguousProductAndDraftLifecycle(t *testing.T) {
 		t.Fatalf("expected clarification with 2 options, got kind=%s opts=%+v", clar.Kind, clar.Options)
 	}
 
-	// 2. Non-opening stock ("terima titipan" and generic "tambah stok") must NOT create opening stock draft
-	for _, msg := range []string{"Terima titipan Kopi Robusta 10", "Tambah stok Kopi Robusta 10"} {
+	// 2. Non-own-stock writes ("terima titipan" and partner-targeted "tambah ... di Toko Maju") must NOT create own-stock draft
+	for _, msg := range []string{"Terima titipan Kopi Robusta 10", "Tambah Kopi Robusta 10 di Toko Maju"} {
 		status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{"message": msg})
 		resp := decodeData[aiChatResponse](t, env)
 		if status != 200 || resp.Kind != "clarification" || resp.Draft != nil {
@@ -976,23 +988,33 @@ func TestAssistantDraftEditCancelMissingFieldsAndClear(t *testing.T) {
 	}
 	fx := newAssistantTestFixture(t, provider, true, true)
 
-	// 1. Opening stock missing batch code -> clarification
+	// 1. Opening stock missing quantity -> clarification (batch code is now auto-generated so only quantity is required)
 	status, env := doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
-		"message": "Catat stok awal Kopi Robusta 15 bungkus",
+		"message": "Catat stok awal Kopi Robusta",
 	})
 	clar := decodeData[aiChatResponse](t, env)
-	if status != 200 || clar.Kind != "clarification" || !strings.Contains(clar.Message, "kode batch") {
-		t.Fatalf("expected missing batch clarification, got %+v", clar)
+	if status != 200 || clar.Kind != "clarification" || !strings.Contains(clar.Message, "jumlah stok") {
+		t.Fatalf("expected missing quantity clarification, got %+v", clar)
 	}
 
-	// 2. Follow-up provides batch code -> creates draft
+	// 2. Follow-up provides only quantity -> creates draft immediately with auto-generated batch code
 	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
-		"message":         "Batch KR-05, kedaluwarsa 2027-01-15",
+		"message":         "15",
 		"conversation_id": clar.ConversationID,
 	})
 	draftResp := decodeData[aiChatResponse](t, env)
-	if status != 200 || draftResp.Kind != "draft" || draftResp.Draft == nil || draftResp.Draft.LotCode != "KR-05" || draftResp.Draft.Quantity != 15 {
-		t.Fatalf("expected completed draft from follow-up, got %+v", draftResp)
+	if status != 200 || draftResp.Kind != "draft" || draftResp.Draft == nil || !strings.HasPrefix(draftResp.Draft.LotCode, "AUTO-") || draftResp.Draft.Quantity != 15 {
+		t.Fatalf("expected completed draft with auto batch from follow-up, got %+v", draftResp)
+	}
+
+	// 2b. Casual follow-up edits batch & expiry without rigid phrasing
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message":         "Batch KR-05, kedaluwarsa 2027-01-15",
+		"conversation_id": draftResp.ConversationID,
+	})
+	draftResp = decodeData[aiChatResponse](t, env)
+	if status != 200 || draftResp.Kind != "draft" || draftResp.Draft == nil || draftResp.Draft.LotCode != "KR-05" || draftResp.Draft.ExpiresOn != "2027-01-15" || draftResp.Draft.Quantity != 15 {
+		t.Fatalf("expected edited draft from casual follow-up, got %+v", draftResp)
 	}
 
 	// 3. Direct PATCH edit (simulating "Ubah" form on draft card)
@@ -1068,5 +1090,139 @@ func TestGeminiProviderStructured(t *testing.T) {
 	}
 	if out.Focus != "sales" {
 		t.Fatalf("expected sales, got %q", out.Focus)
+	}
+}
+
+func TestAssistantSmartStockAddAndInventoryCriteria(t *testing.T) {
+	provider := &mockAssistantProvider{
+		model: "mock-gpt",
+		handler: func(_ context.Context, name, _, input string, out any) error {
+			if name == "assistant_plan" {
+				var req struct {
+					UserMessage string        `json:"user_message"`
+					Context     aiConvContext `json:"conversation_context"`
+				}
+				_ = json.Unmarshal([]byte(input), &req)
+				plan := deterministicPlan(req.UserMessage, req.Context, "", "", time.Now())
+				b, _ := json.Marshal(plan)
+				return json.Unmarshal(b, out)
+			}
+			return errors.New("skip")
+		},
+	}
+	fx := newAssistantTestFixture(t, provider, true, true)
+	fx.store.inventory[fx.bizA] = append(fx.store.inventory[fx.bizA],
+		aiInventoryItem{ProductID: "30000000-0000-4000-8000-000000000010", ProductName: "Brownies Mitra", Unit: "kotak", Category: "makanan", Position: "incoming", LocationName: "Dapur Mitra", AvailableQuantity: 12, BatchCount: 1, EarliestExpiry: "2026-12-19"},
+		aiInventoryItem{ProductID: fx.prodA3, ProductName: "Kopi Robusta", Unit: "bungkus", Category: "minuman", Position: "outgoing", LocationName: "Toko Maju", AvailableQuantity: 4, BatchCount: 1},
+		aiInventoryItem{ProductID: "30000000-0000-4000-8000-000000000011", ProductName: "Teh Melati", Unit: "botol", Category: "minuman", Position: "own", LocationName: "Toko A", AvailableQuantity: 0, BatchCount: 0},
+	)
+	fx.store.expiring[fx.bizA] = append(fx.store.expiring[fx.bizA],
+		aiExpiringBatch{ID: "40000000-0000-4000-8000-000000000002", ProductName: "Brownies Mitra", LotCode: "BM-01", ExpiresOn: "2026-12-19", AvailableQuantity: 12, Unit: "kotak", LocationName: "Dapur Mitra", Position: "incoming", DaysRemaining: 6},
+	)
+
+	// 1. Generic "Cek stok" returns inventory + natural quick filter buttons & clean (no boilerplate limitation)
+	status, env := doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "Cek stok",
+	})
+	invAll := decodeData[aiChatResponse](t, env)
+	if status != 200 || invAll.Kind != "answer" || len(invAll.Details) != 6 || len(invAll.Options) == 0 || invAll.Limitation != "" {
+		t.Fatalf("expected clean inventory with quick filters, got status=%d resp=%+v", status, invAll)
+	}
+
+	// 2. Click quick filter "Titipan orang" (incoming) -> shows only incoming consignment
+	var incomingOpt *aiClarificationOption
+	for i := range invAll.Options {
+		if invAll.Options[i].Kind == "inventory_filter" && invAll.Options[i].ID == "incoming" {
+			incomingOpt = &invAll.Options[i]
+			break
+		}
+	}
+	if incomingOpt == nil {
+		t.Fatalf("expected incoming quick filter option, got %+v", invAll.Options)
+	}
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message":         incomingOpt.Label,
+		"conversation_id": invAll.ConversationID,
+		"selection":       incomingOpt,
+	})
+	invInc := decodeData[aiChatResponse](t, env)
+	if status != 200 || len(invInc.Details) != 1 || invInc.Details[0].Label != "Brownies Mitra" {
+		t.Fatalf("expected only Brownies Mitra for incoming filter, got %+v", invInc)
+	}
+
+	// 3. Natural phrasing for outgoing & partner ("Stok di Toko Maju ada apa aja?")
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "Stok di Toko Maju ada apa aja?",
+	})
+	invPartner := decodeData[aiChatResponse](t, env)
+	if status != 200 || len(invPartner.Details) != 1 || invPartner.Details[0].Label != "Kopi Robusta" || !strings.Contains(invPartner.Details[0].Meta, "Toko Maju") {
+		t.Fatalf("expected Kopi Robusta at Toko Maju, got %+v", invPartner)
+	}
+
+	// 4. Category filter ("Cek barang minuman")
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "Cek barang minuman",
+	})
+	invCat := decodeData[aiChatResponse](t, env)
+	if status != 200 || len(invCat.Details) != 3 {
+		t.Fatalf("expected 3 minuman positions, got %+v", invCat)
+	}
+
+	// 5. Empty stock distinction ("Barang yang kosong apa aja?" -> qty == 0 only)
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "Barang yang kosong apa aja?",
+	})
+	invEmpty := decodeData[aiChatResponse](t, env)
+	if status != 200 || len(invEmpty.Details) != 1 || invEmpty.Details[0].Label != "Teh Melati" {
+		t.Fatalf("expected only Teh Melati (qty 0) for empty stock, got %+v", invEmpty)
+	}
+
+	// 6. Expiring filtered by incoming ("Titipan orang yang mau exp apa saja?")
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "Titipan orang yang mau exp apa saja?",
+	})
+	expInc := decodeData[aiChatResponse](t, env)
+	if status != 200 || len(expInc.Details) != 1 || !strings.Contains(expInc.Details[0].Label, "Brownies Mitra") {
+		t.Fatalf("expected only Brownies Mitra in incoming expiring, got %+v", expInc)
+	}
+
+	// 7. Smart auto-detect own product: "tambah 20 Kopi Robusta" -> instant draft with AUTO batch (no extra round-trip!)
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "tambah 20 Kopi Robusta",
+	})
+	autoDraft := decodeData[aiChatResponse](t, env)
+	if status != 200 || autoDraft.Kind != "draft" || autoDraft.Draft == nil ||
+		autoDraft.Draft.ProductID != fx.prodA3 || autoDraft.Draft.Quantity != 20 || !strings.HasPrefix(autoDraft.Draft.LotCode, "AUTO-") {
+		t.Fatalf("expected instant auto-batch draft for own product, got %+v", autoDraft)
+	}
+	if len(fx.store.stockBatches) != 0 {
+		t.Fatalf("draft creation must not mutate operational stock before confirmation")
+	}
+
+	// 8. Smart auto-detect incoming partner product: "tambah Brownies Mitra 10" -> recognizes Dapur Mitra & routes to Pengiriman!
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "tambah Brownies Mitra 10",
+	})
+	incGuard := decodeData[aiChatResponse](t, env)
+	if status != 200 || incGuard.Kind != "clarification" || incGuard.Draft != nil || !strings.Contains(incGuard.Message, "Dapur Mitra") {
+		t.Fatalf("expected incoming partner product redirect mentioning Dapur Mitra, got %+v", incGuard)
+	}
+
+	// 9. Explicit partner destination: "tambah Kopi Robusta 15 di Toko Maju" -> routes to Pengiriman mentioning Toko Maju!
+	status, env = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message": "tambah Kopi Robusta 15 di Toko Maju",
+	})
+	shipGuard := decodeData[aiChatResponse](t, env)
+	if status != 200 || shipGuard.Kind != "clarification" || shipGuard.Draft != nil || !strings.Contains(shipGuard.Message, "Toko Maju") {
+		t.Fatalf("expected shipment redirect mentioning Toko Maju, got %+v", shipGuard)
+	}
+
+	// 10. Invalid non-allowlisted selection id is rejected with 422
+	status, _ = doJSON(t, fx.app, http.MethodPost, "/api/v1/ai/chat", "tok-a", "", map[string]any{
+		"message":   "test",
+		"selection": map[string]any{"kind": "inventory_filter", "id": "drop_table"},
+	})
+	if status != 422 {
+		t.Fatalf("expected 422 for invalid selection id, got %d", status)
 	}
 }

@@ -1631,38 +1631,46 @@ type AssistantEntry = {
   reply?: AssistantReply;
 };
 
-const assistantPrompts = [
+const primaryDeckPrompts = [
   {
-    title: 'Ringkas penjualan 7 hari terakhir',
+    title: 'Penjualan',
+    subtitle: '7 hari terakhir',
     text: 'Ringkas penjualan 7 hari terakhir',
     icon: BarChart3,
-    sendImmediately: true,
+    tone: 'violet',
   },
   {
-    title: 'Produk paling laris bulan ini',
-    text: 'Produk paling laris bulan ini apa?',
-    icon: Trophy,
-    sendImmediately: true,
+    title: 'Cek Stok',
+    subtitle: 'Sendiri & titipan',
+    text: 'Cek stok',
+    icon: Package,
+    tone: 'emerald',
   },
   {
-    title: 'Barang hampir kedaluwarsa',
+    title: 'Kedaluwarsa',
+    subtitle: 'Batch kritis',
     text: 'Barang yang hampir kedaluwarsa apa saja?',
     icon: Clock3,
-    sendImmediately: true,
+    tone: 'amber',
   },
+] as const;
+
+const secondaryDeckPrompts = [
   {
-    title: 'Tagihan mitra belum lunas',
+    title: 'Tagihan mitra',
+    subtitle: 'Belum lunas',
     text: 'Tagihan ke mitra mana yang belum lunas?',
     icon: Wallet,
-    sendImmediately: true,
+    tone: 'rose',
   },
   {
-    title: 'Siapkan draf stok awal',
-    text: 'Catat stok awal ',
-    icon: NotebookPen,
-    sendImmediately: false,
+    title: 'Produk terlaris',
+    subtitle: 'Bulan ini',
+    text: 'Produk paling laris bulan ini apa?',
+    icon: Trophy,
+    tone: 'violet',
   },
-];
+] as const;
 
 function hydrateConversation(messages: StoredAssistantMessage[]): AssistantEntry[] {
   const turns: AssistantEntry[] = [];
@@ -1693,11 +1701,12 @@ export function Assistant({
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const [input, setInput] = useState(() =>
-    params.get('mode') === 'record' ? 'Catat stok awal ' : '',
+    params.get('mode') === 'record' ? 'Tambah stok ' : '',
   );
   const [entries, setEntries] = useState<AssistantEntry[]>([]);
   const [conversationID, setConversationID] = useState('');
   const [busy, setBusy] = useState(false);
+  const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
   const [periodOpen, setPeriodOpen] = useState(false);
   const [periodStart, setPeriodStart] = useState('');
   const [periodEnd, setPeriodEnd] = useState('');
@@ -1958,55 +1967,58 @@ export function Assistant({
 
   return (
     <section className="lokama-assistant">
-      <header className="lokama-assistant-header">
-        {inPanel ? (
-          <div className="lokama-assistant-brand">
-            <LokaMascot
-              size={40}
-              framed
-              mood={busy ? 'thinking' : 'idle'}
-            />
-            <div>
-              <h2>Loka</h2>
-              <p>Asisten AI Lokama — tanya data usaha, cek stok, atau catat stok harian.</p>
-            </div>
-          </div>
-        ) : (
-          <>
+      {!inPanel && (
+        <WorkspacePageHeading>
+          <h1>Loka · Asisten Lokama</h1>
+          <p>Tanya data usaha, cek barang sendiri atau titipan, atau tambah stok dengan bahasa sehari-hari.</p>
+        </WorkspacePageHeading>
+      )}
+      {(inPanel || entries.length > 0) && (
+        <header
+          className={
+            inPanel ? 'lokama-assistant-header' : 'lokama-assistant-header lokama-assistant-header--compact'
+          }
+        >
+          {inPanel ? (
             <div className="lokama-assistant-brand">
               <LokaMascot
-                size={36}
+                size={40}
                 framed
                 mood={busy ? 'thinking' : 'idle'}
               />
               <div>
-                <span className="lokama-assistant-badge">Loka · Asisten AI</span>
-                <p>{busy ? 'Sedang memeriksa data usahamu…' : 'Siap bantu cek data & catat stok.'}</p>
+                <h2>Loka</h2>
+                <p>Tanya data usaha, cek barang, atau tambah stok.</p>
               </div>
             </div>
-            <div>
-              <WorkspacePageHeading>
-                <h1>Loka · Asisten Lokama</h1>
-                <p>Tanya data usaha, analisis laporan, atau siapkan draf stok awal di satu percakapan.</p>
-              </WorkspacePageHeading>
+          ) : (
+            <div className="lokama-assistant-brand">
+              <LokaMascot
+                size={30}
+                framed
+                mood={busy ? 'thinking' : 'idle'}
+              />
+              <span className="lokama-assistant-badge">
+                {busy ? 'Loka sedang memproses…' : 'Loka'}
+              </span>
             </div>
-          </>
-        )}
-        {entries.length > 0 && (
-          <button
-            type="button"
-            className="button ghost"
-            disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
-            onClick={() => void clearConversation()}
-          >
-            <Trash2
-              size={16}
-              aria-hidden="true"
-            />{' '}
-            Bersihkan
-          </button>
-        )}
-      </header>
+          )}
+          {entries.length > 0 && (
+            <button
+              type="button"
+              className="button ghost"
+              disabled={busy || Boolean(action.pending) || Boolean(draftBusy)}
+              onClick={() => void clearConversation()}
+            >
+              <Trash2
+                size={16}
+                aria-hidden="true"
+              />{' '}
+              Bersihkan
+            </button>
+          )}
+        </header>
+      )}
       <div
         className="lokama-assistant-thread"
         ref={transcript}
@@ -2016,47 +2028,66 @@ export function Assistant({
         {!entries.length && (
           <div className="lokama-assistant-welcome">
             <div className="lokama-assistant-welcome-hero">
-              <LokaMascot
-                size={64}
-                framed
-                mood="idle"
-                className="loka-welcome-mascot"
-              />
+              {!inPanel && (
+                <LokaMascot
+                  size={48}
+                  framed
+                  mood="idle"
+                  className="loka-welcome-mascot"
+                />
+              )}
               <div>
-                <h2>Halo, saya Loka!</h2>
-                <p>
-                  Tanyakan penjualan, produk terlaris, stok & kedaluwarsa, kemitraan, tagihan, atau
-                  siapkan draf stok awal.
-                </p>
+                <h2>Mau cek atau catat apa hari ini?</h2>
+                <p>Pilih aksi cepat di bawah atau langsung ketik santai.</p>
               </div>
             </div>
-            <div className="lokama-assistant-prompts">
-              {assistantPrompts.map(({ title, text, icon: Icon, sendImmediately }) => (
+            <div className="lokama-deck-primary">
+              {primaryDeckPrompts.map(({ title, subtitle, text, icon: Icon, tone }) => (
                 <button
                   type="button"
                   key={title}
+                  className="lokama-deck-tile"
                   disabled={busy}
-                  onClick={() => {
-                    if (sendImmediately) {
-                      void sendTurn({ text });
-                    } else {
-                      setInput(text);
-                      inputRef.current?.focus();
-                    }
-                  }}
+                  onClick={() => void sendTurn({ text })}
                 >
-                  <Icon
-                    size={18}
-                    aria-hidden="true"
-                  />
-                  <span>{title}</span>
-                  <ArrowRight
-                    size={16}
-                    aria-hidden="true"
-                  />
+                  <span className={`lokama-deck-icon lokama-deck-icon--${tone}`}>
+                    <Icon
+                      size={17}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="lokama-deck-copy">
+                    <strong>{title}</strong>
+                    <small>{subtitle}</small>
+                  </span>
                 </button>
               ))}
             </div>
+            <div className="lokama-deck-secondary">
+              {secondaryDeckPrompts.map(({ title, subtitle, text, icon: Icon, tone }) => (
+                <button
+                  type="button"
+                  key={title}
+                  className="lokama-deck-sub"
+                  disabled={busy}
+                  onClick={() => void sendTurn({ text })}
+                >
+                  <span className={`lokama-deck-sub-icon lokama-deck-sub-icon--${tone}`}>
+                    <Icon
+                      size={15}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="lokama-deck-copy">
+                    <strong>{title}</strong>
+                    <small>{subtitle}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="lokama-deck-hint">
+              Tambah stok cukup ketik <strong>&ldquo;tambah [produk] [jumlah]&rdquo;</strong>
+            </p>
           </div>
         )}
         {entries.map((entry) => (
@@ -2122,19 +2153,45 @@ export function Assistant({
                       </dl>
                     )}
 
-                    {entry.reply.details && entry.reply.details.length > 0 && (
-                      <dl className="lokama-assistant-stock">
-                        {entry.reply.details.map((item, idx) => (
-                          <div key={item.label + '|' + idx}>
-                            <dt>
-                              <span>{item.label}</span>
-                              {item.meta && <small>{item.meta}</small>}
-                            </dt>
-                            <dd>{item.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
+                    {entry.reply.details &&
+                      entry.reply.details.length > 0 &&
+                      (() => {
+                        const allDetails = entry.reply.details;
+                        const isCollapsed =
+                          inPanel && allDetails.length > 6 && !expandedDetails[entry.id];
+                        const visible = isCollapsed ? allDetails.slice(0, 5) : allDetails;
+                        return (
+                          <>
+                            <dl className="lokama-assistant-stock">
+                              {visible.map((item, idx) => (
+                                <div key={item.label + '|' + idx}>
+                                  <dt>
+                                    <span>{item.label}</span>
+                                    {item.meta && <small>{item.meta}</small>}
+                                  </dt>
+                                  <dd>{item.value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            {inPanel && allDetails.length > 6 && (
+                              <button
+                                type="button"
+                                className="text-link lokama-assistant-more"
+                                onClick={() =>
+                                  setExpandedDetails((prev) => ({
+                                    ...prev,
+                                    [entry.id]: !prev[entry.id],
+                                  }))
+                                }
+                              >
+                                {isCollapsed
+                                  ? `Lihat ${allDetails.length - 5} item lainnya`
+                                  : 'Ringkas daftar'}
+                              </button>
+                            )}
+                          </>
+                        );
+                      })()}
 
                     {entry.reply.comparison?.hypotheses &&
                       entry.reply.comparison.hypotheses.length > 0 && (
@@ -2152,7 +2209,7 @@ export function Assistant({
                       <div
                         className="lokama-assistant-options"
                         role="group"
-                        aria-label="Pilihan klarifikasi"
+                        aria-label={entry.reply.kind === 'answer' ? 'Filter cepat' : 'Pilihan klarifikasi'}
                       >
                         {entry.reply.options.map((opt) => (
                           <button
@@ -2197,13 +2254,24 @@ export function Assistant({
                                 </dd>
                               </div>
                               <div>
-                                <dt>Kode batch</dt>
-                                <dd>{draft.lot_code}</dd>
+                                <dt>Lokasi</dt>
+                                <dd>Stok toko sendiri</dd>
                               </div>
                               <div>
-                                <dt>Kedaluwarsa</dt>
-                                <dd>{draft.expires_on || 'Tidak dicatat'}</dd>
+                                <dt>Kode batch</dt>
+                                <dd>
+                                  {draft.lot_code}
+                                  {draft.lot_code.startsWith('AUTO-') && (
+                                    <small className="muted-note"> (otomatis)</small>
+                                  )}
+                                </dd>
                               </div>
+                              {draft.expires_on && (
+                                <div>
+                                  <dt>Kedaluwarsa</dt>
+                                  <dd>{draft.expires_on}</dd>
+                                </div>
+                              )}
                             </dl>
 
                             {isPending && (
@@ -2381,13 +2449,46 @@ export function Assistant({
         className="lokama-assistant-compose"
         onSubmit={submit}
       >
+        <div
+          className="lokama-assistant-period-bar"
+          hidden={!periodOpen}
+        >
+          <span className="lokama-assistant-period-label">Periode:</span>
+          <input
+            name="start"
+            type="date"
+            aria-label="Awal periode"
+            value={periodStart}
+            onChange={(e) => setPeriodStart(e.target.value)}
+          />
+          <span className="lokama-assistant-period-sep">s.d.</span>
+          <input
+            name="end"
+            type="date"
+            aria-label="Akhir periode"
+            value={periodEnd}
+            onChange={(e) => setPeriodEnd(e.target.value)}
+          />
+          {(periodStart || periodEnd) && (
+            <button
+              type="button"
+              className="text-link lokama-assistant-period-reset"
+              onClick={() => {
+                setPeriodStart('');
+                setPeriodEnd('');
+              }}
+            >
+              Reset
+            </button>
+          )}
+        </div>
         <label
           className="sr-only"
           htmlFor="lokama-assistant-input"
         >
           Pesan untuk Loka
         </label>
-        <div>
+        <div className="lokama-assistant-composer-box">
           <textarea
             id="lokama-assistant-input"
             ref={inputRef}
@@ -2395,7 +2496,7 @@ export function Assistant({
             onChange={(event) => setInput(event.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Ketik pertanyaan usaha atau catatan stok awal…"
+            placeholder="Tanya data atau ketik mis. 'cek stok' / 'tambah kopi 20'…"
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -2403,62 +2504,41 @@ export function Assistant({
               }
             }}
           />
-          <button
-            type="submit"
-            className="button primary"
-            disabled={busy || Boolean(action.pending) || Boolean(draftBusy) || input.trim().length < 1}
-            aria-label="Kirim pesan"
-          >
-            <ArrowUp size={19} />
-          </button>
-        </div>
-        <div className="lokama-assistant-compose-meta">
-          <button
-            type="button"
-            className="text-link"
-            aria-expanded={periodOpen}
-            onClick={() => setPeriodOpen(!periodOpen)}
-          >
-            {periodStart && periodEnd
-              ? `Periode: ${periodStart} s.d. ${periodEnd}`
-              : 'Periode khusus (opsional)'}
-          </button>
-          <span>{input.length}/500</span>
-        </div>
-        <div
-          className="form-grid"
-          hidden={!periodOpen}
-        >
-          <label>
-            Awal periode
-            <input
-              name="start"
-              type="date"
-              value={periodStart}
-              onChange={(e) => setPeriodStart(e.target.value)}
-            />
-          </label>
-          <label>
-            Akhir periode
-            <input
-              name="end"
-              type="date"
-              value={periodEnd}
-              onChange={(e) => setPeriodEnd(e.target.value)}
-            />
-          </label>
-          {(periodStart || periodEnd) && (
+          <div className="lokama-assistant-composer-bar">
             <button
               type="button"
-              className="text-link"
-              onClick={() => {
-                setPeriodStart('');
-                setPeriodEnd('');
-              }}
+              className={
+                periodOpen || (periodStart && periodEnd)
+                  ? 'lokama-assistant-period-btn active'
+                  : 'lokama-assistant-period-btn'
+              }
+              aria-expanded={periodOpen}
+              onClick={() => setPeriodOpen(!periodOpen)}
             >
-              Reset periode
+              <CalendarDays
+                size={14}
+                aria-hidden="true"
+              />
+              <span>
+                {periodStart && periodEnd ? `${periodStart} – ${periodEnd}` : 'Periode'}
+              </span>
             </button>
-          )}
+            <div className="lokama-assistant-composer-right">
+              {input.length > 350 && (
+                <span className="lokama-assistant-count">{input.length}/500</span>
+              )}
+              <button
+                type="submit"
+                className="button primary lokama-assistant-send"
+                disabled={
+                  busy || Boolean(action.pending) || Boolean(draftBusy) || input.trim().length < 1
+                }
+                aria-label="Kirim pesan"
+              >
+                <ArrowUp size={17} />
+              </button>
+            </div>
+          </div>
         </div>
       </form>
     </section>
