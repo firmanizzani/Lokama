@@ -30,8 +30,8 @@ type DirectoryBusiness = Business & {
 
 const positions = [
   { value: '', label: 'Semua UMKM', Icon: Store },
-  { value: 'producer', label: 'Mencari Mitra Titip Jual', Icon: Handshake },
-  { value: 'retailer', label: 'Menerima Produk Titipan', Icon: Box },
+  { value: 'producer', label: 'Menitipkan Produk', Icon: Box },
+  { value: 'retailer', label: 'Menerima Titipan', Icon: Handshake },
 ];
 
 function DirectoryCard({ business }: { business: DirectoryBusiness }) {
