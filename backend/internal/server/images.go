@@ -43,6 +43,7 @@ func (a api) registerImages(v1 fiber.Router) {
 	v1.Delete("/products/:id/image", a.authorize, a.changeImage("product"))
 	v1.Get("/media/:kind/:image", a.publicImage)
 	v1.Get("/media/:kind/:image/link", a.authorize, a.privateImage)
+	v1.Post("/media/links", a.authorize, a.batchPrivateImages)
 }
 
 func (a api) changeImage(kind string) fiber.Handler {
@@ -234,7 +235,131 @@ func (a api) readImage(c fiber.Ctx, businessID string, admin bool) error {
 		return imageUnavailable(c)
 	}
 	if businessID == "" && !admin {
+		c.Set("Cache-Control", "public, max-age=60")
 		return c.Redirect().Status(fiber.StatusFound).To(link)
 	}
-	return respond(c, 200, fiber.Map{"url": link, "expires_in": 120}, "")
+	return respond(c, 200, fiber.Map{"url": link, "expires_in": signedLinkExpirySeconds}, "")
+}
+
+const maxBatchImageItems = 60
+
+func (a api) batchPrivateImages(c fiber.Ctx) error {
+	var in struct {
+		Items []struct {
+			Kind string `json:"kind"`
+			ID   string `json:"id"`
+		} `json:"items"`
+	}
+	if !decodeJSON(c, &in) || len(in.Items) > maxBatchImageItems {
+		return fail(c, 422, "VALIDATION_FAILED", "Permintaan tautan foto tidak valid.")
+	}
+	if a.store.pool == nil || a.storage == nil {
+		return imageUnavailable(c)
+	}
+	isAdmin := c.Locals("account").(account).Role == "admin"
+	businessID := ""
+	if !isAdmin {
+		actor, err := a.businessActor(c)
+		if err != nil {
+			return tradeError(c, err)
+		}
+		businessID = actor.BusinessID
+	}
+
+	profileSeen := make(map[string]struct{})
+	productSeen := make(map[string]struct{})
+	profileIDs := make([]string, 0)
+	productIDs := make([]string, 0)
+	for _, item := range in.Items {
+		if !imageIDPattern.MatchString(item.ID) {
+			continue
+		}
+		switch item.Kind {
+		case "profile":
+			if _, ok := profileSeen[item.ID]; !ok {
+				profileSeen[item.ID] = struct{}{}
+				profileIDs = append(profileIDs, item.ID)
+			}
+		case "product":
+			if _, ok := productSeen[item.ID]; !ok {
+				productSeen[item.ID] = struct{}{}
+				productIDs = append(productIDs, item.ID)
+			}
+		}
+	}
+	if len(profileIDs) == 0 && len(productIDs) == 0 {
+		return respond(c, 200, fiber.Map{"urls": map[string]string{}, "expires_in": signedLinkExpirySeconds}, "")
+	}
+
+	allowedObjects := make([]string, 0, len(profileIDs)+len(productIDs))
+	if len(profileIDs) > 0 {
+		var rows pgx.Rows
+		var err error
+		if isAdmin {
+			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT image_id FROM lokama.businesses WHERE image_id = ANY($1::text[])`, profileIDs)
+		} else {
+			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT image_id FROM lokama.businesses WHERE image_id = ANY($1::text[]) AND id=$2::uuid`, profileIDs, businessID)
+		}
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return err
+			}
+			allowedObjects = append(allowedObjects, "profile/"+id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	if len(productIDs) > 0 {
+		var rows pgx.Rows
+		var err error
+		if isAdmin {
+			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT image_id FROM lokama.products WHERE image_id = ANY($1::text[])`, productIDs)
+		} else {
+			rows, err = a.store.pool.Query(c.Context(), `SELECT DISTINCT p.image_id FROM lokama.products p
+				WHERE p.image_id = ANY($1::text[]) AND (p.business_id=$2::uuid OR (NOT p.archived AND EXISTS (
+					SELECT 1 FROM lokama.shipments s WHERE s.product_id=p.id AND s.retailer_id=$2::uuid AND s.available_quantity>0
+				)))`, productIDs, businessID)
+		}
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return err
+			}
+			allowedObjects = append(allowedObjects, "product/"+id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+
+	signed := a.storage.signedObjectLinks(c.Context(), imageBucket, allowedObjects)
+	urls := make(map[string]string, len(signed))
+	for object, link := range signed {
+		// Convert "product/<id>" -> "product:<id>"
+		if kind, id, ok := cutObjectKey(object); ok {
+			urls[kind+":"+id] = link
+		}
+	}
+	return respond(c, 200, fiber.Map{"urls": urls, "expires_in": signedLinkExpirySeconds}, "")
+}
+
+func cutObjectKey(object string) (string, string, bool) {
+	for i := 0; i < len(object); i++ {
+		if object[i] == '/' {
+			return object[:i], object[i+1:], true
+		}
+	}
+	return "", "", false
 }

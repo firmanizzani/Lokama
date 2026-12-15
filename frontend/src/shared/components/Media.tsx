@@ -1,13 +1,98 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
-import { api, apiURL } from '../lib/api';
+import { api, ApiError, apiURL } from '../lib/api';
 import { Notice } from './Notice';
 
 type ImageKind = 'profile' | 'product';
 const acceptedImages = 'image/jpeg,image/png,image/webp';
 const maxImageSize = 2 * 1024 * 1024;
 export const isDemoIllustration = (id?: string | null) => Boolean(id?.startsWith('d3a0f070'));
+
+const maxMediaBatchSize = 60;
+const mediaBatchDelayMs = 12;
+
+type MediaBatchWaiter = {
+  resolve: (url: string) => void;
+  reject: (error: unknown) => void;
+};
+
+type MediaBatchQueue = {
+  timer: ReturnType<typeof setTimeout> | null;
+  items: Map<string, { kind: ImageKind; id: string; waiters: MediaBatchWaiter[] }>;
+};
+
+const mediaQueues = new Map<string, MediaBatchQueue>();
+
+function flushMediaQueue(token: string) {
+  const queue = mediaQueues.get(token);
+  if (!queue) return;
+  if (queue.timer !== null) {
+    clearTimeout(queue.timer);
+    queue.timer = null;
+  }
+  const entries = [...queue.items.entries()];
+  queue.items.clear();
+  mediaQueues.delete(token);
+  if (!entries.length) return;
+
+  for (let offset = 0; offset < entries.length; offset += maxMediaBatchSize) {
+    const chunk = entries.slice(offset, offset + maxMediaBatchSize);
+    void api<{ urls: Record<string, string> }>('/media/links', {
+      method: 'POST',
+      token,
+      body: { items: chunk.map(([, entry]) => ({ kind: entry.kind, id: entry.id })) },
+    })
+      .then((response) => {
+        const urls = response.data.urls ?? {};
+        for (const [key, entry] of chunk) {
+          const url = urls[key] ?? '';
+          for (const waiter of entry.waiters) waiter.resolve(url);
+        }
+      })
+      .catch((error) => {
+        // Fallback to single-item endpoint only if batch endpoint is unavailable on an older backend.
+        if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
+          for (const [, entry] of chunk) {
+            const path = '/media/' + entry.kind + '/' + encodeURIComponent(entry.id) + '/link';
+            void api<{ url: string }>(path, { token })
+              .then((res) => {
+                for (const waiter of entry.waiters) waiter.resolve(res.data.url);
+              })
+              .catch((singleErr) => {
+                for (const waiter of entry.waiters) waiter.reject(singleErr);
+              });
+          }
+          return;
+        }
+        for (const [, entry] of chunk) {
+          for (const waiter of entry.waiters) waiter.reject(error);
+        }
+      });
+  }
+}
+
+function requestBatchedMediaLink(kind: ImageKind, id: string, token: string): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    let queue = mediaQueues.get(token);
+    if (!queue) {
+      queue = { timer: null, items: new Map() };
+      mediaQueues.set(token, queue);
+    }
+    const key = kind + ':' + id;
+    const existing = queue.items.get(key);
+    if (existing) {
+      existing.waiters.push({ resolve, reject });
+    } else {
+      queue.items.set(key, { kind, id, waiters: [{ resolve, reject }] });
+    }
+    if (queue.items.size >= maxMediaBatchSize) {
+      flushMediaQueue(token);
+    } else if (queue.timer === null) {
+      queue.timer = setTimeout(() => flushMediaQueue(token), mediaBatchDelayMs);
+    }
+  });
+}
 
 export function CatalogImage({
   kind,
@@ -31,10 +116,9 @@ export function CatalogImage({
   const link = useQuery({
     queryKey: ['media', kind, imageID],
     enabled: Boolean(token && imageID),
-    queryFn: ({ signal }) =>
-      api<{ url: string }>(path + '/link', { token, signal }).then((response) => response.data.url),
-    staleTime: 60_000,
-    gcTime: 120_000,
+    queryFn: () => requestBatchedMediaLink(kind, imageID!, token!),
+    staleTime: 10 * 60_000,
+    gcTime: 20 * 60_000,
   });
   const src = !imageID ? '' : token ? (link.data ?? '') : apiURL(path);
   return (

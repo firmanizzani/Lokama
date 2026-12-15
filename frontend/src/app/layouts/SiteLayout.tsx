@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAccount, useSession } from '../../features/auth/session';
-import { accountHome } from '../../features/auth/account-navigation';
+import { accountHome, readRememberedAccountHome } from '../../features/auth/account-navigation';
 import { WorkspaceHeaderActions } from '../../features/workspace/WorkspaceFrame';
 import './public-navbar.css';
 
@@ -83,7 +83,9 @@ export function Layout() {
   const location = useLocation();
   const { session } = useSession();
   const account = useAccount();
-  const dashboardPath = account.data ? accountHome(account.data) : '/app';
+  const dashboardPath = account.data
+    ? accountHome(account.data)
+    : (readRememberedAccountHome(session?.user.id) ?? '/app');
   useEffect(() => {
     const updateScroll = () => setScrolled(window.scrollY > 32);
     updateScroll();

@@ -325,6 +325,8 @@ export function AdminDashboard({
       activeSection={activeSection}
       profile={profile}
       unreadAlerts={unreadAlerts}
+      token={token}
+      accountID={accountID}
     >
       {toast && (
         <div

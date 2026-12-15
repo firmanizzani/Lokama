@@ -5,7 +5,7 @@ import { GoogleLogin } from './GoogleLogin';
 import { AuthSplitSurface } from './AuthSplitSurface';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase, useAccount, useSession } from './session';
-import { signInDestination } from './account-navigation';
+import { immediateSignInDestination } from './account-navigation';
 import { Notice } from '../../shared/components/Notice';
 
 type Mode = 'login' | 'recovery' | 'password';
@@ -44,20 +44,9 @@ function rememberEmail(email: string, remember: boolean) {
   }
 }
 
-function SignedInRedirect({ next }: { next: string | null }) {
+function SignedInRedirect({ userID, next }: { userID: string; next: string | null }) {
   const account = useAccount();
-  if (account.isPending)
-    return (
-      <AuthSplitSurface
-        title={authCopy.login[0]}
-        subtitle={authCopy.login[1]}
-      >
-        <Notice>Menyiapkan dashboard…</Notice>
-      </AuthSplitSurface>
-    );
-
-  // The workspace already handles account API errors with retry and sign-out actions.
-  const to = account.data ? signInDestination(account.data, next, window.location.origin) : '/app';
+  const to = immediateSignInDestination(userID, account.data, next, window.location.origin);
   return (
     <Navigate
       to={to}
@@ -117,7 +106,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
         replace
       />
     );
-  if (session && mode === 'login') return <SignedInRedirect next={search.get('next')} />;
+  if (session && mode === 'login')
+    return (
+      <SignedInRedirect
+        userID={session.user.id}
+        next={search.get('next')}
+      />
+    );
   const Surface = mode === 'login' ? AuthSplitSurface : AuthSurface;
   return (
     <Surface

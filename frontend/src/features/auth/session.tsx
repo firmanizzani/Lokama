@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account } from '../../shared/lib/api';
+import { rememberAccountHome } from './account-navigation';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 const authConfigured = Boolean(url && key);
@@ -79,6 +80,9 @@ export function useAccount() {
       failureCount < 2 && error instanceof ApiError && error.status >= 500 && error.status < 600,
     retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2_000),
     queryFn: ({ signal }) =>
-      api<Account>('/me', { token: session?.access_token, signal }).then((r) => r.data),
+      api<Account>('/me', { token: session?.access_token, signal }).then((r) => {
+        if (session?.user.id) rememberAccountHome(session.user.id, r.data);
+        return r.data;
+      }),
   });
 }

@@ -18,11 +18,26 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { BrandIcon } from '../../shared/components/BrandIcon';
 import { Notice } from '../../shared/components/Notice';
+import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { supabase } from '../auth/session';
 import { ADMIN_SECTION_META, type AdminProfileSettings, type AdminSectionId } from './admin-data';
 import './admin.css';
+
+const ADMIN_PRELOADS: Partial<Record<AdminSectionId, readonly string[]>> = {
+  ringkasan: ['/admin/overview', '/admin/umkm', '/admin/investors', '/admin/expansions'],
+  umkm: ['/admin/umkm'],
+  investor: ['/admin/investors'],
+  produk: ['/admin/products'],
+  kemitraan: ['/admin/partnerships', '/admin/umkm'],
+  ekspansi: ['/admin/expansions', '/admin/umkm'],
+  laporan: ['/admin/reports'],
+  bantuan: ['/admin/tickets'],
+  aktivitas: ['/admin/activity-logs'],
+  pengaturan: ['/admin/settings'],
+};
 
 type NavEntry = {
   id: AdminSectionId;
@@ -70,16 +85,28 @@ export function AdminFrame({
   activeSection,
   profile,
   unreadAlerts,
+  token,
+  accountID,
   children,
 }: {
   activeSection: AdminSectionId;
   profile: AdminProfileSettings;
   unreadAlerts: { id: string; title: string; time: string; target: string }[];
+  token?: string;
+  accountID?: string;
   children: ReactNode;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const meta = ADMIN_SECTION_META[activeSection];
+
+  function preload(sectionId: AdminSectionId) {
+    if (!token || !accountID) return;
+    for (const endpoint of ADMIN_PRELOADS[sectionId] ?? []) {
+      void queryClient.prefetchQuery(privateQueryOptions(endpoint, token, accountID));
+    }
+  }
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const sidebarMenuRef = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(() => !isMobileViewport());
@@ -296,6 +323,10 @@ export function AdminFrame({
                     aria-label={title}
                     title={!open ? title : undefined}
                     aria-current={activeSection === id ? 'page' : undefined}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === 'mouse') preload(id);
+                    }}
+                    onFocus={() => preload(id)}
                     onClick={closeOnMobile}
                   >
                     <Icon
