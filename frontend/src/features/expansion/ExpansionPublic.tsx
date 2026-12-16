@@ -439,6 +439,34 @@ export function ExpansionPublic() {
     setPage(1);
   }
 
+  const tabsBar = (
+    <div
+      className="exp-pub-tabs"
+      role="tablist"
+      aria-label="Bagian peluang ekspansi"
+    >
+      {expansionTabs.map(({ id, label, Icon }) => {
+        const active = view === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            className={active ? 'exp-pub-tab is-active' : 'exp-pub-tab'}
+            onClick={() => setView(id)}
+          >
+            <Icon
+              size={16}
+              aria-hidden="true"
+            />
+            <span>{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <section className="container section exp-pub">
       <header className="exp-pub-head">
@@ -448,34 +476,6 @@ export function ExpansionPublic() {
             Jelajahi rencana pengembangan UMKM dan jajaki peluang kemitraan modal dalam mode
             simulasi.
           </p>
-        </div>
-      </header>
-
-      <div className="exp-pub-subbar">
-        <div
-          className="exp-pub-tabs"
-          role="tablist"
-          aria-label="Bagian peluang ekspansi"
-        >
-          {expansionTabs.map(({ id, label, Icon }) => {
-            const active = view === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={active ? 'exp-pub-tab is-active' : 'exp-pub-tab'}
-                onClick={() => setView(id)}
-              >
-                <Icon
-                  size={16}
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </button>
-            );
-          })}
         </div>
 
         <div
@@ -488,113 +488,141 @@ export function ExpansionPublic() {
           />
           <span>Mode simulasi, tanpa transaksi investasi nyata.</span>
         </div>
-      </div>
+      </header>
+
+      {view !== 'plans' && <div className="exp-pub-subbar">{tabsBar}</div>}
 
       {view === 'plans' && (
         <div
           className="exp-pub-plans"
           role="tabpanel"
         >
-          <div className="exp-pub-toolbar">
-            <label className="exp-pub-search">
-              <Search
-                size={16}
-                aria-hidden="true"
-              />
-              <span className="sr-only">Cari rencana ekspansi</span>
-              <input
-                type="search"
-                value={queryText}
-                onChange={(e) => {
-                  setQueryText(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Cari rencana ekspansi (mis. etalase, dapur, kapasitas)..."
-              />
-            </label>
-
-            <label className="exp-pub-select">
-              <Layers
-                size={16}
-                aria-hidden="true"
-              />
-              <span className="sr-only">Filter kategori</span>
-              <select
-                value={selectedCategory}
-                onChange={(e) => {
-                  setSelectedCategory(e.target.value);
-                  setPage(1);
-                }}
+          <form
+            className="exp-pub-toolbar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+            }}
+            role="search"
+            aria-label="Cari rencana ekspansi"
+          >
+            <div className="exp-pub-search">
+              <label>
+                <Search
+                  size={16}
+                  aria-hidden="true"
+                />
+                <span className="sr-only">Cari rencana ekspansi</span>
+                <input
+                  type="search"
+                  value={queryText}
+                  onChange={(e) => {
+                    setQueryText(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Cari rencana ekspansi (mis. etalase, dapur, kapasitas)..."
+                />
+              </label>
+              <button
+                className="button primary exp-pub-search-btn"
+                type="submit"
               >
-                <option value="">Semua Kategori</option>
-                {categories.map((item) => (
-                  <option
-                    key={item.code}
-                    value={item.code}
+                <Search
+                  size={15}
+                  aria-hidden="true"
+                />
+                Cari
+              </button>
+            </div>
+
+            <div className="exp-pub-filter-row">
+              {tabsBar}
+
+              <div className="exp-pub-selects">
+                <label className="exp-pub-select">
+                  <Layers
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Filter kategori</span>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => {
+                      setSelectedCategory(e.target.value);
+                      setPage(1);
+                    }}
                   >
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-              />
-            </label>
+                    <option value="">Semua Kategori</option>
+                    {categories.map((item) => (
+                      <option
+                        key={item.code}
+                        value={item.code}
+                      >
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                  />
+                </label>
 
-            <label className="exp-pub-select">
-              <MapPin
-                size={16}
-                aria-hidden="true"
-              />
-              <span className="sr-only">Filter kota</span>
-              <select
-                value={selectedCity}
-                onChange={(e) => {
-                  setSelectedCity(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Semua Kota</option>
-                {cities.map((city) => (
-                  <option
-                    key={city}
-                    value={city}
+                <label className="exp-pub-select">
+                  <MapPin
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Filter kota</span>
+                  <select
+                    value={selectedCity}
+                    onChange={(e) => {
+                      setSelectedCity(e.target.value);
+                      setPage(1);
+                    }}
                   >
-                    {city}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-              />
-            </label>
+                    <option value="">Semua Kota</option>
+                    {cities.map((city) => (
+                      <option
+                        key={city}
+                        value={city}
+                      >
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                  />
+                </label>
 
-            <label className="exp-pub-select">
-              <ArrowUpDown
-                size={16}
-                aria-hidden="true"
-              />
-              <span className="sr-only">Urutkan rencana ekspansi</span>
-              <select
-                value={sortOrder}
-                onChange={(e) => {
-                  setSortOrder(e.target.value as '' | 'newest' | 'oldest' | 'name');
-                  setPage(1);
-                }}
-              >
-                <option value="">Urutkan</option>
-                <option value="newest">Terbaru</option>
-                <option value="oldest">Terlama</option>
-                <option value="name">A–Z</option>
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-              />
-            </label>
-          </div>
+                <label className="exp-pub-select">
+                  <ArrowUpDown
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">Urutkan rencana ekspansi</span>
+                  <select
+                    value={sortOrder}
+                    onChange={(e) => {
+                      setSortOrder(e.target.value as '' | 'newest' | 'oldest' | 'name');
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">Urutkan</option>
+                    <option value="newest">Terbaru</option>
+                    <option value="oldest">Terlama</option>
+                    <option value="name">A–Z</option>
+                  </select>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                  />
+                </label>
+              </div>
+            </div>
+          </form>
 
           <BrowseStatus
             error={plans.error}

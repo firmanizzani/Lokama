@@ -1627,6 +1627,10 @@ progress {
     transform: translateY(0);
   }
 }
+.lokama-media-frame {
+  position: relative;
+  overflow: hidden;
+}
 .media-loading-skeleton {
   position: absolute;
   inset: 0;

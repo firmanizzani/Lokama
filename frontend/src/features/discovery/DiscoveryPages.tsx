@@ -187,6 +187,8 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
     }
     const owner = params.get('business');
     if (owner) next.set('business', owner);
+    const cityParam = params.get('city');
+    if (cityParam) next.set('city', cityParam);
     const sort = params.get('sort');
     if (sort) next.set('sort', sort);
     setParams(next);
@@ -463,6 +465,19 @@ function BrowseToolbar({
   sortable?: boolean;
 }) {
   const [params, setParams] = useSearchParams();
+  const cities = useQuery({
+    queryKey: ['discovery', 'cities'],
+    queryFn: ({ signal }) =>
+      api<string[]>('/discovery/cities', { signal }).then((res) => res.data),
+    staleTime: 60000,
+    enabled: sortable,
+  });
+  const selectedCity = params.get('city') || '';
+  const cityChoices = cities.data ?? [];
+  const cityOptions =
+    selectedCity && !cityChoices.includes(selectedCity)
+      ? [selectedCity, ...cityChoices]
+      : cityChoices;
   return (
     <div className="browse-toolbar">
       <p className="browse-summary">
@@ -498,32 +513,65 @@ function BrowseToolbar({
           </button>
         </div>
         {sortable && (
-          <label className="browse-sort-pill">
-            <ArrowUpDown
-              size={16}
-              aria-hidden="true"
-            />
-            <span className="sr-only">Urutkan produk</span>
-            <select
-              value={params.get('sort') || ''}
-              onChange={(event) => {
-                const next = new URLSearchParams(params);
-                next.delete('cursor');
-                if (event.target.value) next.set('sort', event.target.value);
-                else next.delete('sort');
-                setParams(next);
-              }}
-            >
-              <option value="">Urutkan</option>
-              <option value="newest">Terbaru</option>
-              <option value="oldest">Terlama</option>
-              <option value="name">A–Z</option>
-            </select>
-            <ChevronDown
-              size={15}
-              aria-hidden="true"
-            />
-          </label>
+          <>
+            <label className="browse-sort-pill">
+              <MapPin
+                size={16}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Kota usaha</span>
+              <select
+                value={selectedCity}
+                onChange={(event) => {
+                  const next = new URLSearchParams(params);
+                  next.delete('cursor');
+                  if (event.target.value) next.set('city', event.target.value);
+                  else next.delete('city');
+                  setParams(next);
+                }}
+              >
+                <option value="">Semua kota</option>
+                {cityOptions.map((city) => (
+                  <option
+                    key={city}
+                    value={city}
+                  >
+                    {city}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
+            </label>
+            <label className="browse-sort-pill">
+              <ArrowUpDown
+                size={16}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Urutkan produk</span>
+              <select
+                value={params.get('sort') || ''}
+                onChange={(event) => {
+                  const next = new URLSearchParams(params);
+                  next.delete('cursor');
+                  if (event.target.value) next.set('sort', event.target.value);
+                  else next.delete('sort');
+                  setParams(next);
+                }}
+              >
+                <option value="">Urutkan</option>
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+                <option value="name">A–Z</option>
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
+            </label>
+          </>
         )}
       </div>
     </div>

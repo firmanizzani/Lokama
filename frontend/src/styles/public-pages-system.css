@@ -144,7 +144,8 @@ body .public-pages .browse-page .browse-search input {
 
 body .public-pages .directory-search .button,
 body .public-pages .browse-search .button,
-body .public-pages .opp-pub .opp-pub-search .button {
+body .public-pages .opp-pub .opp-pub-search .button,
+body .public-pages .exp-pub .exp-pub-search .button {
   min-width: 86px;
   min-height: 38px;
   padding: 0 16px;
@@ -156,7 +157,8 @@ body .public-pages .opp-pub .opp-pub-search .button {
 
 body .public-pages .directory-search .button svg,
 body .public-pages .browse-search .button svg,
-body .public-pages .opp-pub .opp-pub-search .button svg {
+body .public-pages .opp-pub .opp-pub-search .button svg,
+body .public-pages .exp-pub .exp-pub-search .button svg {
   color: #ffffff;
 }
 
@@ -565,8 +567,27 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
   }
 
   body .public-pages .browse-page .browse-toolbar-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.85fr);
+    gap: 5px;
     width: 100%;
-    justify-content: space-between;
+  }
+
+  body .public-pages .browse-page .browse-view {
+    min-height: 33px;
+    padding: 2px;
+  }
+
+  body .public-pages .browse-page .browse-view button {
+    min-height: 27px;
+    padding: 0 8px;
+    font-size: 0.7rem;
+    gap: 3px;
+  }
+
+  body .public-pages .browse-page .browse-view button svg {
+    width: 12px;
+    height: 12px;
   }
 }
 
@@ -639,7 +660,8 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
 
   body .public-pages .directory-search .button,
   body .public-pages .browse-search .button,
-  body .public-pages .opp-pub .opp-pub-search .button {
+  body .public-pages .opp-pub .opp-pub-search .button,
+  body .public-pages .exp-pub .exp-pub-search .button {
     min-width: 66px;
     min-height: 34px;
     padding: 0 12px;

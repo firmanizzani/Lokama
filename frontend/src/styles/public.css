@@ -1107,6 +1107,14 @@
 .results.browse-cards-list .browse-cover {
   aspect-ratio: 1.5;
 }
+.results.browse-cards-list .illustration-label {
+  bottom: 4px;
+  right: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.54rem;
+  line-height: 1.2;
+}
 .catalog-price {
   font-size: 0.8rem;
 }

@@ -142,7 +142,7 @@ export function CatalogImage({
   const isImageReady = Boolean(src) && loadedURL === src;
   return (
     <span
-      className={className}
+      className={className ? 'lokama-media-frame ' + className : 'lokama-media-frame'}
       aria-hidden={alt ? undefined : true}
     >
       {src && failedURL !== src ? (

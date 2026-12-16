@@ -322,11 +322,11 @@ func (a api) catalog(c fiber.Ctx) error {
 	if a.store.pool == nil {
 		return fail(c, 503, "DEPENDENCY_UNAVAILABLE", "Katalog belum tersedia.")
 	}
-	q, category, owner, cursor := strings.TrimSpace(c.Query("q")), c.Query("category"), c.Query("business"), c.Query("cursor")
+	q, category, owner, city, cursor := strings.TrimSpace(c.Query("q")), c.Query("category"), c.Query("business"), strings.TrimSpace(c.Query("city")), c.Query("cursor")
 	sortBy := c.Query("sort")
 	minimum, minErr := strconv.ParseInt(c.Query("min_price", "0"), 10, 64)
 	maximum, maxErr := strconv.ParseInt(c.Query("max_price", "0"), 10, 64)
-	if !validLength(q, 0, 100) || len(category) > 40 || len(owner) > 100 ||
+	if !validLength(q, 0, 100) || len(category) > 40 || len(owner) > 100 || !validLength(city, 0, 70) ||
 		(cursor != "" && !uuidPattern.MatchString(cursor)) || minErr != nil || maxErr != nil ||
 		minimum < 0 || minimum > 1_000_000_000 || maximum < 0 || maximum > 1_000_000_000 ||
 		(maximum != 0 && maximum < minimum) {
@@ -353,8 +353,9 @@ func (a api) catalog(c fiber.Ctx) error {
  AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR strpos(lower(b.name),lower($1))>0)
  AND ($2='' OR p.category=$2) AND ($3='' OR b.slug=$3)
  AND ($5::bigint=0 OR p.price_amount >= $5) AND ($6::bigint=0 OR p.price_amount BETWEEN 1 AND $6)
+ AND ($7='' OR strpos(lower(b.city),lower($7))>0)
  AND ($4='' OR `+after+`)
- ORDER BY `+order+` LIMIT 21`, q, category, owner, cursor, minimum, maximum)
+ ORDER BY `+order+` LIMIT 21`, q, category, owner, cursor, minimum, maximum, city)
 	if err != nil {
 		return err
 	}

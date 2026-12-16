@@ -714,9 +714,9 @@ body:has(.front) .public-floating-header.is-scrolled {
     max-width: 40ch;
   }
   .front-hero h1 {
-    font-size: clamp(1.85rem, 7vw, 2.35rem);
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    font-size: clamp(2.25rem, 8.8vw, 2.85rem);
+    letter-spacing: -0.028em;
+    line-height: 1.1;
     max-width: 15ch;
     margin-inline: 0;
     text-wrap: balance;
