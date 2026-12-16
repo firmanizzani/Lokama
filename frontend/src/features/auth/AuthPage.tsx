@@ -106,11 +106,11 @@ export function AuthPage({ mode }: { mode: Mode }) {
         replace
       />
     );
-  if (session && mode === 'login')
+  if (session && !recovery && mode !== 'recovery')
     return (
       <SignedInRedirect
         userID={session.user.id}
-        next={search.get('next')}
+        next={mode === 'login' ? search.get('next') : null}
       />
     );
   const Surface = mode === 'login' ? AuthSplitSurface : AuthSurface;

@@ -25,11 +25,30 @@ type SessionState = {
 };
 const SessionContext = createContext<SessionState | null>(null);
 
+const recoveryDoneKey = 'lokama.recovery-finished';
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(authConfigured);
   const [recovery, setRecovery] = useState(false);
   const query = useQueryClient();
+
+  function finishRecovery() {
+    setRecovery(false);
+    try {
+      localStorage.setItem(recoveryDoneKey, String(Date.now()));
+    } catch {
+      // Ignore storage errors when syncing recovery state across tabs.
+    }
+  }
+
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key === recoveryDoneKey) setRecovery(false);
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     if (!authConfigured) return;
@@ -43,6 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setSession(next);
           setLoading(false);
           if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+          if (event === 'USER_UPDATED' || event === 'SIGNED_OUT') setRecovery(false);
           if (event === 'SIGNED_OUT') query.clear();
         });
         unsubscribe = () => data.subscription.unsubscribe();
@@ -58,7 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   return (
     <SessionContext.Provider
-      value={{ session, loading, recovery, finishRecovery: () => setRecovery(false) }}
+      value={{ session, loading, recovery, finishRecovery }}
     >
       {children}
     </SessionContext.Provider>
