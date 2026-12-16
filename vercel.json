@@ -11,6 +11,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/geocoding/search",
+      "destination": "https://photon.komoot.io/api/"
+    },
+    {
+      "source": "/api/geocoding/reverse",
+      "destination": "https://photon.komoot.io/reverse"
+    },
+    {
       "source": "/api/v1/:path*",
       "destination": "/api/index"
     },

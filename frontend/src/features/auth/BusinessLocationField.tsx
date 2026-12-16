@@ -5,7 +5,43 @@ import { indonesiaBounds, validBusinessPoint, type BusinessPoint } from './busin
 import { streetMatchScore, streetSearchParts, streetAreaMatches } from './street-search';
 
 const RegistrationLocationMap = lazy(() => import('./RegistrationLocationMap'));
-const geocoder = import.meta.env.VITE_GEOCODER_URL || 'https://photon.komoot.io/api/';
+const customGeocoder = import.meta.env.VITE_GEOCODER_URL?.trim();
+const photonSearch = 'https://photon.komoot.io/api/';
+
+async function fetchGeocoder(
+  operation: 'search' | 'reverse',
+  params: URLSearchParams,
+  signal: AbortSignal,
+): Promise<{ features?: PhotonFeature[] }> {
+  const direct = new URL(customGeocoder || photonSearch);
+  if (operation === 'reverse') {
+    direct.pathname = direct.pathname.replace(/\/api\/?$/, '/reverse');
+  }
+  const proxy = new URL('/api/geocoding/' + operation, window.location.origin);
+  const endpoints = customGeocoder
+    ? [direct]
+    : import.meta.env.DEV
+      ? [direct, proxy]
+      : [proxy, direct];
+  let lastError: unknown;
+  for (const endpoint of endpoints) {
+    signal.throwIfAborted();
+    for (const [key, value] of params) endpoint.searchParams.set(key, value);
+    try {
+      const response = await fetch(endpoint, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
+      });
+      if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
+      const data: { features?: PhotonFeature[] } = await response.json();
+      if (!Array.isArray(data.features)) throw new Error('Respons pencarian lokasi tidak valid.');
+      return data;
+    } catch (error) {
+      signal.throwIfAborted();
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error('Pencarian lokasi belum tersedia.');
+}
 
 type PhotonFeature = {
   geometry?: { type?: string; coordinates?: number[] };
@@ -72,16 +108,12 @@ export async function searchStreet(query: string, signal: AbortSignal) {
   for (const text of requests) {
     if (signal.aborted) signal.throwIfAborted();
     try {
-      const url = new URL(geocoder);
       const { west, south, east, north } = indonesiaBounds;
-      url.searchParams.set('q', text);
-      url.searchParams.set('bbox', [west, south, east, north].join(','));
-      url.searchParams.set('limit', '15');
-      const response = await fetch(url, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
-      });
-      if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
-      const { features }: { features?: PhotonFeature[] } = await response.json();
+      const { features } = await fetchGeocoder(
+        'search',
+        new URLSearchParams({ q: text, bbox: [west, south, east, north].join(','), limit: '15' }),
+        signal,
+      );
       received = true;
       const candidates = collect(features ?? []);
       collected.push(candidates);
@@ -89,6 +121,7 @@ export async function searchStreet(query: string, signal: AbortSignal) {
     } catch (error) {
       if (signal.aborted) signal.throwIfAborted();
       lastError = error;
+      if (!received) break;
     }
   }
   if (!received) throw lastError ?? new Error('Pencarian lokasi belum tersedia.');
@@ -106,16 +139,11 @@ export async function searchStreet(query: string, signal: AbortSignal) {
 }
 
 export async function reverseStreet(point: BusinessPoint, signal: AbortSignal) {
-  const url = new URL(geocoder);
-  url.pathname = url.pathname.replace(/\/api\/?$/, '/reverse');
-  url.searchParams.set('lat', String(point.latitude));
-  url.searchParams.set('lon', String(point.longitude));
-  url.searchParams.set('limit', '1');
-  const response = await fetch(url, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]),
-  });
-  if (!response.ok) throw new Error('Alamat lokasi belum dapat dibaca.');
-  const data: { features?: PhotonFeature[] } = await response.json();
+  const data = await fetchGeocoder(
+    'reverse',
+    new URLSearchParams({ lat: String(point.latitude), lon: String(point.longitude), limit: '1' }),
+    signal,
+  );
   const properties = data.features?.[0]?.properties;
   if (properties?.countrycode?.toUpperCase() !== 'ID') return null;
   return {
