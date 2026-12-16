@@ -1,9 +1,81 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Notice } from '../../shared/components/Notice';
 import { supabase } from './session';
 
-const { VITE_SUPABASE_URL: authURL, VITE_SUPABASE_ANON_KEY: authKey } = import.meta.env;
+const {
+  VITE_SUPABASE_URL: authURL,
+  VITE_SUPABASE_ANON_KEY: authKey,
+  VITE_GOOGLE_CLIENT_ID: googleClientID,
+} = import.meta.env;
+
+type GooglePromptNotification = {
+  isNotDisplayed: () => boolean;
+  isSkippedMoment: () => boolean;
+  isDismissedMoment: () => boolean;
+};
+
+type GoogleIdentityAPI = {
+  accounts: {
+    id: {
+      initialize: (config: {
+        client_id: string;
+        callback: (response: { credential?: string }) => void;
+        nonce?: string;
+        use_fedcm_for_prompt?: boolean;
+      }) => void;
+      prompt: (listener?: (notification: GooglePromptNotification) => void) => void;
+    };
+  };
+};
+
+declare global {
+  interface Window {
+    google?: GoogleIdentityAPI;
+  }
+}
+
+let gisScriptPromise: Promise<GoogleIdentityAPI> | undefined;
+
+function loadGoogleIdentity(): Promise<GoogleIdentityAPI> {
+  if (window.google?.accounts?.id) return Promise.resolve(window.google);
+  gisScriptPromise ??= new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    const finish = () => {
+      if (window.google?.accounts?.id) resolve(window.google);
+      else reject(new Error('Google Identity Services tidak tersedia.'));
+    };
+    if (existing) {
+      existing.addEventListener('load', finish, { once: true });
+      existing.addEventListener('error', () => reject(new Error('Gagal memuat Google Sign-In.')), {
+        once: true,
+      });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = finish;
+    script.onerror = () => {
+      gisScriptPromise = undefined;
+      reject(new Error('Gagal memuat Google Sign-In.'));
+    };
+    document.head.appendChild(script);
+  });
+  return gisScriptPromise;
+}
+
+async function createNoncePair(): Promise<{ raw: string; hashed: string }> {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const raw = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  const hashed = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return { raw, hashed };
+}
 
 export function GoogleLogin({ disabled }: { disabled: boolean }) {
   const [pending, setPending] = useState(false);
@@ -25,16 +97,70 @@ export function GoogleLogin({ disabled }: { disabled: boolean }) {
   });
   const available = Boolean(provider.data);
 
+  useEffect(() => {
+    if (available && googleClientID) {
+      void loadGoogleIdentity().catch(() => undefined);
+    }
+  }, [available]);
+
+  async function signInWithRedirectFallback() {
+    if (!supabase) return;
+    const { error: signInError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/app' },
+    });
+    if (signInError) throw signInError;
+  }
+
   async function signIn() {
     if (!supabase || !available || disabled || pending) return;
     setPending(true);
     setError('');
     try {
-      const { error: signInError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin + '/app' },
+      if (!googleClientID) {
+        await signInWithRedirectFallback();
+        return;
+      }
+      const gis = await loadGoogleIdentity();
+      const { raw: rawNonce, hashed: hashedNonce } = await createNoncePair();
+      gis.accounts.id.initialize({
+        client_id: googleClientID,
+        nonce: hashedNonce,
+        use_fedcm_for_prompt: true,
+        callback: (response) => {
+          if (!response.credential || !supabase) {
+            setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+            setPending(false);
+            return;
+          }
+          void supabase.auth
+            .signInWithIdToken({
+              provider: 'google',
+              token: response.credential,
+              nonce: rawNonce,
+            })
+            .then(({ error: tokenError }) => {
+              if (tokenError) {
+                setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+                setPending(false);
+              }
+            })
+            .catch(() => {
+              setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+              setPending(false);
+            });
+        },
       });
-      if (signInError) throw signInError;
+      gis.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          void signInWithRedirectFallback().catch(() => {
+            setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+            setPending(false);
+          });
+        } else if (notification.isDismissedMoment()) {
+          setPending(false);
+        }
+      });
     } catch {
       setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
       setPending(false);

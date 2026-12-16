@@ -138,9 +138,21 @@ body:has(.auth-reference) .site-footer {
   gap: 14px;
 }
 .auth-reference .auth-field-label {
+  display: block;
   padding-left: 28px;
   margin-bottom: 7px;
   font-size: 0.84rem;
+}
+.auth-reference .registration-form .auth-icon-field {
+  width: 100%;
+  min-width: 0;
+}
+.auth-reference .registration-form .auth-icon-field > :is(input, select),
+.auth-reference .registration-form .registration-phone {
+  width: 100%;
+}
+.auth-reference .registration-form .auth-icon-field > :is(input, select) {
+  padding-inline: 14px;
 }
 .auth-reference .login-panel :is(input:not([type='checkbox']), select, textarea) {
   border-radius: 10px;
@@ -154,7 +166,7 @@ body:has(.auth-reference) .site-footer {
   font-weight: 700;
 }
 .auth-reference .registration-steps {
-  margin-bottom: 24px;
+  margin-bottom: 34px;
 }
 .auth-reference .registration-back {
   font-size: 0.78rem;
@@ -292,7 +304,7 @@ body:has(.auth-reference) .site-footer {
     gap: 10px;
   }
   .auth-reference .registration-steps {
-    margin-bottom: 18px;
+    margin-bottom: 24px;
   }
   .auth-reference .auth-field-label {
     margin-bottom: 5px;

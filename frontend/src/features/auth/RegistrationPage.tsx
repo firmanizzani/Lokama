@@ -1,5 +1,19 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, MailCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  Handshake,
+  Mail,
+  MailCheck,
+  MapPin,
+  Phone,
+  Store,
+  Tags,
+  UserRound,
+} from 'lucide-react';
 import { AuthSplitSurface } from './AuthSplitSurface';
 import { BusinessLocationField } from './BusinessLocationField';
 import { validBusinessPoint, type BusinessPoint } from './business-location';
@@ -30,6 +44,7 @@ type BusinessType = (typeof businessTypes)[number]['id'];
 
 type RegistrationDraft = {
   name: string;
+  owner_name?: string;
   category: string;
   type: BusinessType;
   city: string;
@@ -41,6 +56,7 @@ type RegistrationDraft = {
 const steps = ['Data Akun', 'Profil Usaha', 'Verifikasi', 'Selesai'];
 const emptyDraft = {
   name: '',
+  ownerName: '',
   category: '',
   type: '',
   city: '',
@@ -81,9 +97,17 @@ export function readRegistrationDraft(value: unknown): RegistrationDraft | null 
       : draft.category === undefined
         ? 'lainnya'
         : null;
+  const ownerName =
+    typeof draft.owner_name === 'string'
+      ? draft.owner_name.trim()
+      : draft.owner_name === undefined
+        ? ''
+        : null;
   if (
     !type ||
     !category ||
+    ownerName === null ||
+    (ownerName !== '' && (ownerName.length < 2 || ownerName.length > 90)) ||
     typeof draft.name !== 'string' ||
     draft.name.length < 2 ||
     draft.name.length > 90 ||
@@ -111,6 +135,7 @@ export function readRegistrationDraft(value: unknown): RegistrationDraft | null 
   }
   return {
     name: draft.name,
+    ...(ownerName ? { owner_name: ownerName } : {}),
     category,
     type: type.id,
     city: draft.city,
@@ -209,13 +234,14 @@ export function RegistrationPage() {
       if (field instanceof HTMLElement) field.focus();
       return;
     }
-    if (data.name.trim().length < 2 || data.city.trim().length < 2) {
-      setError('Isi nama usaha dan kota dengan minimal dua karakter.');
+    if (data.name.trim().length < 2 || data.ownerName.trim().length < 2 || data.city.trim().length < 2) {
+      setError('Isi nama usaha, nama pemilik, dan kota dengan minimal dua karakter.');
       return;
     }
     setData((previous) => ({
       ...previous,
       name: previous.name.trim(),
+      ownerName: previous.ownerName.trim(),
       city: previous.city.trim(),
       email: previous.email.trim(),
       phone,
@@ -238,6 +264,7 @@ export function RegistrationPage() {
     }
     const registration = readRegistrationDraft({
       ...data,
+      owner_name: data.ownerName.trim(),
       whatsapp: '+62' + data.phone,
       description: data.description.trim(),
       location: { ...point, street: street.trim() },
@@ -282,30 +309,72 @@ export function RegistrationPage() {
           className="form-stack registration-form"
           onSubmit={next}
         >
-          <label>
-            <span>
-              Nama Usaha / Brand{' '}
-              <span
-                className="registration-required"
-                aria-hidden="true"
-              >
-                *
-              </span>
-            </span>
-            <input
-              name="name"
-              value={data.name}
-              onChange={(event) => update('name', event.target.value)}
-              autoComplete="organization"
-              required
-              minLength={2}
-              maxLength={90}
-              placeholder="Contoh Dapur Ibu Sari"
-            />
-          </label>
           <div className="form-grid">
-            <label>
-              <span>
+            <div className="auth-icon-field">
+              <label
+                className="auth-field-label"
+                htmlFor="reg-business-name"
+              >
+                Nama Usaha / Brand{' '}
+                <span
+                  className="registration-required"
+                  aria-hidden="true"
+                >
+                  *
+                </span>
+              </label>
+              <Store
+                size={18}
+                aria-hidden="true"
+              />
+              <input
+                id="reg-business-name"
+                name="name"
+                value={data.name}
+                onChange={(event) => update('name', event.target.value)}
+                autoComplete="organization"
+                required
+                minLength={2}
+                maxLength={90}
+                placeholder="Contoh Dapur Ibu Sari"
+              />
+            </div>
+            <div className="auth-icon-field">
+              <label
+                className="auth-field-label"
+                htmlFor="reg-owner-name"
+              >
+                Nama Pemilik{' '}
+                <span
+                  className="registration-required"
+                  aria-hidden="true"
+                >
+                  *
+                </span>
+              </label>
+              <UserRound
+                size={18}
+                aria-hidden="true"
+              />
+              <input
+                id="reg-owner-name"
+                name="ownerName"
+                value={data.ownerName}
+                onChange={(event) => update('ownerName', event.target.value)}
+                autoComplete="name"
+                required
+                minLength={2}
+                maxLength={90}
+                placeholder="Nama lengkap pemilik"
+              />
+            </div>
+          </div>
+          <div className="form-grid">
+            <div className="auth-icon-field">
+              <label
+                className="auth-field-label"
+                htmlFor="reg-category"
+              >
                 Kategori Usaha{' '}
                 <span
                   className="registration-required"
@@ -313,8 +382,13 @@ export function RegistrationPage() {
                 >
                   *
                 </span>
-              </span>
+              </label>
+              <Tags
+                size={18}
+                aria-hidden="true"
+              />
               <select
+                id="reg-category"
                 name="category"
                 required
                 value={data.category}
@@ -330,9 +404,12 @@ export function RegistrationPage() {
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              <span>
+            </div>
+            <div className="auth-icon-field">
+              <label
+                className="auth-field-label"
+                htmlFor="reg-partner-type"
+              >
                 Jenis Mitra{' '}
                 <span
                   className="registration-required"
@@ -340,8 +417,13 @@ export function RegistrationPage() {
                 >
                   *
                 </span>
-              </span>
+              </label>
+              <Handshake
+                size={18}
+                aria-hidden="true"
+              />
               <select
+                id="reg-partner-type"
                 name="type"
                 required
                 value={data.type}
@@ -357,10 +439,13 @@ export function RegistrationPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           </div>
-          <label>
-            <span>
+          <div className="auth-icon-field">
+            <label
+              className="auth-field-label"
+              htmlFor="reg-city"
+            >
               Kota / Domisili{' '}
               <span
                 className="registration-required"
@@ -368,8 +453,13 @@ export function RegistrationPage() {
               >
                 *
               </span>
-            </span>
+            </label>
+            <MapPin
+              size={18}
+              aria-hidden="true"
+            />
             <input
+              id="reg-city"
               name="city"
               value={data.city}
               onChange={(event) => {
@@ -402,9 +492,12 @@ export function RegistrationPage() {
                 />
               ))}
             </datalist>
-          </label>
-          <label>
-            <span>
+          </div>
+          <div className="auth-icon-field">
+            <label
+              className="auth-field-label"
+              htmlFor="reg-email"
+            >
               Email{' '}
               <span
                 className="registration-required"
@@ -412,8 +505,13 @@ export function RegistrationPage() {
               >
                 *
               </span>
-            </span>
+            </label>
+            <Mail
+              size={18}
+              aria-hidden="true"
+            />
             <input
+              id="reg-email"
               name="email"
               value={data.email}
               onChange={(event) => update('email', event.target.value)}
@@ -423,9 +521,12 @@ export function RegistrationPage() {
               autoComplete="email"
               placeholder="contoh@usaha.com"
             />
-          </label>
-          <label>
-            <span>
+          </div>
+          <div className="auth-icon-field">
+            <label
+              className="auth-field-label"
+              htmlFor="reg-phone"
+            >
               Nomor WhatsApp{' '}
               <span
                 className="registration-required"
@@ -433,10 +534,15 @@ export function RegistrationPage() {
               >
                 *
               </span>
-            </span>
+            </label>
+            <Phone
+              size={18}
+              aria-hidden="true"
+            />
             <span className="registration-phone">
               <span aria-hidden="true">+62</span>
               <input
+                id="reg-phone"
                 name="phone"
                 type="tel"
                 value={data.phone}
@@ -447,7 +553,7 @@ export function RegistrationPage() {
                 placeholder="812-3456-7890"
               />
             </span>
-          </label>
+          </div>
           <button
             type="submit"
             className="button primary registration-submit auth-surface-button"
@@ -631,12 +737,14 @@ export function RegistrationFinish({
         key: userID,
         body: {
           name: draft.name,
+          ...(draft.owner_name ? { owner_name: draft.owner_name } : {}),
           category: draft.category,
           city: draft.city,
           description: draft.description,
           ...(draft.location
             ? {
                 street_address: draft.location.street,
+                public_street_address: draft.location.street,
                 public_latitude: draft.location.latitude,
                 public_longitude: draft.location.longitude,
               }
@@ -668,6 +776,12 @@ export function RegistrationFinish({
             <dt>Nama usaha</dt>
             <dd>{draft.name}</dd>
           </div>
+          {draft.owner_name && (
+            <div>
+              <dt>Nama pemilik</dt>
+              <dd>{draft.owner_name}</dd>
+            </div>
+          )}
           <div>
             <dt>Kategori usaha</dt>
             <dd>{categoryLabel(draft.category)}</dd>
