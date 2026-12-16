@@ -7,6 +7,75 @@ import { streetMatchScore, streetSearchParts, streetAreaMatches } from './street
 const RegistrationLocationMap = lazy(() => import('./RegistrationLocationMap'));
 const customGeocoder = import.meta.env.VITE_GEOCODER_URL?.trim();
 const photonSearch = 'https://photon.komoot.io/api/';
+const nominatimBase = 'https://nominatim.openstreetmap.org/';
+
+type NominatimFeature = {
+  geometry?: { type?: string; coordinates?: number[] };
+  properties?: {
+    name?: string;
+    display_name?: string;
+    address?: {
+      road?: string;
+      pedestrian?: string;
+      suburb?: string;
+      village?: string;
+      city?: string;
+      town?: string;
+      municipality?: string;
+      county?: string;
+      regency?: string;
+      state?: string;
+      country_code?: string;
+    };
+  };
+};
+
+function normalizeNominatimFeatures(features: NominatimFeature[]): PhotonFeature[] {
+  return features.map(({ geometry, properties }) => {
+    const addr = properties?.address;
+    const road = addr?.road || addr?.pedestrian || properties?.name;
+    const city = addr?.city || addr?.town || addr?.municipality || addr?.suburb || addr?.village;
+    const county = addr?.county || addr?.regency;
+    return {
+      geometry,
+      properties: {
+        name: properties?.name || road,
+        street: road,
+        city,
+        county,
+        state: addr?.state,
+        countrycode: (addr?.country_code || 'id').toUpperCase(),
+      },
+    };
+  });
+}
+
+async function fetchNominatim(
+  operation: 'search' | 'reverse',
+  params: URLSearchParams,
+  signal: AbortSignal,
+): Promise<{ features?: PhotonFeature[] }> {
+  const endpoint = new URL(operation, nominatimBase);
+  endpoint.searchParams.set('format', 'geojson');
+  endpoint.searchParams.set('addressdetails', '1');
+  endpoint.searchParams.set('accept-language', 'id');
+  if (operation === 'search') {
+    endpoint.searchParams.set('q', params.get('q') || '');
+    endpoint.searchParams.set('countrycodes', 'id');
+    endpoint.searchParams.set('limit', params.get('limit') || '15');
+  } else {
+    endpoint.searchParams.set('lat', params.get('lat') || '');
+    endpoint.searchParams.set('lon', params.get('lon') || '');
+  }
+  const response = await fetch(endpoint, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+  });
+  if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
+  const data: { features?: NominatimFeature[] } = await response.json();
+  if (!Array.isArray(data.features)) throw new Error('Respons pencarian lokasi tidak valid.');
+  return { features: normalizeNominatimFeatures(data.features) };
+}
 
 async function fetchGeocoder(
   operation: 'search' | 'reverse',
@@ -24,12 +93,13 @@ async function fetchGeocoder(
       ? [direct, proxy]
       : [proxy, direct];
   let lastError: unknown;
-  for (const endpoint of endpoints) {
+  for (let i = 0; i < endpoints.length; i++) {
+    const endpoint = endpoints[i];
     signal.throwIfAborted();
     for (const [key, value] of params) endpoint.searchParams.set(key, value);
     try {
       const response = await fetch(endpoint, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]),
       });
       if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
       const data: { features?: PhotonFeature[] } = await response.json();
@@ -38,6 +108,14 @@ async function fetchGeocoder(
     } catch (error) {
       signal.throwIfAborted();
       lastError = error;
+      if (i === 0 && !customGeocoder) {
+        try {
+          return await fetchNominatim(operation, params, signal);
+        } catch (nomErr) {
+          signal.throwIfAborted();
+          lastError = nomErr;
+        }
+      }
     }
   }
   throw lastError ?? new Error('Pencarian lokasi belum tersedia.');

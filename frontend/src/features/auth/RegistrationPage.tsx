@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { AuthSplitSurface } from './AuthSplitSurface';
 import { BusinessLocationField } from './BusinessLocationField';
@@ -48,6 +48,25 @@ const emptyDraft = {
   phone: '',
   description: '',
 };
+const registrationFormDraftKey = 'lokama:umkm-registration-draft:v1';
+
+type SavedRegistrationForm = {
+  step?: number;
+  data?: Partial<typeof emptyDraft>;
+  street?: string;
+  point?: BusinessPoint | null;
+};
+
+function readSavedRegistrationForm(): SavedRegistrationForm {
+  try {
+    const raw = sessionStorage.getItem(registrationFormDraftKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as SavedRegistrationForm;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 export function readRegistrationDraft(value: unknown): RegistrationDraft | null {
   if (!value || typeof value !== 'object') return null;
@@ -131,14 +150,36 @@ function RegistrationFrame({ step, children }: { step: number; children: ReactNo
 export function RegistrationPage() {
   const { session, loading, recovery } = useSession();
   const categories = useCategories().data ?? fallbackCategories;
-  const [step, setStep] = useState(0);
-  const [data, setData] = useState(emptyDraft);
-  const [street, setStreet] = useState('');
-  const [point, setPoint] = useState<BusinessPoint | null>(null);
+  const [savedInitial] = useState(readSavedRegistrationForm);
+  const [step, setStep] = useState(() =>
+    savedInitial.step === 1 ? 1 : 0,
+  );
+  const [data, setData] = useState(() => ({ ...emptyDraft, ...savedInitial.data }));
+  const [street, setStreet] = useState(() =>
+    typeof savedInitial.street === 'string' ? savedInitial.street : '',
+  );
+  const [point, setPoint] = useState<BusinessPoint | null>(() =>
+    validBusinessPoint(savedInitial.point) ? savedInitial.point : null,
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const stepHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    try {
+      if (step >= 2) {
+        sessionStorage.removeItem(registrationFormDraftKey);
+        return;
+      }
+      sessionStorage.setItem(
+        registrationFormDraftKey,
+        JSON.stringify({ step, data, street, point }),
+      );
+    } catch {
+      // Ignore storage quota or privacy-mode failures.
+    }
+  }, [step, data, street, point]);
 
   if (session)
     return (
@@ -495,8 +536,8 @@ export function RegistrationPage() {
               required
             />
             <span>
-              Saya menyetujui <Link to="/ketentuan">Syarat dan Ketentuan</Link> serta{' '}
-              <Link to="/privasi">Kebijakan Privasi</Link> Lokama.{' '}
+              Saya menyetujui <Link to="/ketentuan">Syarat &amp; Ketentuan</Link> dan{' '}
+              <Link to="/privasi">Kebijakan Privasi</Link>.{' '}
               <span
                 className="registration-required"
                 aria-hidden="true"

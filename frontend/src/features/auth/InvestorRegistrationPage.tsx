@@ -250,8 +250,8 @@ export function InvestorRegistrationPage() {
             required
           />
           <span>
-            Saya menyetujui <Link to="/ketentuan">Syarat dan Ketentuan</Link> serta{' '}
-            <Link to="/privasi">Kebijakan Privasi</Link> Lokama.{' '}
+            Saya menyetujui <Link to="/ketentuan">Syarat &amp; Ketentuan</Link> dan{' '}
+            <Link to="/privasi">Kebijakan Privasi</Link>.{' '}
             <span
               className="registration-required"
               aria-hidden="true"

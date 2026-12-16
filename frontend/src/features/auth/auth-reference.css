@@ -260,10 +260,10 @@ body:has(.auth-reference) .site-footer {
 }
 .auth-reference .auth-consent {
   display: flex;
-  align-items: start;
-  gap: 10px;
-  font-size: 0.78rem;
-  line-height: 1.5;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  line-height: 1.45;
   color: #2a185d;
   font-weight: 450;
 }
@@ -310,7 +310,7 @@ body:has(.auth-reference) .site-footer {
 .auth-consent input {
   width: 18px;
   height: 18px;
-  margin-top: 2px;
+  margin-top: 0;
   accent-color: #7425e5;
   flex-shrink: 0;
 }
