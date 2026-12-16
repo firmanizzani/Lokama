@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"image"
 	_ "image/jpeg"
@@ -414,4 +415,93 @@ func (a api) signPublicImageMap(ctx context.Context, kind string, ids []string) 
 		}
 	}
 	return out
+}
+
+func (a api) injectImageURLIntoJSONArray(ctx context.Context, kind, idField, urlField string, raw json.RawMessage) json.RawMessage {
+	if a.storage == nil || len(raw) == 0 {
+		return raw
+	}
+	var items []map[string]any
+	if json.Unmarshal(raw, &items) != nil || len(items) == 0 {
+		return raw
+	}
+	ids := make([]string, 0, len(items))
+	for _, item := range items {
+		if id, ok := item[idField].(string); ok && id != "" {
+			ids = append(ids, id)
+		}
+	}
+	urls := a.signPublicImageMap(ctx, kind, ids)
+	if len(urls) == 0 {
+		return raw
+	}
+	for _, item := range items {
+		if id, ok := item[idField].(string); ok {
+			if link := urls[id]; link != "" {
+				item[urlField] = link
+			}
+		}
+	}
+	encoded, err := json.Marshal(items)
+	if err != nil {
+		return raw
+	}
+	return encoded
+}
+
+func (a api) injectImageURLIntoJSONObject(ctx context.Context, kind, idField, urlField string, raw json.RawMessage) json.RawMessage {
+	if a.storage == nil || len(raw) == 0 {
+		return raw
+	}
+	var item map[string]any
+	if json.Unmarshal(raw, &item) != nil || item == nil {
+		return raw
+	}
+	id, ok := item[idField].(string)
+	if !ok || id == "" {
+		return raw
+	}
+	urls := a.signPublicImageMap(ctx, kind, []string{id})
+	if link := urls[id]; link != "" {
+		item[urlField] = link
+		if encoded, err := json.Marshal(item); err == nil {
+			return encoded
+		}
+	}
+	return raw
+}
+
+func (a api) injectImageURLIntoJSONItems(ctx context.Context, kind, idField, urlField string, items []json.RawMessage) []json.RawMessage {
+	if a.storage == nil || len(items) == 0 {
+		return items
+	}
+	parsed := make([]map[string]any, len(items))
+	ids := make([]string, 0, len(items))
+	for i, raw := range items {
+		var m map[string]any
+		if json.Unmarshal(raw, &m) == nil && m != nil {
+			parsed[i] = m
+			if id, ok := m[idField].(string); ok && id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	urls := a.signPublicImageMap(ctx, kind, ids)
+	if len(urls) == 0 {
+		return items
+	}
+	for i, m := range parsed {
+		if m == nil {
+			continue
+		}
+		if id, ok := m[idField].(string); ok {
+			if link := urls[id]; link != "" {
+				m[urlField] = link
+				if encoded, err := json.Marshal(m); err == nil {
+					items[i] = encoded
+				}
+			}
+		}
+	}
+	return items
 }

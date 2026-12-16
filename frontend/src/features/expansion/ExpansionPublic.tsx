@@ -35,6 +35,7 @@ type PublicPlan = {
   funding_need: number;
   business_name: string;
   image_id?: string | null;
+  image_url?: string | null;
   city: string;
   category?: string;
   published_at?: string;
@@ -698,6 +699,7 @@ export function ExpansionPublic() {
                           <BusinessPhoto
                             name={plan.business_name}
                             imageID={plan.image_id}
+                            imageURL={plan.image_url}
                           />
                           <span className="exp-pub-badge">Rencana Simulasi</span>
                         </div>

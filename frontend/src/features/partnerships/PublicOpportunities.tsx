@@ -35,6 +35,7 @@ type PublicOpportunity = {
   business_name?: string;
   business_slug?: string;
   business_image_id?: string | null;
+  business_image_url?: string | null;
   created_at?: string;
 };
 
@@ -320,6 +321,7 @@ export function PublicOpportunities() {
                       <BusinessPhoto
                         name={item.business_name || 'UMKM'}
                         imageID={item.business_image_id}
+                        imageURL={item.business_image_url}
                       />
                       <span
                         className={

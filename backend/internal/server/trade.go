@@ -210,6 +210,7 @@ func (a api) publicOpportunities(c fiber.Ctx) error {
 	if !more {
 		next = ""
 	}
+	items = a.injectImageURLIntoJSONItems(c.Context(), "profile", "business_image_id", "business_image_url", items)
 	return respond(c, 200, items, next)
 }
 

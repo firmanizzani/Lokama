@@ -1,6 +1,14 @@
 import { CatalogImage } from './Media';
 
-export function BusinessPhoto({ name, imageID }: { name: string; imageID?: string | null }) {
+export function BusinessPhoto({
+  name,
+  imageID,
+  imageURL,
+}: {
+  name: string;
+  imageID?: string | null;
+  imageURL?: string | null;
+}) {
   const initials = name
     .trim()
     .split(/\s+/)
@@ -12,6 +20,7 @@ export function BusinessPhoto({ name, imageID }: { name: string; imageID?: strin
     <CatalogImage
       kind="profile"
       imageID={imageID}
+      imageURL={imageURL}
       className="public-deal-photo"
       alt={`Foto usaha ${name}`}
       illustrationLabel

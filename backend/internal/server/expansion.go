@@ -68,6 +68,7 @@ func (a api) publicPlans(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	result = a.injectImageURLIntoJSONArray(c.Context(), "profile", "image_id", "image_url", result)
 	return respond(c, 200, result, "")
 }
 
@@ -83,6 +84,7 @@ func (a api) publicPlan(c fiber.Ctx) error {
 	if err != nil {
 		return tradeError(c, err)
 	}
+	result = a.injectImageURLIntoJSONObject(c.Context(), "profile", "image_id", "image_url", result)
 	return respond(c, 200, result, "")
 }
 
