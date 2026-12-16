@@ -143,7 +143,8 @@ body .public-pages .browse-page .browse-search input {
 }
 
 body .public-pages .directory-search .button,
-body .public-pages .browse-search .button {
+body .public-pages .browse-search .button,
+body .public-pages .opp-pub .opp-pub-search .button {
   min-width: 86px;
   min-height: 38px;
   padding: 0 16px;
@@ -175,6 +176,13 @@ body .public-pages .exp-pub .exp-pub-tab {
   font-size: 0.82rem;
   font-weight: 740;
   line-height: 1;
+}
+
+body .public-pages .directory-page .directory-positions > a:not([aria-current='page']),
+body .public-pages .directory-page .directory-positions > button:not([aria-pressed='true']) {
+  background: var(--pub-surface);
+  color: #211153;
+  box-shadow: 0 2px 6px #49258310;
 }
 
 body .public-pages .directory-page .directory-filter-pill,
@@ -311,6 +319,14 @@ body .public-pages .browse-page .browse-card:hover {
 
 body .public-pages .browse-page .browse-sidebar {
   padding: 18px;
+}
+
+body .public-pages .browse-page .browse-sidebar-body {
+  display: contents;
+}
+
+body .public-pages .browse-page .browse-filter-toggle {
+  display: none;
 }
 
 body .public-pages .browse-page .browse-filter-title svg {
@@ -597,31 +613,132 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
     font-size: 0.89rem;
   }
 
-  /* Directory UMKM: horizontal scroll tabs + clean 2-col dropdowns */
+  /* Compact mobile pills, tabs, search, and dropdowns across all public pages */
+  body .public-pages .directory-search,
+  body .public-pages .browse-search,
+  body .public-pages .opp-pub .opp-pub-search,
+  body .public-pages .exp-pub .exp-pub-search {
+    min-height: 40px;
+    border-radius: 13px;
+  }
+
+  body .public-pages .directory-search input,
+  body .public-pages .browse-search input,
+  body .public-pages .opp-pub .opp-pub-search input,
+  body .public-pages .exp-pub .exp-pub-search input {
+    min-height: 34px;
+    height: 34px;
+    font-size: 0.8rem;
+  }
+
+  body .public-pages .directory-search .button,
+  body .public-pages .browse-search .button,
+  body .public-pages .opp-pub .opp-pub-search .button {
+    min-width: 66px;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+  }
+
   body .public-pages .directory-page .directory-filter-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
+    margin-top: 10px;
   }
 
-  body .public-pages .directory-page .directory-positions {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+  body .public-pages .directory-page .directory-positions,
+  body .public-pages .browse-page .browse-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     width: 100%;
-    padding-bottom: 2px;
   }
 
-  body .public-pages .directory-page .directory-positions::-webkit-scrollbar {
-    display: none;
+  body .public-pages .directory-page .directory-positions > :is(a, button),
+  body .public-pages .browse-page .browse-roles > a,
+  body .public-pages .opp-pub .opp-pub-tab,
+  body .public-pages .exp-pub .exp-pub-tab {
+    min-height: 32px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  body .public-pages .directory-page .directory-positions > :is(a, button) > svg,
+  body .public-pages .opp-pub .opp-pub-tab > svg,
+  body .public-pages .exp-pub .exp-pub-tab > svg {
+    width: 13px;
+    height: 13px;
   }
 
   body .public-pages .directory-page .directory-selects {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.02fr) minmax(0, 0.83fr);
+    gap: 5px;
     width: 100%;
+  }
+
+  body .public-pages .directory-page .directory-filter-pill,
+  body .public-pages .browse-page .browse-sort-pill,
+  body .public-pages .opp-pub .opp-pub-select,
+  body .public-pages .exp-pub .exp-pub-select,
+  body .public-pages .public-map .map-filter-pill {
+    min-height: 33px;
+    padding: 0 7px;
+    gap: 3px;
+    font-size: 0.68rem;
+  }
+
+  body .public-pages .directory-page .directory-filter-pill > select,
+  body .public-pages .browse-page .browse-sort-pill > select,
+  body .public-pages .opp-pub .opp-pub-select > select,
+  body .public-pages .exp-pub .exp-pub-select > select,
+  body .public-pages .public-map .map-filter-pill > select {
+    min-height: 31px;
+    height: 31px;
+    font-size: 0.68rem;
+    text-overflow: ellipsis;
+  }
+
+  body .public-pages .directory-page .directory-filter-pill > svg,
+  body .public-pages .browse-page .browse-sort-pill > svg,
+  body .public-pages .opp-pub .opp-pub-select > svg,
+  body .public-pages .exp-pub .exp-pub-select > svg,
+  body .public-pages .public-map .map-filter-pill > svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  body .public-pages .public-map .map-filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  body .public-pages .public-map .map-filter-pill {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  body .public-pages .public-map .map-filter-pill > select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  body .public-pages .public-map .map-reset,
+  body .public-pages .public-map .map-area-reset {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  body .public-pages .public-map .map-location-status {
+    font-size: 0.74rem;
+    line-height: 1.35;
   }
 
   body .public-pages .directory-page .directory-filter-pill {
@@ -633,6 +750,66 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
     width: 100%;
     max-width: none;
     min-width: 0;
+  }
+
+  body .public-pages .browse-page .browse-sidebar {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  body .public-pages .browse-page .browse-filter-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+
+  body .public-pages .browse-page .browse-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid #ded4f8;
+    border-radius: 999px;
+    background: #f4effe;
+    color: var(--primary);
+    font-size: 0.74rem;
+    font-weight: 720;
+  }
+
+  body .public-pages .browse-page .browse-sidebar.is-open .browse-filter-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  body .public-pages .browse-page .browse-sidebar-body {
+    display: none;
+  }
+
+  body .public-pages .browse-page .browse-sidebar.is-open .browse-sidebar-body {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 10px;
+    padding-top: 6px;
+    border-top: 1px solid #ece6fa;
+  }
+
+  body .public-pages .browse-page .browse-category-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 8px;
+  }
+
+  body .public-pages .browse-page .browse-category-options label {
+    min-height: 32px;
+    font-size: 0.78rem;
+  }
+
+  body .public-pages .browse-page .browse-price-filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 2px;
   }
 
   body .public-pages .directory-page .directory-card-footer {
@@ -697,17 +874,42 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
     font-size: 1rem;
   }
 
-  body .public-pages .browse-page .browse-category-options,
-  body .public-pages .browse-page .browse-price-filter {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  body .public-pages .directory-page .directory-selects {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   body .public-pages .directory-page .directory-profile {
     width: 100%;
+  }
+
+  body .public-pages .opp-pub .opp-pub-tabs,
+  body .public-pages .exp-pub .exp-pub-tabs,
+  body .public-pages .browse-page .browse-roles {
+    width: 100%;
+    gap: 5px;
+  }
+
+  body .public-pages .opp-pub .opp-pub-tab,
+  body .public-pages .exp-pub .exp-pub-tab,
+  body .public-pages .browse-page .browse-roles > a {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 7px;
+    gap: 3px;
+    font-size: 0.65rem;
+  }
+
+  body .public-pages .opp-pub .opp-pub-tab > svg,
+  body .public-pages .exp-pub .exp-pub-tab > svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  body .public-pages .directory-page .directory-positions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body .public-pages .directory-page .directory-positions > :is(a, button) {
+    justify-content: center;
   }
 }
 

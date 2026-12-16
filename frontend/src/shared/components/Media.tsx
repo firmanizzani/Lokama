@@ -11,7 +11,7 @@ const maxImageSize = 2 * 1024 * 1024;
 export const isDemoIllustration = (id?: string | null) => Boolean(id?.startsWith('d3a0f070'));
 
 const maxMediaBatchSize = 60;
-const mediaBatchDelayMs = 12;
+const mediaBatchDelayMs = 4;
 
 type MediaBatchWaiter = {
   resolve: (url: string) => void;
@@ -127,6 +127,7 @@ export function CatalogImage({
   illustrationLabel?: boolean;
 }) {
   const [failedURL, setFailedURL] = useState('');
+  const [loadedURL, setLoadedURL] = useState('');
   const [retriedID, setRetriedID] = useState('');
   const scope = token ? 'private' : 'public';
   const link = useQuery({
@@ -137,6 +138,8 @@ export function CatalogImage({
     gcTime: 20 * 60_000,
   });
   const src = !imageID ? '' : (link.data ?? '');
+  const isWaitingForLink = Boolean(imageID) && link.isPending && !src;
+  const isImageReady = Boolean(src) && loadedURL === src;
   return (
     <span
       className={className}
@@ -144,12 +147,25 @@ export function CatalogImage({
     >
       {src && failedURL !== src ? (
         <>
+          {!isImageReady && (
+            <span
+              className="media-loading-skeleton"
+              aria-hidden="true"
+            />
+          )}
           <img
+            ref={(el) => {
+              if (el?.complete && el.naturalWidth > 0 && loadedURL !== src) {
+                setLoadedURL(src);
+              }
+            }}
             src={src}
             alt={alt}
-            loading={token ? 'eager' : 'lazy'}
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
+            style={{ opacity: isImageReady ? 1 : 0, transition: 'opacity 140ms ease' }}
+            onLoad={() => setLoadedURL(src)}
             onError={() => {
               if (imageID && retriedID !== imageID) {
                 setRetriedID(imageID);
@@ -163,6 +179,11 @@ export function CatalogImage({
             <small className="illustration-label">Ilustrasi</small>
           )}
         </>
+      ) : isWaitingForLink ? (
+        <span
+          className="media-loading-skeleton"
+          aria-hidden="true"
+        />
       ) : (
         fallback
       )}

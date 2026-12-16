@@ -1627,3 +1627,23 @@ progress {
     transform: translateY(0);
   }
 }
+.media-loading-skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #ede8fb 25%, #f6f3fe 50%, #ede8fb 75%);
+  background-size: 200% 100%;
+  animation: lokama-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes lokama-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-loading-skeleton {
+    animation: none;
+  }
+}

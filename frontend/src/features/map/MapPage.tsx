@@ -627,7 +627,7 @@ export default function MapPage() {
         {locationError ||
           (origin
             ? 'Jarak dihitung dari lokasi Anda ke titik perkiraan UMKM.'
-            : 'Gunakan Lokasi Saya untuk melihat UMKM dalam radius pilihan Anda.')}
+            : 'Aktifkan Lokasi Saya untuk filter radius UMKM.')}
         {origin && (
           <button
             type="button"

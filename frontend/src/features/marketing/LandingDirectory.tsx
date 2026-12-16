@@ -116,7 +116,13 @@ export function LandingDirectory() {
             placeholder={products ? 'Cari produk lokal' : 'Cari nama usaha atau kota'}
             maxLength={100}
           />
-          <button type="submit">Cari</button>
+          <button type="submit">
+            <Search
+              size={15}
+              aria-hidden="true"
+            />
+            Cari
+          </button>
         </form>
         <div className="front-arrows">
           <button

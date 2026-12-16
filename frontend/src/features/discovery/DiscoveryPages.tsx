@@ -178,6 +178,7 @@ function BrowseCover({
 
 function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; children: ReactNode }) {
   const [params, setParams] = useSearchParams();
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = new URLSearchParams();
@@ -197,12 +198,7 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
   const activeCategory = params.get('category') || '';
   const filterKey = productMode ? 'category' : 'position';
   const roles = productMode
-    ? [
-        { label: 'Semua produk', value: '' },
-        { label: 'Makanan', value: 'makanan' },
-        { label: 'Minuman', value: 'minuman' },
-        { label: 'Kerajinan', value: 'kerajinan' },
-      ]
+    ? []
     : [
         { label: 'Semua UMKM', value: '' },
         { label: 'Produsen', value: 'producer' },
@@ -243,31 +239,51 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
             className="button primary"
             type="submit"
           >
+            <Search
+              size={15}
+              aria-hidden="true"
+            />
             Cari
           </button>
         </div>
-        <nav
-          className="browse-roles"
-          aria-label={productMode ? 'Kategori produk' : 'Jenis UMKM'}
-        >
-          {roles.map(({ label, value }) => (
-            <Link
-              key={value}
-              aria-current={(params.get(filterKey) || '') === value ? 'page' : undefined}
-              to={linkFor(value)}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="browse-sidebar">
+        {!productMode && (
+          <nav
+            className="browse-roles"
+            aria-label="Jenis UMKM"
+          >
+            {roles.map(({ label, value }) => (
+              <Link
+                key={value}
+                aria-current={(params.get(filterKey) || '') === value ? 'page' : undefined}
+                to={linkFor(value)}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <div className={mobileFilterOpen ? 'browse-sidebar is-open' : 'browse-sidebar'}>
           <div className="browse-filter-title">
             <SlidersHorizontal
               size={17}
               aria-hidden="true"
             />
             <h2>Filter {productMode ? 'produk' : 'usaha'}</h2>
+            <button
+              type="button"
+              className="browse-filter-toggle"
+              aria-expanded={mobileFilterOpen}
+              aria-label={mobileFilterOpen ? 'Tutup filter' : 'Buka filter'}
+              onClick={() => setMobileFilterOpen((v) => !v)}
+            >
+              <span>{mobileFilterOpen ? 'Tutup' : 'Buka'}</span>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+              />
+            </button>
           </div>
+          <div className="browse-sidebar-body">
           <fieldset className="browse-category-options">
             <legend>Kategori</legend>
             <label>
@@ -356,6 +372,7 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
                 Reset
               </button>
             )}
+          </div>
           </div>
         </div>
       </form>
@@ -586,16 +603,18 @@ export function Catalog() {
           <h1>{businessName ? 'Katalog ' + businessName : 'Katalog Produk'}</h1>
           <p>Lihat produk yang ditawarkan untuk kerja sama titip jual.</p>
         </div>
-        <Link
-          className="button outline"
-          to={businessSlug ? '/umkm/' + encodeURIComponent(businessSlug) : '/umkm'}
-        >
-          <Store
-            size={17}
-            aria-hidden="true"
-          />{' '}
-          {businessSlug ? 'Lihat profil usaha' : 'Jelajahi UMKM'}
-        </Link>
+        {businessSlug && (
+          <Link
+            className="button outline"
+            to={'/umkm/' + encodeURIComponent(businessSlug)}
+          >
+            <Store
+              size={17}
+              aria-hidden="true"
+            />{' '}
+            Lihat profil usaha
+          </Link>
+        )}
       </div>
       <BrowseLayout mode="product">
         <BrowseStatus

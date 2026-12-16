@@ -884,7 +884,12 @@
 
 @media (max-width: 720px) {
   .exp-pub-sim-fields {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .exp-pub-sim-fields > .exp-pub-field:last-child {
+    grid-column: 1 / -1;
   }
 
   .exp-pub-sim-body {
@@ -900,24 +905,38 @@
   }
 
   .exp-pub-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .exp-pub-tabs::-webkit-scrollbar {
-    display: none;
+  .exp-pub .exp-pub-tab {
+    min-height: 33px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .exp-pub .exp-pub-tab svg {
+    width: 13px;
+    height: 13px;
   }
 
   .exp-pub-notice {
+    width: 100%;
+    max-width: 100%;
     border-radius: 12px;
-    padding: 9px 12px;
+    padding: 8px 11px;
+    font-size: 0.75rem;
   }
 
   .exp-pub-toolbar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.02fr) minmax(0, 0.83fr);
+    gap: 5px;
+  }
+
+  .exp-pub-search {
+    grid-column: 1 / -1;
   }
 
   .exp-pub-card {
@@ -935,7 +954,79 @@
   }
 
   .exp-pub-panel {
-    padding: 18px 16px;
+    padding: 14px 12px;
+    border-radius: 16px;
+  }
+
+  .exp-pub-panel-head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .exp-pub-head-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .exp-pub-panel-head h2 {
+    font-size: 1.04rem;
+  }
+
+  .exp-pub-panel-head p {
+    font-size: 0.82rem;
+    margin-top: 2px;
+  }
+
+  .exp-pub-sim-note {
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .exp-pub-input-box {
+    min-height: 38px;
+  }
+
+  .exp-pub-partners-photo {
+    max-height: 165px;
+    border-radius: 12px;
+  }
+
+  .exp-pub-partners-copy h3 {
+    font-size: 1.06rem;
+  }
+
+  .exp-pub-partners-copy p {
+    font-size: 0.83rem;
+    line-height: 1.45;
+  }
+
+  .exp-pub-steps {
+    gap: 6px;
+  }
+
+  .exp-pub-step {
+    padding: 12px 14px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .exp-pub-step-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .exp-pub-step h4 {
+    font-size: 0.9rem;
+  }
+
+  .exp-pub-step p {
+    font-size: 0.8rem;
+    margin-top: 3px;
+    line-height: 1.42;
+  }
+
+  .exp-pub-step-arrow {
+    margin: -2px auto;
   }
 
   .exp-pub-pagination {

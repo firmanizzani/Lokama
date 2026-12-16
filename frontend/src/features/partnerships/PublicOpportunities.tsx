@@ -127,34 +127,6 @@ export function PublicOpportunities() {
         </p>
       </header>
 
-      <div className="opp-pub-action-bar">
-        <div
-          className="opp-pub-tabs"
-          role="tablist"
-          aria-label="Filter kebutuhan kemitraan"
-        >
-          {seekingTabs.map(({ id, label, Icon }) => {
-            const active = activeSeeking === id;
-            return (
-              <button
-                key={id || 'all'}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={active ? 'opp-pub-tab is-active' : 'opp-pub-tab'}
-                onClick={() => updateParam('seeking', id)}
-              >
-                <Icon
-                  size={16}
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       <form
         className="opp-pub-toolbar"
         onSubmit={submitSearch}
@@ -184,12 +156,45 @@ export function PublicOpportunities() {
             />
           </label>
           <button
-            className="button soft opp-pub-search-btn"
+            className="button primary opp-pub-search-btn"
             type="submit"
           >
+            <Search
+              size={15}
+              aria-hidden="true"
+            />
             Cari
           </button>
         </div>
+
+        <div className="opp-pub-filter-row">
+          <div
+            className="opp-pub-tabs"
+            role="tablist"
+            aria-label="Filter kebutuhan kemitraan"
+          >
+            {seekingTabs.map(({ id, label, Icon }) => {
+              const active = activeSeeking === id;
+              return (
+                <button
+                  key={id || 'all'}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={active ? 'opp-pub-tab is-active' : 'opp-pub-tab'}
+                  onClick={() => updateParam('seeking', id)}
+                >
+                  <Icon
+                    size={16}
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="opp-pub-selects">
 
         <label className="opp-pub-select">
           <Layers
@@ -266,6 +271,8 @@ export function PublicOpportunities() {
             aria-hidden="true"
           />
         </label>
+          </div>
+        </div>
       </form>
 
       <BrowseStatus

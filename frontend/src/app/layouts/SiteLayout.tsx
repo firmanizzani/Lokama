@@ -47,6 +47,21 @@ function MenuGroup({ title, links }: { title: string; links: [string, string][] 
   useEffect(() => {
     if (el.current) el.current.open = false;
   }, [location]);
+  useEffect(() => {
+    const closeOnOutside = (target: EventTarget | null) => {
+      if (el.current?.open && target instanceof Node && !el.current.contains(target)) {
+        el.current.open = false;
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => closeOnOutside(e.target);
+    const onFocusIn = (e: FocusEvent) => closeOnOutside(e.target);
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, []);
   const current = links.some(
     ([, to]) => location.pathname === to || location.pathname.startsWith(to + '/'),
   );
@@ -54,9 +69,6 @@ function MenuGroup({ title, links }: { title: string; links: [string, string][] 
     <details
       className={current ? 'menu-group current' : 'menu-group'}
       ref={el}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
-      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && e.currentTarget.open) {
           e.stopPropagation();

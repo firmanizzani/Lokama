@@ -129,13 +129,27 @@
   color: #fff;
 }
 
-/* Search & Filter Toolbar */
+/* Search & Filter Toolbar — aligned with directory-search & directory-filter-row */
 .opp-pub-toolbar {
   display: grid;
-  grid-template-columns: minmax(240px, 1.6fr) repeat(3, minmax(150px, 0.65fr));
-  align-items: center;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   margin-bottom: 18px;
+}
+
+.opp-pub-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.opp-pub-selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .opp-pub-search {
@@ -507,16 +521,6 @@
   }
 }
 
-@media (max-width: 980px) {
-  .opp-pub-toolbar {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .opp-pub-search {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 640px) {
   .opp-pub-action-bar {
     flex-direction: column;
@@ -525,15 +529,21 @@
   }
 
   .opp-pub-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .opp-pub-tabs::-webkit-scrollbar {
-    display: none;
+  .opp-pub .opp-pub-tab {
+    min-height: 33px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .opp-pub .opp-pub-tab svg {
+    width: 13px;
+    height: 13px;
   }
 
   .opp-pub-head-actions {
@@ -550,6 +560,20 @@
 
   .opp-pub-toolbar {
     grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .opp-pub-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .opp-pub-selects {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.02fr) minmax(0, 0.83fr);
+    gap: 5px;
+    width: 100%;
   }
 
   .opp-pub-card {
