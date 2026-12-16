@@ -154,6 +154,12 @@ body .public-pages .opp-pub .opp-pub-search .button {
   box-shadow: none;
 }
 
+body .public-pages .directory-search .button svg,
+body .public-pages .browse-search .button svg,
+body .public-pages .opp-pub .opp-pub-search .button svg {
+  color: #ffffff;
+}
+
 body .public-pages .directory-page .directory-filter-row {
   justify-content: space-between;
   margin-top: 14px;
