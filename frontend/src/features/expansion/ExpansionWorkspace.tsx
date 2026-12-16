@@ -550,8 +550,7 @@ export function DiscussionRoom({
   const action = useTradeAction(token);
   const data = room.data;
   const canRead =
-    data?.status === 'open' &&
-    data.has_report &&
+    data?.has_report &&
     (data.is_owner ||
       data.access.some(
         (r) => r.status === 'approved' && r.expires_at && new Date(r.expires_at) > new Date(),

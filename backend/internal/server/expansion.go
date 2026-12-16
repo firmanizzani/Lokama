@@ -486,7 +486,7 @@ func (a api) discussionReport(c fiber.Ctx) error {
 		return fail(c, 404, "NOT_FOUND", "Laporan tidak ditemukan.")
 	}
 	result, err := readJSON(a.store.pool.QueryRow(c.Context(), `SELECT (SELECT jsonb_build_object('title',x.title,'mode','simulation','facts',x.facts) FROM lokama.expansion_snapshots x WHERE x.plan_id=d.plan_id)`+
-		discussionSource+` AND d.id=$2::uuid AND d.status='open' AND (b.owner_id=$1::uuid OR EXISTS(
+		discussionSource+` AND d.id=$2::uuid AND (b.owner_id=$1::uuid OR EXISTS(
   SELECT 1 FROM lokama.expansion_access r JOIN lokama.expansion_snapshots s ON s.id=r.snapshot_id
   WHERE r.discussion_id=d.id AND s.plan_id=d.plan_id AND r.status='approved' AND r.expires_at>now()))`, actor.UserID, id))
 	// Snapshot is tied to the same plan and can only be reached through an approved grant.
@@ -511,7 +511,8 @@ func (a api) saveOutcome(c fiber.Ctx) error {
 		return fail(c, 422, "VALIDATION_FAILED", "Pilih hasil penjajakan dan catat langkah berikutnya.")
 	}
 	return a.mutateAs(c, actor, "expansion.outcome."+id, in, 201, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
-		if _, err := lockDiscussion(ctx, tx, id, actor.UserID); err != nil {
+		owner, err := lockDiscussion(ctx, tx, id, actor.UserID)
+		if err != nil {
 			return nil, err
 		}
 		result, err := readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.discussion_outcomes AS v(discussion_id,actor_user_id,outcome,note)
@@ -521,6 +522,20 @@ func (a api) saveOutcome(c fiber.Ctx) error {
 		}
 		if in.Outcome == "closed" {
 			_, err = tx.Exec(ctx, `UPDATE lokama.expansion_discussions SET status='closed' WHERE id=$1::uuid`, id)
+			if err != nil {
+				return nil, err
+			}
+			// A finished exploration settles every report request still waiting
+			// so it cannot stay pending once the room is closed. Only the owner
+			// closing the room may grant access; a partner closing rejects it.
+			if owner {
+				_, err = tx.Exec(ctx, `UPDATE lokama.expansion_access SET status='approved',decided_at=now(),
+   expires_at=now()+make_interval(days=>14)
+   WHERE discussion_id=$1::uuid AND status='requested'`, id)
+			} else {
+				_, err = tx.Exec(ctx, `UPDATE lokama.expansion_access SET status='rejected',decided_at=now()
+   WHERE discussion_id=$1::uuid AND status='requested'`, id)
+			}
 		}
 		return result, err
 	})

@@ -182,7 +182,9 @@ DO $$ DECLARE x record; b record; plan uuid; funding bigint; BEGIN
   INSERT INTO lokama.expansion_discussions(id,plan_id,partner_user_id,status,created_at) VALUES(pg_temp.activity_id('discussion-'||x.user_id||'-'||b.id),plan,x.user_id,'open',now()-interval '10 days') ON CONFLICT DO NOTHING;
  END LOOP;
 END $$;
-CREATE TEMP TABLE activity_rooms ON COMMIT DROP AS SELECT d.*,p.business_id,b.owner_id,b.name business_name,i.name investor_name,p.funding_need,row_number() OVER(ORDER BY d.partner_user_id,b.name)::int seq FROM lokama.expansion_discussions d JOIN lokama.expansion_plans p ON p.id=d.plan_id JOIN activity_shops b ON b.id=p.business_id JOIN activity_investors i ON i.user_id=d.partner_user_id;
+-- Only open rooms: attaching access and outcomes to rooms that investor-demo
+-- already closed would leave pending requests and stale results on finished work.
+CREATE TEMP TABLE activity_rooms ON COMMIT DROP AS SELECT d.*,p.business_id,b.owner_id,b.name business_name,i.name investor_name,p.funding_need,row_number() OVER(ORDER BY d.partner_user_id,b.name)::int seq FROM lokama.expansion_discussions d JOIN lokama.expansion_plans p ON p.id=d.plan_id JOIN activity_shops b ON b.id=p.business_id JOIN activity_investors i ON i.user_id=d.partner_user_id WHERE d.status='open';
 INSERT INTO lokama.expansion_snapshots(id,plan_id,title,facts,created_at)
 SELECT pg_temp.activity_id('snapshot-'||r.plan_id),r.plan_id,'Ringkasan penjualan dan distribusi',jsonb_build_object('period_start',current_date-29,'period_end',current_date,
  'own_sales',COALESCE((SELECT sum(a.quantity*a.unit_sale_price) FROM lokama.sale_allocations a JOIN lokama.sales s ON s.id=a.sale_id WHERE s.retailer_id=r.business_id AND a.shipment_id IS NULL AND (s.created_at AT TIME ZONE 'Asia/Jakarta')::date>=current_date-29),0),

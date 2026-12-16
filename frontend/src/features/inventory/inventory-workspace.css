@@ -574,7 +574,7 @@
   backdrop-filter: blur(3px);
 }
 body:has(.inventory-modal[open]) {
-  overflow: hidden;
+  overflow: clip;
 }
 .inventory-modal > header {
   display: flex;

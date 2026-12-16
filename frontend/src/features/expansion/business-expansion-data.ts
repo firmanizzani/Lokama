@@ -87,7 +87,6 @@ export function canReadExpansionReport(
   now = Date.now(),
 ) {
   return (
-    thread.status === 'open' &&
     thread.has_report &&
     thread.access.some(
       (entry) =>

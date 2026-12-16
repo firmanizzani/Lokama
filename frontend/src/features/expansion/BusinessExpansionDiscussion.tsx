@@ -65,7 +65,7 @@ export function BusinessExpansionDiscussion({
     path + '/report',
     token,
     accountID,
-    Boolean(showReport && data?.is_owner && data.status === 'open' && data.has_report),
+    Boolean(showReport && data?.is_owner && data.has_report),
   );
   const expired =
     grant?.status === 'approved' &&
@@ -222,7 +222,7 @@ export function BusinessExpansionDiscussion({
                     Kelola Akses
                   </button>
                 </div>
-                {data.has_report && data.status === 'open' && (
+                {data.has_report && (
                   <button
                     className="business-expansion-text-button"
                     type="button"
@@ -231,7 +231,7 @@ export function BusinessExpansionDiscussion({
                     {showReport ? 'Tutup ringkasan laporan' : 'Lihat ringkasan laporan usaha'}
                   </button>
                 )}
-                {showReport && data.status === 'open' && (
+                {showReport && (
                   <BrowseStatus
                     loading={report.isPending}
                     error={report.error}

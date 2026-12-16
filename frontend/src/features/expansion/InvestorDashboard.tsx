@@ -1421,7 +1421,9 @@ export function InvestorDashboard({
                                 <Status status={item.status} />,
                                 <div className="investor-cell-actions">
                                   {link(item.item, 'Diskusi')}
-                                  {item.status === 'approved' && item.item.status === 'open' && (
+                                  {item.status === 'approved' &&
+                                    item.expires_at &&
+                                    Date.parse(item.expires_at) > Date.now() && (
                                     <button
                                       type="button"
                                       className="investor-link investor-report-btn"
@@ -1499,7 +1501,8 @@ export function InvestorDashboard({
                   (() => {
                     const historyRows = history.map((item) => ({
                       ...item,
-                      status: item.outcome?.outcome ?? item.status,
+                      status:
+                        item.status === 'closed' ? 'closed' : (item.outcome?.outcome ?? item.status),
                     }));
                     const visible = historyRows.filter(
                       (item) => filter === 'all' || item.status === filter,

@@ -623,7 +623,7 @@
   backdrop-filter: blur(3px);
 }
 body:has(.business-expansion-modal[open]) {
-  overflow: hidden;
+  overflow: clip;
 }
 .business-expansion-modal > header {
   display: flex;
