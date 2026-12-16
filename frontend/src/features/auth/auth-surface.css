@@ -464,6 +464,27 @@
   box-shadow: none;
   opacity: 0.72;
 }
+.login-panel .login-google-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.login-panel .login-google-wrap:hover .button.login-google:not(:disabled) {
+  background: #eee8fc;
+}
+.login-panel .login-google-gis-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.001;
+  transform: scale(1.25, 1.2);
+}
+.login-panel .login-google-gis-overlay.is-disabled {
+  pointer-events: none;
+}
 .login-panel .auth-surface-footer {
   margin-top: 19px;
 }

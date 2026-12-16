@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Notice } from '../../shared/components/Notice';
 import { supabase } from './session';
@@ -9,12 +9,6 @@ const {
   VITE_GOOGLE_CLIENT_ID: googleClientID,
 } = import.meta.env;
 
-type GooglePromptNotification = {
-  isNotDisplayed: () => boolean;
-  isSkippedMoment: () => boolean;
-  isDismissedMoment: () => boolean;
-};
-
 type GoogleIdentityAPI = {
   accounts: {
     id: {
@@ -24,7 +18,18 @@ type GoogleIdentityAPI = {
         nonce?: string;
         use_fedcm_for_prompt?: boolean;
       }) => void;
-      prompt: (listener?: (notification: GooglePromptNotification) => void) => void;
+      renderButton: (
+        parent: HTMLElement,
+        options: {
+          type?: 'standard' | 'icon';
+          theme?: 'outline' | 'filled_blue' | 'filled_black';
+          size?: 'large' | 'medium' | 'small';
+          text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+          shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+          locale?: string;
+          width?: number;
+        },
+      ) => void;
     };
   };
 };
@@ -79,7 +84,9 @@ async function createNoncePair(): Promise<{ raw: string; hashed: string }> {
 
 export function GoogleLogin({ disabled }: { disabled: boolean }) {
   const [pending, setPending] = useState(false);
+  const [gisReady, setGisReady] = useState(false);
   const [error, setError] = useState('');
+  const gisContainerRef = useRef<HTMLDivElement>(null);
   const provider = useQuery({
     queryKey: ['auth-provider', 'google'],
     enabled: Boolean(authURL && authKey),
@@ -98,69 +105,75 @@ export function GoogleLogin({ disabled }: { disabled: boolean }) {
   const available = Boolean(provider.data);
 
   useEffect(() => {
-    if (available && googleClientID) {
-      void loadGoogleIdentity().catch(() => undefined);
+    if (!available || !googleClientID || disabled) {
+      setGisReady(false);
+      return;
     }
-  }, [available]);
-
-  async function signInWithRedirectFallback() {
-    if (!supabase) return;
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + '/app' },
-    });
-    if (signInError) throw signInError;
-  }
+    let active = true;
+    void Promise.all([loadGoogleIdentity(), createNoncePair()])
+      .then(([gis, { raw: rawNonce, hashed: hashedNonce }]) => {
+        const container = gisContainerRef.current;
+        if (!active || !container) return;
+        gis.accounts.id.initialize({
+          client_id: googleClientID,
+          nonce: hashedNonce,
+          use_fedcm_for_prompt: true,
+          callback: (response) => {
+            if (!response.credential || !supabase) {
+              setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+              setPending(false);
+              return;
+            }
+            setPending(true);
+            setError('');
+            void supabase.auth
+              .signInWithIdToken({
+                provider: 'google',
+                token: response.credential,
+                nonce: rawNonce,
+              })
+              .then(({ error: tokenError }) => {
+                if (tokenError) {
+                  setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+                  setPending(false);
+                }
+              })
+              .catch(() => {
+                setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
+                setPending(false);
+              });
+          },
+        });
+        container.innerHTML = '';
+        gis.accounts.id.renderButton(container, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          shape: 'rectangular',
+          text: 'signin_with',
+          locale: 'id',
+          width: 400,
+        });
+        setGisReady(true);
+      })
+      .catch(() => {
+        if (active) setGisReady(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [available, disabled]);
 
   async function signIn() {
     if (!supabase || !available || disabled || pending) return;
     setPending(true);
     setError('');
     try {
-      if (!googleClientID) {
-        await signInWithRedirectFallback();
-        return;
-      }
-      const gis = await loadGoogleIdentity();
-      const { raw: rawNonce, hashed: hashedNonce } = await createNoncePair();
-      gis.accounts.id.initialize({
-        client_id: googleClientID,
-        nonce: hashedNonce,
-        use_fedcm_for_prompt: true,
-        callback: (response) => {
-          if (!response.credential || !supabase) {
-            setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
-            setPending(false);
-            return;
-          }
-          void supabase.auth
-            .signInWithIdToken({
-              provider: 'google',
-              token: response.credential,
-              nonce: rawNonce,
-            })
-            .then(({ error: tokenError }) => {
-              if (tokenError) {
-                setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
-                setPending(false);
-              }
-            })
-            .catch(() => {
-              setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
-              setPending(false);
-            });
-        },
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + '/app' },
       });
-      gis.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          void signInWithRedirectFallback().catch(() => {
-            setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
-            setPending(false);
-          });
-        } else if (notification.isDismissedMoment()) {
-          setPending(false);
-        }
-      });
+      if (signInError) throw signInError;
     } catch {
       setError('Masuk dengan Google belum berhasil. Coba lagi atau masuk dengan email.');
       setPending(false);
@@ -170,39 +183,52 @@ export function GoogleLogin({ disabled }: { disabled: boolean }) {
   return (
     <>
       <div className="login-divider">atau</div>
-      <button
-        type="button"
-        className="button login-google"
-        disabled={disabled || !available || pending}
-        aria-describedby={!provider.isPending && !available ? 'google-login-status' : undefined}
-        title={!provider.isPending && !available ? 'Login Google belum aktif' : undefined}
-        onClick={() => void signIn()}
-      >
-        <svg
-          viewBox="0 0 48 48"
-          width={25}
-          height={25}
-          aria-hidden="true"
+      <div className="login-google-wrap">
+        <button
+          type="button"
+          className="button login-google"
+          disabled={disabled || !available || pending}
+          aria-describedby={!provider.isPending && !available ? 'google-login-status' : undefined}
+          title={!provider.isPending && !available ? 'Login Google belum aktif' : undefined}
+          onClick={() => void signIn()}
         >
-          <path
-            fill="#4285f4"
-            d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.5 9.5 0 0 1-4.1 6.1v5h6.6c3.8-3.5 6.1-8.6 6.1-14.7Z"
+          <svg
+            viewBox="0 0 48 48"
+            width={25}
+            height={25}
+            aria-hidden="true"
+          >
+            <path
+              fill="#4285f4"
+              d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.5 9.5 0 0 1-4.1 6.1v5h6.6c3.8-3.5 6.1-8.6 6.1-14.7Z"
+            />
+            <path
+              fill="#34a853"
+              d="M24 44c5.4 0 10-1.8 13.3-4.9l-6.6-5c-1.8 1.2-4 1.9-6.7 1.9-5.2 0-9.6-3.5-11.2-8.2H6v5.2A20 20 0 0 0 24 44Z"
+            />
+            <path
+              fill="#fbbc05"
+              d="M12.8 27.8a12 12 0 0 1 0-7.6V15H6a20 20 0 0 0 0 18l6.8-5.2Z"
+            />
+            <path
+              fill="#ea4335"
+              d="M24 12c2.9 0 5.4 1 7.4 2.9l5.6-5.6A19 19 0 0 0 24 4 20 20 0 0 0 6 15l6.8 5.2C14.4 15.5 18.8 12 24 12Z"
+            />
+          </svg>
+          {pending ? 'Menghubungkan…' : 'Masuk dengan Google'}
+        </button>
+        {googleClientID && available && (
+          <div
+            ref={gisContainerRef}
+            aria-hidden="true"
+            className={
+              gisReady && !pending && !disabled
+                ? 'login-google-gis-overlay'
+                : 'login-google-gis-overlay is-disabled'
+            }
           />
-          <path
-            fill="#34a853"
-            d="M24 44c5.4 0 10-1.8 13.3-4.9l-6.6-5c-1.8 1.2-4 1.9-6.7 1.9-5.2 0-9.6-3.5-11.2-8.2H6v5.2A20 20 0 0 0 24 44Z"
-          />
-          <path
-            fill="#fbbc05"
-            d="M12.8 27.8a12 12 0 0 1 0-7.6V15H6a20 20 0 0 0 0 18l6.8-5.2Z"
-          />
-          <path
-            fill="#ea4335"
-            d="M24 12c2.9 0 5.4 1 7.4 2.9l5.6-5.6A19 19 0 0 0 24 4 20 20 0 0 0 6 15l6.8 5.2C14.4 15.5 18.8 12 24 12Z"
-          />
-        </svg>
-        {pending ? 'Menghubungkan…' : 'Masuk dengan Google'}
-      </button>
+        )}
+      </div>
       {!provider.isPending && !available && (
         <span
           id="google-login-status"
