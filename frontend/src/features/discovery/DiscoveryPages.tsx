@@ -144,18 +144,24 @@ function Pager({ next }: { next?: string }) {
 function BrowseCover({
   kind,
   imageID,
+  imageURL,
   source,
   name,
+  priority = false,
 }: {
   kind: 'profile' | 'product';
   imageID?: string | null;
+  imageURL?: string | null;
   source: string;
   name: string;
+  priority?: boolean;
 }) {
   return (
     <CatalogImage
       kind={kind}
       imageID={imageID}
+      imageURL={imageURL}
+      priority={priority}
       className="browse-cover"
       illustrationLabel
       alt={(kind === 'profile' ? 'Foto usaha ' : 'Foto produk ') + name}
@@ -399,6 +405,7 @@ export function BusinessCard({
         <BrowseCover
           kind="profile"
           imageID={business.image_id}
+          imageURL={business.image_url}
           source={shopIllustration(business)}
           name={business.name}
         />
@@ -598,6 +605,7 @@ function ProductCards({ products, view = 'grid' }: { products: Product[]; view?:
           <BrowseCover
             kind="product"
             imageID={product.image_id}
+            imageURL={product.image_url}
             name={product.name}
             source={productIllustration(product.name, product.category)}
           />
@@ -740,8 +748,10 @@ export function BusinessDetail() {
                 <BrowseCover
                   kind="profile"
                   imageID={business.data.image_id}
+                  imageURL={business.data.image_url}
                   source={shopIllustration(business.data)}
                   name={business.data.name}
+                  priority
                 />
                 {(business.data.supplies_products || business.data.accepts_consignment) && (
                   <div className="biz-detail-role-badges">

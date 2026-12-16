@@ -115,7 +115,12 @@ func newAppWithAPI(a api) *fiber.App {
 		c.SetContext(ctx)
 		c.Set("Cache-Control", "no-store")
 		c.Set("X-Content-Type-Options", "nosniff")
-		return c.Next()
+		err := c.Next()
+		if err == nil && c.Method() == http.MethodGet && c.Get("Authorization") == "" &&
+			c.Response().StatusCode() < 400 && isPublicCacheablePath(c.Path()) {
+			c.Set("Cache-Control", "public, max-age=30, stale-while-revalidate=120")
+		}
+		return err
 	})
 	v1 := app.Group("/api/v1")
 	v1.Get("/health", func(c fiber.Ctx) error { return respond(c, 200, fiber.Map{"status": "ok"}, "") })
@@ -144,6 +149,23 @@ func newAppWithAPI(a api) *fiber.App {
 	a.registerPlatform(v1)
 	a.registerAdmin(v1)
 	return app
+}
+
+func isPublicCacheablePath(path string) bool {
+	switch path {
+	case "/api/v1/businesses",
+		"/api/v1/products/public",
+		"/api/v1/map/businesses",
+		"/api/v1/map/filters",
+		"/api/v1/discovery/stats",
+		"/api/v1/discovery/cities",
+		"/api/v1/categories",
+		"/api/v1/opportunities",
+		"/api/v1/expansion/plans":
+		return true
+	default:
+		return strings.HasPrefix(path, "/api/v1/businesses/") && !strings.HasSuffix(path, "/contact") && path != "/api/v1/businesses/me"
+	}
 }
 
 func httpCode(status int) string {
@@ -243,6 +265,11 @@ func (a api) ownBusiness(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if result.ImageID != nil && *result.ImageID != "" {
+		if urls := a.signPublicImageMap(c.Context(), "profile", []string{*result.ImageID}); urls != nil {
+			result.ImageURL = urls[*result.ImageID]
+		}
+	}
 	return respond(c, 200, result, "")
 }
 
@@ -339,6 +366,11 @@ func (a api) detail(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if result.ImageID != nil && *result.ImageID != "" {
+		if urls := a.signPublicImageMap(c.Context(), "profile", []string{*result.ImageID}); urls != nil {
+			result.ImageURL = urls[*result.ImageID]
+		}
+	}
 	return respond(c, 200, result, "")
 }
 
@@ -377,6 +409,19 @@ func (a api) directory(c fiber.Ctx) error {
 	}
 	if items == nil {
 		items = []directoryBusiness{}
+	}
+	imageIDs := make([]string, 0, len(items))
+	for _, item := range items {
+		if item.ImageID != nil && *item.ImageID != "" {
+			imageIDs = append(imageIDs, *item.ImageID)
+		}
+	}
+	if urls := a.signPublicImageMap(c.Context(), "profile", imageIDs); urls != nil {
+		for i := range items {
+			if items[i].ImageID != nil {
+				items[i].ImageURL = urls[*items[i].ImageID]
+			}
+		}
 	}
 	return respond(c, 200, items, next)
 }

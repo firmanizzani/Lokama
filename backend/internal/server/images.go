@@ -384,3 +384,34 @@ func cutObjectKey(object string) (string, string, bool) {
 	}
 	return "", "", false
 }
+
+func (a api) signPublicImageMap(ctx context.Context, kind string, ids []string) map[string]string {
+	if a.storage == nil || len(ids) == 0 || (kind != "profile" && kind != "product") {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(ids))
+	objects := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if !imageIDPattern.MatchString(id) {
+			continue
+		}
+		if _, ok := seen[id]; !ok {
+			seen[id] = struct{}{}
+			objects = append(objects, kind+"/"+id)
+		}
+	}
+	if len(objects) == 0 {
+		return nil
+	}
+	signed := a.storage.signedObjectLinks(ctx, imageBucket, objects)
+	if len(signed) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(signed))
+	for object, link := range signed {
+		if _, id, ok := cutObjectKey(object); ok && link != "" {
+			out[id] = link
+		}
+	}
+	return out
+}

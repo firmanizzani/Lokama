@@ -39,6 +39,7 @@ type publicBusiness struct {
 	Slug                string  `json:"slug"`
 	Category            string  `json:"category"`
 	ImageID             *string `json:"image_id,omitempty"`
+	ImageURL            string  `json:"image_url,omitempty"`
 	businessInput
 }
 

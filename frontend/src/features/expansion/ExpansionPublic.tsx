@@ -365,6 +365,27 @@ function ExpansionPartnersPanel({ onBrowse }: { onBrowse: () => void }) {
   );
 }
 
+const expansionCacheKey = 'lokama:expansion:plans:v1';
+const expansionCacheTTL = 5 * 60 * 1000;
+
+function readExpansionCache(): { data: PublicPlan[]; updatedAt: number } | undefined {
+  try {
+    const raw = sessionStorage.getItem(expansionCacheKey);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { data?: PublicPlan[]; updatedAt?: number };
+    if (
+      !Array.isArray(parsed?.data) ||
+      typeof parsed.updatedAt !== 'number' ||
+      Date.now() - parsed.updatedAt > expansionCacheTTL
+    ) {
+      return undefined;
+    }
+    return { data: parsed.data, updatedAt: parsed.updatedAt };
+  } catch {
+    return undefined;
+  }
+}
+
 export function ExpansionPublic() {
   const [view, setView] = useState<ExpansionTabID>('plans');
   const [queryText, setQueryText] = useState('');
@@ -373,9 +394,23 @@ export function ExpansionPublic() {
   const [sortOrder, setSortOrder] = useState<'' | 'newest' | 'oldest' | 'name'>('');
   const [page, setPage] = useState(1);
 
+  const cachedPlans = useMemo(() => readExpansionCache(), []);
   const plans = useQuery({
     queryKey: ['discovery', 'expansion'],
-    queryFn: ({ signal }) => api<PublicPlan[]>('/expansion/plans', { signal }).then((r) => r.data),
+    queryFn: async ({ signal }) => {
+      const res = await api<PublicPlan[]>('/expansion/plans', { signal });
+      try {
+        sessionStorage.setItem(
+          expansionCacheKey,
+          JSON.stringify({ data: res.data, updatedAt: Date.now() }),
+        );
+      } catch {
+        // Ignore storage quota errors in restricted browsing contexts.
+      }
+      return res.data;
+    },
+    initialData: cachedPlans?.data,
+    initialDataUpdatedAt: cachedPlans?.updatedAt,
   });
   const categoriesQuery = useCategories();
   const categories = categoriesQuery.data?.length ? categoriesQuery.data : fallbackCategories;

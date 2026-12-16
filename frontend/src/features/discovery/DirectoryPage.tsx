@@ -53,6 +53,7 @@ function DirectoryCard({ business }: { business: DirectoryBusiness }) {
       <CatalogImage
         kind="profile"
         imageID={business.image_id}
+        imageURL={business.image_url}
         className="directory-cover"
         illustrationLabel
         alt={`Foto usaha ${business.name}`}

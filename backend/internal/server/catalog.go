@@ -47,6 +47,7 @@ type catalogItem struct {
 	ImageID      *string   `json:"image_id,omitempty"`
 	PublicPrice  *int64    `json:"public_price,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
+	ImageURL     string    `json:"image_url,omitempty" db:"-"`
 }
 
 const ownProductColumns = "p.id::text, p.name, p.sku, p.category, p.unit, p.price_amount, p.visibility, p.archived, p.version, p.image_id"
@@ -368,6 +369,19 @@ func (a api) catalog(c fiber.Ctx) error {
 		items = items[:20]
 		next = items[19].ID
 	}
+	imageIDs := make([]string, 0, len(items))
+	for _, item := range items {
+		if item.ImageID != nil && *item.ImageID != "" {
+			imageIDs = append(imageIDs, *item.ImageID)
+		}
+	}
+	if urls := a.signPublicImageMap(c.Context(), "product", imageIDs); urls != nil {
+		for i := range items {
+			if items[i].ImageID != nil {
+				items[i].ImageURL = urls[*items[i].ImageID]
+			}
+		}
+	}
 	return respond(c, 200, items, next)
 }
 
@@ -383,6 +397,7 @@ type mapPoint struct {
 	Producer            bool      `json:"supplies_products"`
 	Retailer            bool      `json:"accepts_consignment"`
 	CreatedAt           time.Time `json:"created_at"`
+	ImageURL            string    `json:"image_url,omitempty" db:"-"`
 }
 
 type publicMapCache struct {
@@ -459,6 +474,19 @@ func (a api) mapBusinesses(c fiber.Ctx) error {
 	}
 	if items == nil {
 		items = []mapPoint{}
+	}
+	imageIDs := make([]string, 0, len(items))
+	for _, item := range items {
+		if item.ImageID != nil && *item.ImageID != "" {
+			imageIDs = append(imageIDs, *item.ImageID)
+		}
+	}
+	if urls := a.signPublicImageMap(c.Context(), "profile", imageIDs); urls != nil {
+		for i := range items {
+			if items[i].ImageID != nil {
+				items[i].ImageURL = urls[*items[i].ImageID]
+			}
+		}
 	}
 	if isDefault && a.mapCache != nil {
 		a.mapCache.mu.Lock()

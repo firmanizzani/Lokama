@@ -112,34 +112,37 @@ function requestBatchedMediaLink(kind: ImageKind, id: string, token?: string): P
 export function CatalogImage({
   kind,
   imageID,
+  imageURL,
   token,
   className,
   alt = '',
   fallback,
   illustrationLabel = false,
+  priority = false,
 }: {
   kind: ImageKind;
   imageID?: string | null;
+  imageURL?: string | null;
   token?: string;
   className?: string;
   alt?: string;
   fallback?: ReactNode;
   illustrationLabel?: boolean;
+  priority?: boolean;
 }) {
   const [failedURL, setFailedURL] = useState('');
-  const [loadedURL, setLoadedURL] = useState('');
   const [retriedID, setRetriedID] = useState('');
   const scope = token ? 'private' : 'public';
+  const hasDirectURL = Boolean(imageURL) && retriedID !== imageID;
   const link = useQuery({
     queryKey: ['media', scope, kind, imageID],
-    enabled: Boolean(imageID),
+    enabled: Boolean(imageID) && !hasDirectURL,
     queryFn: () => requestBatchedMediaLink(kind, imageID!, token),
     staleTime: 10 * 60_000,
     gcTime: 20 * 60_000,
   });
-  const src = !imageID ? '' : (link.data ?? '');
-  const isWaitingForLink = Boolean(imageID) && link.isPending && !src;
-  const isImageReady = Boolean(src) && loadedURL === src;
+  const src = !imageID ? '' : hasDirectURL ? imageURL! : (link.data ?? '');
+  const isWaitingForLink = Boolean(imageID) && !hasDirectURL && link.isPending && !src;
   return (
     <span
       className={className ? 'lokama-media-frame ' + className : 'lokama-media-frame'}
@@ -147,25 +150,12 @@ export function CatalogImage({
     >
       {src && failedURL !== src ? (
         <>
-          {!isImageReady && (
-            <span
-              className="media-loading-skeleton"
-              aria-hidden="true"
-            />
-          )}
           <img
-            ref={(el) => {
-              if (el?.complete && el.naturalWidth > 0 && loadedURL !== src) {
-                setLoadedURL(src);
-              }
-            }}
             src={src}
             alt={alt}
-            loading="eager"
+            loading={priority || token ? 'eager' : 'lazy'}
             decoding="async"
             referrerPolicy="no-referrer"
-            style={{ opacity: isImageReady ? 1 : 0, transition: 'opacity 140ms ease' }}
-            onLoad={() => setLoadedURL(src)}
             onError={() => {
               if (imageID && retriedID !== imageID) {
                 setRetriedID(imageID);

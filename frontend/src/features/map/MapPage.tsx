@@ -34,6 +34,7 @@ type Point = Pick<
   | 'public_street_address'
   | 'category'
   | 'image_id'
+  | 'image_url'
   | 'supplies_products'
   | 'accepts_consignment'
   | 'created_at'
@@ -56,9 +57,9 @@ function pointPopup(point: Point) {
   const photo = document.createElement('img');
   photo.alt = '';
   const fallback = shopIllustration(point);
-  photo.src = point.image_id
-    ? apiURL('/media/profile/' + encodeURIComponent(point.image_id))
-    : fallback;
+  photo.src =
+    point.image_url ||
+    (point.image_id ? apiURL('/media/profile/' + encodeURIComponent(point.image_id)) : fallback);
   photo.addEventListener(
     'error',
     () => {
@@ -321,7 +322,7 @@ export default function MapPage() {
 
   function readSessionCache<T>(key: string): { data: T; updatedAt: number } | undefined {
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key);
       if (!raw) return undefined;
       const parsed = JSON.parse(raw) as { data?: T; updatedAt?: number };
       if (
@@ -337,8 +338,14 @@ export default function MapPage() {
   }
 
   function writeSessionCache(key: string, data: unknown) {
+    const payload = JSON.stringify({ data, updatedAt: Date.now() });
     try {
-      sessionStorage.setItem(key, JSON.stringify({ data, updatedAt: Date.now() }));
+      localStorage.setItem(key, payload);
+    } catch {
+      // Ignore storage quota or privacy-mode failures.
+    }
+    try {
+      sessionStorage.setItem(key, payload);
     } catch {
       // Ignore storage quota or privacy-mode failures.
     }
@@ -751,6 +758,7 @@ export default function MapPage() {
                       <CatalogImage
                         kind="profile"
                         imageID={point.image_id}
+                        imageURL={point.image_url}
                         className="map-result-photo"
                         fallback={
                           <img

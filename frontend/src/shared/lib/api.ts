@@ -8,6 +8,7 @@ export type Business = {
   owner_name?: string;
   owner_phone?: string;
   image_id?: string | null;
+  image_url?: string | null;
   supplies_products: boolean;
   accepts_consignment: boolean;
   category?: string;
@@ -44,6 +45,7 @@ export type Product = {
   business_name?: string;
   business_slug?: string;
   image_id?: string | null;
+  image_url?: string | null;
 };
 
 type Envelope<T> = { data: T; meta: { request_id: string; next_cursor?: string } };

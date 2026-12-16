@@ -200,6 +200,7 @@ export function LandingDirectory() {
                     kind={shop ? 'profile' : 'product'}
                     className="front-photo"
                     imageID={item.image_id}
+                    imageURL={item.image_url}
                     alt={item.name}
                     illustrationLabel
                     fallback={<Store size={36} />}
