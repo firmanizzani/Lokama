@@ -27,6 +27,7 @@ type businessInput struct {
 type businessCreationInput struct {
 	businessInput
 	businessContactInput
+	Category            string   `json:"category,omitempty"`
 	PublicStreetAddress string   `json:"public_street_address,omitempty"`
 	StreetAddress       string   `json:"street_address,omitempty"`
 	Latitude            *float64 `json:"public_latitude,omitempty"`
@@ -140,10 +141,10 @@ func (s store) createBusiness(ctx context.Context, ownerID, key string, input bu
 	hash := sha256.Sum256(payload)
 	var b business
 	err = s.pool.QueryRow(ctx, `INSERT INTO lokama.businesses AS b
-		(owner_id, slug, name, city, description, supplies_products, accepts_consignment, creation_key, creation_hash, street_address, public_latitude, public_longitude, owner_name, owner_phone, owner_phone_visibility, public_street_address)
-		VALUES ($1::uuid, 'usaha-' || gen_random_uuid()::text, $2, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11, COALESCE($12,''), COALESCE($13,''), COALESCE($14,'partners'), $15)
+		(owner_id, slug, name, city, description, supplies_products, accepts_consignment, creation_key, creation_hash, street_address, public_latitude, public_longitude, owner_name, owner_phone, owner_phone_visibility, public_street_address, category)
+		VALUES ($1::uuid, 'usaha-' || gen_random_uuid()::text, $2, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11, COALESCE($12,''), COALESCE($13,''), COALESCE($14,'partners'), $15, COALESCE(NULLIF($16,''), 'lainnya'))
 		ON CONFLICT (owner_id) DO NOTHING RETURNING `+businessColumns,
-		ownerID, input.Name, input.City, input.Description, input.Producer, input.Retailer, key, hash[:], input.StreetAddress, input.Latitude, input.Longitude, input.OwnerName, input.OwnerPhone, input.PhoneVisibility, input.PublicStreetAddress).Scan(b.fields()...)
+		ownerID, input.Name, input.City, input.Description, input.Producer, input.Retailer, key, hash[:], input.StreetAddress, input.Latitude, input.Longitude, input.OwnerName, input.OwnerPhone, input.PhoneVisibility, input.PublicStreetAddress, input.Category).Scan(b.fields()...)
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return &b, err
 	}

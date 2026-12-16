@@ -478,12 +478,16 @@
 
 .investor-table .investor-link {
   min-height: 34px;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border: 1px solid #cdd0fa;
   border-radius: 10px;
   background: #fff;
   color: #211b48;
+  font-family: inherit;
   font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
 }
 
 .investor-table .investor-link:hover {
@@ -500,16 +504,14 @@
 
 .investor-cell-actions {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .investor-report-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
 }
 

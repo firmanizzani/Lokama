@@ -265,11 +265,13 @@ func (a api) create(c fiber.Ctx) error {
 	input.Name = strings.TrimSpace(input.Name)
 	input.City = strings.TrimSpace(input.City)
 	input.Description = strings.TrimSpace(input.Description)
+	input.Category = strings.TrimSpace(input.Category)
 	if !input.businessContactInput.valid() {
 		return fail(c, 422, "VALIDATION_FAILED", "Periksa nama pemilik, nomor telepon, dan visibilitas kontak.")
 	}
-	if !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) || (!input.Producer && !input.Retailer) {
-		return fail(c, 422, "VALIDATION_FAILED", "Isi nama, kota, dan minimal satu jenis kemitraan.")
+	if !validLength(input.Name, 2, 90) || !validLength(input.City, 2, 70) || !validLength(input.Description, 0, 500) || (!input.Producer && !input.Retailer) ||
+		(input.Category != "" && (len(input.Category) > 40 || !slugPattern.MatchString(input.Category))) {
+		return fail(c, 422, "VALIDATION_FAILED", "Isi nama, kota, kategori, dan minimal satu jenis mitra.")
 	}
 	input.StreetAddress = strings.TrimSpace(input.StreetAddress)
 	input.PublicStreetAddress = strings.TrimSpace(input.PublicStreetAddress)
@@ -283,6 +285,10 @@ func (a api) create(c fiber.Ctx) error {
 	result, err := a.store.createBusiness(c.Context(), session.ID, key, input)
 	if errors.Is(err, errConflict) {
 		return fail(c, 409, "IDEMPOTENCY_CONFLICT", "Satu akun hanya dapat memiliki satu usaha. Muat ulang profil usaha.")
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+		return fail(c, 422, "VALIDATION_FAILED", "Kategori usaha yang dipilih tidak valid.")
 	}
 	if err != nil {
 		return err

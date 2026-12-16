@@ -1420,6 +1420,7 @@ export function InvestorDashboard({
                                 item.expires_at ? shortDate(item.expires_at) : '—',
                                 <Status status={item.status} />,
                                 <div className="investor-cell-actions">
+                                  {link(item.item, 'Diskusi')}
                                   {item.status === 'approved' && item.item.status === 'open' && (
                                     <button
                                       type="button"
@@ -1439,7 +1440,6 @@ export function InvestorDashboard({
                                       Lihat laporan
                                     </button>
                                   )}
-                                  {link(item.item, 'Diskusi')}
                                 </div>,
                               ],
                             }))}

@@ -7,18 +7,30 @@ import { signupErrorMessage } from './auth-errors';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Account, type OwnedBusiness } from '../../shared/lib/api';
+import { categoryLabel, fallbackCategories, useCategories } from '../../shared/lib/categories';
 import { Notice } from '../../shared/components/Notice';
 import { supabase, useSession } from './session';
 
 const businessTypes = [
-  { id: 'producer', label: 'Produsen', supplies_products: true, accepts_consignment: false },
-  { id: 'retailer', label: 'Toko penerima', supplies_products: false, accepts_consignment: true },
-  { id: 'both', label: 'Produsen dan toko', supplies_products: true, accepts_consignment: true },
+  {
+    id: 'producer',
+    label: 'Menitipkan produk',
+    supplies_products: true,
+    accepts_consignment: false,
+  },
+  {
+    id: 'retailer',
+    label: 'Menerima titipan',
+    supplies_products: false,
+    accepts_consignment: true,
+  },
+  { id: 'both', label: 'Keduanya', supplies_products: true, accepts_consignment: true },
 ] as const;
 type BusinessType = (typeof businessTypes)[number]['id'];
 
 type RegistrationDraft = {
   name: string;
+  category: string;
   type: BusinessType;
   city: string;
   whatsapp: string;
@@ -27,14 +39,32 @@ type RegistrationDraft = {
 };
 
 const steps = ['Data Akun', 'Profil Usaha', 'Verifikasi', 'Selesai'];
-const emptyDraft = { name: '', type: '', city: '', email: '', phone: '', description: '' };
+const emptyDraft = {
+  name: '',
+  category: '',
+  type: '',
+  city: '',
+  email: '',
+  phone: '',
+  description: '',
+};
 
 export function readRegistrationDraft(value: unknown): RegistrationDraft | null {
   if (!value || typeof value !== 'object') return null;
   const draft = value as Partial<Record<keyof RegistrationDraft, unknown>>;
   const type = businessTypes.find((item) => item.id === draft.type);
+  const category =
+    typeof draft.category === 'string' &&
+    draft.category.length > 0 &&
+    draft.category.length <= 40 &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.category)
+      ? draft.category
+      : draft.category === undefined
+        ? 'lainnya'
+        : null;
   if (
     !type ||
+    !category ||
     typeof draft.name !== 'string' ||
     draft.name.length < 2 ||
     draft.name.length > 90 ||
@@ -62,6 +92,7 @@ export function readRegistrationDraft(value: unknown): RegistrationDraft | null 
   }
   return {
     name: draft.name,
+    category,
     type: type.id,
     city: draft.city,
     whatsapp: draft.whatsapp,
@@ -75,7 +106,7 @@ function RegistrationFrame({ step, children }: { step: number; children: ReactNo
     <AuthSplitSurface
       account="umkm"
       title="Daftar UMKM"
-      subtitle="Buat akun dan mulai kembangkan usahamu di Lokama."
+      subtitle="Buat akun dan mulai kembangkan usaha Anda di Lokama."
     >
       <ol
         className="registration-steps"
@@ -99,6 +130,7 @@ function RegistrationFrame({ step, children }: { step: number; children: ReactNo
 
 export function RegistrationPage() {
   const { session, loading, recovery } = useSession();
+  const categories = useCategories().data ?? fallbackCategories;
   const [step, setStep] = useState(0);
   const [data, setData] = useState(emptyDraft);
   const [street, setStreet] = useState('');
@@ -233,7 +265,34 @@ export function RegistrationPage() {
           <div className="form-grid">
             <label>
               <span>
-                Jenis Usaha{' '}
+                Kategori Usaha{' '}
+                <span
+                  className="registration-required"
+                  aria-hidden="true"
+                >
+                  *
+                </span>
+              </span>
+              <select
+                name="category"
+                required
+                value={data.category}
+                onChange={(event) => update('category', event.target.value)}
+              >
+                <option value="">Pilih kategori usaha</option>
+                {categories.map((cat) => (
+                  <option
+                    value={cat.code}
+                    key={cat.code}
+                  >
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>
+                Jenis Mitra{' '}
                 <span
                   className="registration-required"
                   aria-hidden="true"
@@ -247,7 +306,7 @@ export function RegistrationPage() {
                 value={data.type}
                 onChange={(event) => update('type', event.target.value)}
               >
-                <option value="">Pilih jenis usaha</option>
+                <option value="">Pilih jenis mitra</option>
                 {businessTypes.map((type) => (
                   <option
                     value={type.id}
@@ -258,51 +317,51 @@ export function RegistrationPage() {
                 ))}
               </select>
             </label>
-            <label>
-              <span>
-                Kota / Domisili{' '}
-                <span
-                  className="registration-required"
-                  aria-hidden="true"
-                >
-                  *
-                </span>
-              </span>
-              <input
-                name="city"
-                value={data.city}
-                onChange={(event) => {
-                  update('city', event.target.value);
-                  setPoint(null);
-                }}
-                required
-                minLength={2}
-                maxLength={70}
-                autoComplete="address-level2"
-                list="registration-cities"
-                placeholder="Pilih kota"
-              />
-              <datalist id="registration-cities">
-                {[
-                  'Semarang',
-                  'Jakarta',
-                  'Bandung',
-                  'Yogyakarta',
-                  'Surabaya',
-                  'Malang',
-                  'Solo',
-                  'Medan',
-                  'Makassar',
-                  'Denpasar',
-                ].map((city) => (
-                  <option
-                    value={city}
-                    key={city}
-                  />
-                ))}
-              </datalist>
-            </label>
           </div>
+          <label>
+            <span>
+              Kota / Domisili{' '}
+              <span
+                className="registration-required"
+                aria-hidden="true"
+              >
+                *
+              </span>
+            </span>
+            <input
+              name="city"
+              value={data.city}
+              onChange={(event) => {
+                update('city', event.target.value);
+                setPoint(null);
+              }}
+              required
+              minLength={2}
+              maxLength={70}
+              autoComplete="address-level2"
+              list="registration-cities"
+              placeholder="Pilih kota"
+            />
+            <datalist id="registration-cities">
+              {[
+                'Semarang',
+                'Jakarta',
+                'Bandung',
+                'Yogyakarta',
+                'Surabaya',
+                'Malang',
+                'Solo',
+                'Medan',
+                'Makassar',
+                'Denpasar',
+              ].map((city) => (
+                <option
+                  value={city}
+                  key={city}
+                />
+              ))}
+            </datalist>
+          </label>
           <label>
             <span>
               Email{' '}
@@ -387,7 +446,7 @@ export function RegistrationPage() {
               maxLength={500}
               value={data.description}
               onChange={(event) => update('description', event.target.value)}
-              placeholder="Ceritakan produk atau layanan usahamu"
+              placeholder="Ceritakan produk atau layanan usaha Anda"
             />
           </label>
           <div className="auth-password">
@@ -531,6 +590,7 @@ export function RegistrationFinish({
         key: userID,
         body: {
           name: draft.name,
+          category: draft.category,
           city: draft.city,
           description: draft.description,
           ...(draft.location
@@ -568,7 +628,11 @@ export function RegistrationFinish({
             <dd>{draft.name}</dd>
           </div>
           <div>
-            <dt>Jenis usaha</dt>
+            <dt>Kategori usaha</dt>
+            <dd>{categoryLabel(draft.category)}</dd>
+          </div>
+          <div>
+            <dt>Jenis mitra</dt>
             <dd>{type.label}</dd>
           </div>
           <div>
@@ -583,7 +647,7 @@ export function RegistrationFinish({
           )}
         </dl>
         <p className="registration-note">
-          Profil disimpan privat. Kamu bisa menerbitkannya dari dashboard.
+          Profil disimpan privat. Anda dapat menerbitkannya dari dashboard.
         </p>
         {error && <Notice error>{error}</Notice>}
         <button
