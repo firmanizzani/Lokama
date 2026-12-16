@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.vercel/
+.toolchain/
+.taste-skill/
+.agents/
+.github/
+coverage/
+output/
+tests/
+database/
+frontend/node_modules/
+frontend/dist/
+*.exe
+PRD_Lokama.md
+build.md

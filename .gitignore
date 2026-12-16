@@ -7,5 +7,7 @@ dist/
 .toolchain/
 .taste-skill/
 coverage/
-output/demo/
+output/
 *.exe
+PRD_Lokama.md
+build.md

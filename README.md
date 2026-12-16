@@ -128,5 +128,3 @@ Set the Vercel project root to the repository root. [vercel.json](vercel.json) d
 | [database/migrations/](database/migrations/) | Versioned PostgreSQL migrations |
 | [database/seeds/](database/seeds/) | Demo fixtures |
 | [tests/](tests/) | Unit and integration checks |
-
-See [PRD_Lokama.md](PRD_Lokama.md) for product requirements and [build.md](build.md) for implementation notes.
