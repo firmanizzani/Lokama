@@ -595,6 +595,26 @@ export function BusinessSettings({
                       Nama jalan tampil di peta dan profil publik. Titik peta mengikuti hasil nama
                       jalan terdekat secara otomatis; pilih saran lain jika diperlukan.
                     </p>
+                    {import.meta.env.VITE_GEOAPIFY_API_KEY?.trim() && (
+                      <p className="settings-field-help">
+                        Pencarian alamat oleh{' '}
+                        <a
+                          href="https://www.geoapify.com/"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Geoapify
+                        </a>
+                        {' · '}Data{' '}
+                        <a
+                          href="https://www.openstreetmap.org/copyright"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          OpenStreetMap
+                        </a>
+                      </p>
+                    )}
                     {addressTerm &&
                       addressTerm === debouncedAddress &&
                       !addressSuggestions.length &&

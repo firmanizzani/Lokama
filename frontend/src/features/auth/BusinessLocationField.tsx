@@ -7,74 +7,63 @@ import { streetMatchScore, streetSearchParts, streetAreaMatches } from './street
 const RegistrationLocationMap = lazy(() => import('./RegistrationLocationMap'));
 const customGeocoder = import.meta.env.VITE_GEOCODER_URL?.trim();
 const photonSearch = 'https://photon.komoot.io/api/';
-const nominatimBase = 'https://nominatim.openstreetmap.org/';
+const geoapifyKey = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim();
 
-type NominatimFeature = {
-  geometry?: { type?: string; coordinates?: number[] };
+type GeoapifyFeature = {
+  geometry?: PhotonFeature['geometry'];
   properties?: {
     name?: string;
-    display_name?: string;
-    address?: {
-      road?: string;
-      pedestrian?: string;
-      suburb?: string;
-      village?: string;
-      city?: string;
-      town?: string;
-      municipality?: string;
-      county?: string;
-      regency?: string;
-      state?: string;
-      country_code?: string;
-    };
+    street?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    district?: string;
+    county?: string;
+    state?: string;
+    country_code?: string;
   };
 };
 
-function normalizeNominatimFeatures(features: NominatimFeature[]): PhotonFeature[] {
-  return features.map(({ geometry, properties }) => {
-    const addr = properties?.address;
-    const road = addr?.road || addr?.pedestrian || properties?.name;
-    const city = addr?.city || addr?.town || addr?.municipality || addr?.suburb || addr?.village;
-    const county = addr?.county || addr?.regency;
-    return {
-      geometry,
-      properties: {
-        name: properties?.name || road,
-        street: road,
-        city,
-        county,
-        state: addr?.state,
-        countrycode: (addr?.country_code || 'id').toUpperCase(),
-      },
-    };
-  });
-}
-
-async function fetchNominatim(
+async function fetchGeoapify(
   operation: 'search' | 'reverse',
   params: URLSearchParams,
   signal: AbortSignal,
-): Promise<{ features?: PhotonFeature[] }> {
-  const endpoint = new URL(operation, nominatimBase);
+): Promise<{ features: PhotonFeature[] }> {
+  const endpoint = new URL(
+    operation === 'search' ? 'autocomplete' : 'reverse',
+    'https://api.geoapify.com/v1/geocode/',
+  );
+  endpoint.searchParams.set('apiKey', geoapifyKey!);
   endpoint.searchParams.set('format', 'geojson');
-  endpoint.searchParams.set('addressdetails', '1');
-  endpoint.searchParams.set('accept-language', 'id');
+  endpoint.searchParams.set('lang', 'id');
+  endpoint.searchParams.set('limit', operation === 'search' ? '8' : '1');
   if (operation === 'search') {
-    endpoint.searchParams.set('q', params.get('q') || '');
-    endpoint.searchParams.set('countrycodes', 'id');
-    endpoint.searchParams.set('limit', params.get('limit') || '15');
+    endpoint.searchParams.set('text', params.get('q') || '');
+    endpoint.searchParams.set('filter', 'countrycode:id');
+    endpoint.searchParams.set('type', 'street');
   } else {
     endpoint.searchParams.set('lat', params.get('lat') || '');
     endpoint.searchParams.set('lon', params.get('lon') || '');
   }
   const response = await fetch(endpoint, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
   });
   if (!response.ok) throw new Error('Pencarian lokasi belum tersedia.');
-  const data: { features?: NominatimFeature[] } = await response.json();
+  const data: { features?: GeoapifyFeature[] } = await response.json();
   if (!Array.isArray(data.features)) throw new Error('Respons pencarian lokasi tidak valid.');
-  return { features: normalizeNominatimFeatures(data.features) };
+  return {
+    features: data.features.map(({ geometry, properties }) => ({
+      geometry,
+      properties: {
+        name: properties?.name,
+        street: properties?.street || properties?.name,
+        city: properties?.city || properties?.town || properties?.village,
+        county: properties?.district || properties?.county,
+        state: properties?.state,
+        countrycode: properties?.country_code,
+      },
+    })),
+  };
 }
 
 async function fetchGeocoder(
@@ -82,6 +71,7 @@ async function fetchGeocoder(
   params: URLSearchParams,
   signal: AbortSignal,
 ): Promise<{ features?: PhotonFeature[] }> {
+  if (geoapifyKey) return fetchGeoapify(operation, params, signal);
   const direct = new URL(customGeocoder || photonSearch);
   if (operation === 'reverse') {
     direct.pathname = direct.pathname.replace(/\/api\/?$/, '/reverse');
@@ -108,14 +98,6 @@ async function fetchGeocoder(
     } catch (error) {
       signal.throwIfAborted();
       lastError = error;
-      if (i === 0 && !customGeocoder) {
-        try {
-          return await fetchNominatim(operation, params, signal);
-        } catch (nomErr) {
-          signal.throwIfAborted();
-          lastError = nomErr;
-        }
-      }
     }
   }
   throw lastError ?? new Error('Pencarian lokasi belum tersedia.');
@@ -256,7 +238,7 @@ export function BusinessLocationField({
   }, [term]);
   const showSearch = Boolean(term && term === debounced);
   const results = useQuery({
-    queryKey: ['registration-street', debounced],
+    queryKey: ['registration-street', geoapifyKey ? 'geoapify' : 'photon', debounced],
     enabled: showSearch,
     queryFn: ({ signal }) => searchStreet(debounced, signal),
     retry: false,
@@ -359,6 +341,18 @@ export function BusinessLocationField({
         >
           OpenStreetMap
         </a>
+        {geoapifyKey && (
+          <>
+            {' · '}
+            <a
+              href="https://www.geoapify.com/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Geoapify
+            </a>
+          </>
+        )}
         .
       </p>
     </div>

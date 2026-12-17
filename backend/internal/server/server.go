@@ -89,7 +89,7 @@ func newApp(auth authenticator, pool *pgxpool.Pool) *fiber.App {
 }
 
 func newAppWithAPI(a api) *fiber.App {
-	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadTimeout: 8 * time.Second, WriteTimeout: 30 * time.Second,
+	app := fiber.New(fiber.Config{BodyLimit: 2 << 20, ReadBufferSize: 32 << 10, ReadTimeout: 8 * time.Second, WriteTimeout: 30 * time.Second,
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			var httpError *fiber.Error
 			if errors.As(err, &httpError) {
