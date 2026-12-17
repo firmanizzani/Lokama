@@ -152,6 +152,31 @@ func (a api) endPartnership(c fiber.Ctx) error {
 		return fail(c, 422, "VALIDATION_FAILED", "Versi kemitraan tidak valid.")
 	}
 	return a.mutate(c, "partnership.end."+id, in, 200, func(ctx context.Context, tx pgx.Tx, actor tradeActor) (json.RawMessage, error) {
+		k, err := lockPartnership(ctx, tx, id, actor.BusinessID)
+		if err != nil {
+			return nil, err
+		}
+		if k.Version != in.Version || k.Status == "ended" {
+			return nil, fiber.NewError(409, "Kemitraan sudah berubah atau telah diakhiri.")
+		}
+		var availableStock, transitStock int64
+		if err = tx.QueryRow(ctx, `SELECT COALESCE(sum(available_quantity),0),COALESCE(sum(transit_quantity),0)
+   FROM lokama.shipments WHERE partnership_id=$1::uuid`, id).Scan(&availableStock, &transitStock); err != nil {
+			return nil, err
+		}
+		if availableStock > 0 || transitStock > 0 {
+			return nil, fiber.NewError(409, "Kemitraan belum dapat diakhiri selama masih ada stok titipan di toko atau barang dalam pengiriman.")
+		}
+		var outstanding int64
+		if err = tx.QueryRow(ctx, `SELECT GREATEST(0,
+   (SELECT COALESCE(sum(e.amount),0) FROM lokama.payable_events e WHERE e.partnership_id=$1::uuid)-
+   (SELECT COALESCE(sum(pay.amount),0) FROM lokama.payments pay JOIN lokama.invoices inv ON inv.id=pay.invoice_id
+    WHERE inv.partnership_id=$1::uuid AND pay.status='confirmed'))`, id).Scan(&outstanding); err != nil {
+			return nil, err
+		}
+		if outstanding > 0 {
+			return nil, fiber.NewError(409, "Kemitraan belum dapat diakhiri karena masih ada setoran yang belum diselesaikan atau dikonfirmasi.")
+		}
 		return readJSON(tx.QueryRow(ctx, `UPDATE lokama.partnerships k SET status='ended',version=version+1
    WHERE id=$1::uuid AND version=$2 AND $3::uuid IN (producer_id,retailer_id) AND status<>'ended' RETURNING to_jsonb(k)`, id, in.Version, actor.BusinessID))
 	})

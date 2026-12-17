@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Package, Plus, Trash2 } from 'lucide-react';
 import { api, money, type Business, type Product } from '../../shared/lib/api';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { Notice } from '../../shared/components/Notice';
+import { CatalogImage } from '../../shared/components/Media';
 import { categoryLabel } from '../../shared/lib/categories';
 import {
   PartnerAvatar,
@@ -22,14 +23,21 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
     navigate = useNavigate(),
     cache = useQueryClient();
   const opportunity = params.get('opportunity') || '';
+  const hasLockedTarget = Boolean(opportunity || params.get('target'));
   const [partnerSearch, setPartnerSearch] = useState('');
+  const business = account.data?.business;
+  const canProduce = Boolean(business?.supplies_products);
+  const canReceive = Boolean(business?.accepts_consignment);
+  const hasSingleRole = Boolean(business) && canProduce !== canReceive;
   const [step, setStep] = useState(1),
     [target, setTarget] = useState(params.get('target') || ''),
-    [position, setPosition] = useState(
+    [selectedPosition, setSelectedPosition] = useState(
       params.get('position') === 'retailer' ? 'retailer' : 'producer',
     ),
     [schedule, setSchedule] = useState(''),
     [note, setNote] = useState('');
+  const position =
+    !opportunity && hasSingleRole ? (canProduce ? 'producer' : 'retailer') : selectedPosition;
   const [rows, setRows] = useState<ProductRow[]>([
     { key: crypto.randomUUID(), productID: params.get('product') || '', quantity: 1, price: '' },
   ]);
@@ -84,12 +92,26 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
     setError('');
     if (step >= 3) return;
     if (step === 1) {
+      if (!target.trim()) {
+        setError('Pilih usaha mitra terlebih dahulu.');
+        return;
+      }
       if (target === account.data?.business?.slug) {
         setError('Pilih usaha lain sebagai calon mitra.');
         return;
       }
       if (!partner.data) {
         setError('Pilih usaha mitra yang bisa diakses.');
+        return;
+      }
+      if (schedule.trim().length < 2 || schedule.trim().length > 120) {
+        setError('Isi jadwal pengiriman antara 2 sampai 120 karakter.');
+        return;
+      }
+      if (business && !(position === 'producer' ? canProduce : canReceive)) {
+        setError(
+          'Peran ini belum diaktifkan di Profil Usaha Anda. Ubah Jenis Kemitraan di Pengaturan atau pilih peran yang sesuai.',
+        );
         return;
       }
       if (
@@ -103,15 +125,21 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
     if (step === 2) {
       if (
         rows.length === 0 ||
-        rows.some(
-          (row) =>
+        rows.some((row) => {
+          const priceNum = Number(row.price);
+          return (
             !products.some((p) => p.id === row.productID) ||
             !Number.isInteger(row.quantity) ||
             row.quantity < 1 ||
-            row.quantity > 1000000,
-        )
+            row.quantity > 1000000 ||
+            !row.price.trim() ||
+            !Number.isInteger(priceNum) ||
+            priceNum < 1 ||
+            priceNum > 1000000000
+          );
+        })
       ) {
-        setError('Pilih produk dan isi jumlah 1–1.000.000 untuk setiap baris.');
+        setError('Pilih produk, isi jumlah minimal 1, dan isi usulan harga untuk setiap baris.');
         return;
       }
       if (new Set(rows.map((r) => r.productID)).size !== rows.length) {
@@ -214,12 +242,13 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
       )}
       <form
         className="partner-wizard-form"
+        noValidate
         onSubmit={next}
       >
         {step === 1 && (
           <section className="partner-detail-panel">
             <h3>Data Pengajuan</h3>
-            {!opportunity && (
+            {!hasLockedTarget && (
               <label>
                 Cari usaha mitra
                 <input
@@ -237,7 +266,7 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
                 <select
                   value={target}
                   required
-                  disabled={Boolean(opportunity) || pending}
+                  disabled={hasLockedTarget || pending}
                   onChange={(e) => {
                     setTarget(e.target.value);
                     setRows([{ key: crypto.randomUUID(), productID: '', quantity: 1, price: '' }]);
@@ -258,18 +287,27 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
                 </select>
               </label>
               <label>
-                Jenis Kerja Sama *
+                Peran Usaha Anda *
                 <select
                   value={position}
-                  disabled={Boolean(opportunity) || pending}
+                  disabled={Boolean(opportunity) || hasSingleRole || pending}
                   onChange={(e) => {
-                    setPosition(e.target.value);
+                    setSelectedPosition(e.target.value);
                     setRows([{ key: crypto.randomUUID(), productID: '', quantity: 1, price: '' }]);
                   }}
                 >
-                  <option value="retailer">Penerima titipan</option>
-                  <option value="producer">Produsen pengirim titipan</option>
+                  {(!business || canReceive || position === 'retailer') && (
+                    <option value="retailer">Penerima titipan (toko)</option>
+                  )}
+                  {(!business || canProduce || position === 'producer') && (
+                    <option value="producer">Produsen (penitip produk)</option>
+                  )}
                 </select>
+                {hasSingleRole && !opportunity && (
+                  <small className="partner-explanation">
+                    Otomatis mengikuti Jenis Kemitraan di Profil Usaha Anda.
+                  </small>
+                )}
               </label>
             </div>
             {directory.error && <Notice error>{directory.error.message}</Notice>}
@@ -284,6 +322,28 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
                 maxLength={120}
                 placeholder="Contoh: setiap Senin sebelum pukul 10.00"
               />
+              <div
+                className="partner-preset-chips"
+                aria-label="Contoh jadwal pengiriman"
+              >
+                {[
+                  'Setiap Senin',
+                  '2 minggu sekali',
+                  'Setiap awal bulan',
+                  'Sesuai permintaan stok',
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={
+                      schedule === preset ? 'partner-preset-chip is-active' : 'partner-preset-chip'
+                    }
+                    onClick={() => setSchedule(preset)}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
             </label>
             <label>
               Pesan Pengajuan
@@ -316,10 +376,10 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
                 <table>
                   <thead>
                     <tr>
-                      <th>Nama Produk</th>
+                      <th>Produk</th>
                       <th>Kategori</th>
                       <th>Jumlah</th>
-                      <th>Usulan harga / unit (opsional)</th>
+                      <th>Usulan harga / unit *</th>
                       <th>
                         <span className="partner-sr-only">Hapus</span>
                       </th>
@@ -330,62 +390,85 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
                       const product = products.find((p) => p.id === row.productID);
                       return (
                         <tr key={row.key}>
-                          <td>
-                            <label>
-                              <span className="partner-sr-only">Produk {i + 1}</span>
-                              <select
-                                required
-                                value={row.productID}
-                                onChange={(e) => updateRow(row.key, { productID: e.target.value })}
-                              >
-                                <option value="">Pilih produk</option>
-                                {products.map((p) => (
-                                  <option
-                                    key={p.id}
-                                    value={p.id}
-                                    disabled={rows.some(
-                                      (r) => r.key !== row.key && r.productID === p.id,
-                                    )}
-                                  >
-                                    {p.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </td>
-                          <td>{product ? categoryLabel(product.category) : '—'}</td>
-                          <td>
-                            <label>
-                              <span className="partner-sr-only">Jumlah produk {i + 1}</span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={1000000}
-                                required
-                                value={row.quantity}
-                                onChange={(e) =>
-                                  updateRow(row.key, { quantity: Number(e.target.value) })
+                          <td data-label="Produk">
+                            <div className="partner-wizard-product">
+                              <CatalogImage
+                                kind="product"
+                                imageID={product?.image_id}
+                                imageURL={product?.image_url}
+                                token={position === 'producer' ? token : undefined}
+                                className="partner-wizard-product-thumb"
+                                fallback={
+                                  <Package
+                                    size={18}
+                                    aria-hidden="true"
+                                  />
                                 }
                               />
-                            </label>
-                            {product && <small>{product.unit}</small>}
+                              <label>
+                                <span className="partner-sr-only">Produk {i + 1}</span>
+                                <select
+                                  required
+                                  value={row.productID}
+                                  onChange={(e) => updateRow(row.key, { productID: e.target.value })}
+                                >
+                                  <option value="">Pilih produk</option>
+                                  {products.map((p) => (
+                                    <option
+                                      key={p.id}
+                                      value={p.id}
+                                      disabled={rows.some(
+                                        (r) => r.key !== row.key && r.productID === p.id,
+                                      )}
+                                    >
+                                      {p.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            </div>
                           </td>
-                          <td>
-                            <label>
-                              <span className="partner-sr-only">Usulan harga produk {i + 1}</span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={1000000000}
-                                value={row.price}
-                                placeholder={
-                                  product && (product.public_price ?? product.price_amount) != null
-                                    ? String(product.public_price ?? product.price_amount)
-                                    : 'Tidak diisi'
-                                }
-                                onChange={(e) => updateRow(row.key, { price: e.target.value })}
-                              />
-                            </label>
+                          <td data-label="Kategori">
+                            {product ? categoryLabel(product.category) : '—'}
+                          </td>
+                          <td data-label="Jumlah">
+                            <div className="partner-wizard-quantity">
+                              <label>
+                                <span className="partner-sr-only">Jumlah produk {i + 1}</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={1000000}
+                                  required
+                                  value={row.quantity}
+                                  onChange={(e) =>
+                                    updateRow(row.key, { quantity: Number(e.target.value) })
+                                  }
+                                />
+                              </label>
+                              {product && <small>{product.unit}</small>}
+                            </div>
+                          </td>
+                          <td data-label="Usulan harga / unit *">
+                            <div className="partner-wizard-price">
+                              <span aria-hidden="true">Rp</span>
+                              <label>
+                                <span className="partner-sr-only">Usulan harga produk {i + 1}</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={1000000000}
+                                  required
+                                  value={row.price}
+                                  placeholder={
+                                    product && (product.public_price ?? product.price_amount) != null
+                                      ? `Katalog: ${product.public_price ?? product.price_amount}`
+                                      : 'Contoh: 15000'
+                                  }
+                                  onChange={(e) => updateRow(row.key, { price: e.target.value })}
+                                />
+                              </label>
+                            </div>
                           </td>
                           <td>
                             <button
@@ -440,14 +523,34 @@ export function PartnershipWizard({ token, accountID }: PartnerSession) {
               </div>
               <div>
                 <dt>Produk</dt>
-                <dd>
-                  {rows.map((row) => (
-                    <p key={row.key}>
-                      {products.find((p) => p.id === row.productID)?.name} ({row.quantity}{' '}
-                      {products.find((p) => p.id === row.productID)?.unit || 'unit'})
-                      {row.price && <> · Usulan {money.format(Number(row.price))}/unit</>}
-                    </p>
-                  ))}
+                <dd className="partner-wizard-summary-products">
+                  {rows.map((row) => {
+                    const chosen = products.find((p) => p.id === row.productID);
+                    return (
+                      <div
+                        className="partner-wizard-summary-product"
+                        key={row.key}
+                      >
+                        <CatalogImage
+                          kind="product"
+                          imageID={chosen?.image_id}
+                          imageURL={chosen?.image_url}
+                          token={position === 'producer' ? token : undefined}
+                          className="partner-wizard-summary-thumb"
+                          fallback={
+                            <Package
+                              size={14}
+                              aria-hidden="true"
+                            />
+                          }
+                        />
+                        <span>
+                          {chosen?.name} ({row.quantity} {chosen?.unit || 'unit'})
+                          {row.price && <> · Usulan {money.format(Number(row.price))}/unit</>}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </dd>
               </div>
               <div>

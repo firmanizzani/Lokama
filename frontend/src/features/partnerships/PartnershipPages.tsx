@@ -320,47 +320,8 @@ export function PartnershipApplications({ token, accountID }: PartnerSession) {
                           Lihat detail mitra <ArrowRight size={14} />
                         </Link>
                       )}
-                      {a.comments.map((c, i) => (
-                        <p
-                          key={i}
-                          className="trade-comment"
-                        >
-                          <b>{c.author_id === a.viewer_id ? 'Usaha Anda' : 'Mitra'}:</b> {c.body}
-                        </p>
-                      ))}
                       {a.status === 'pending' && (
                         <>
-                          <form
-                            className="form-stack"
-                            onSubmit={async (e) => {
-                              e.preventDefault();
-                              const form = e.currentTarget;
-                              if (
-                                await action.send(
-                                  `/applications/${a.id}/comments`,
-                                  { body: String(new FormData(form).get('body') || '') },
-                                  'Komentar terkirim.',
-                                )
-                              )
-                                form.reset();
-                            }}
-                          >
-                            <label>
-                              Pesan untuk calon mitra
-                              <textarea
-                                name="body"
-                                required
-                                maxLength={800}
-                                rows={2}
-                              />
-                            </label>
-                            <button
-                              className="button outline"
-                              disabled={Boolean(action.pending)}
-                            >
-                              Kirim komentar
-                            </button>
-                          </form>
                           <div className="actions">
                             {(a.initiated_by === a.viewer_id
                               ? [['withdrawn', 'Tarik pengajuan']]
@@ -388,8 +349,68 @@ export function PartnershipApplications({ token, accountID }: PartnerSession) {
                               </button>
                             ))}
                           </div>
+                          <details
+                            className="partner-comment-toggle"
+                            open={a.comments.length > 0 ? true : undefined}
+                          >
+                            <summary>
+                              {a.comments.length > 0
+                                ? `Diskusi pengajuan (${a.comments.length})`
+                                : 'Tanya atau kirim catatan'}
+                            </summary>
+                            {a.comments.map((c, i) => (
+                              <p
+                                key={i}
+                                className="trade-comment"
+                              >
+                                <b>{c.author_id === a.viewer_id ? 'Usaha Anda' : 'Mitra'}:</b>{' '}
+                                {c.body}
+                              </p>
+                            ))}
+                            <form
+                              className="form-stack"
+                              onSubmit={async (e) => {
+                                e.preventDefault();
+                                const form = e.currentTarget;
+                                if (
+                                  await action.send(
+                                    `/applications/${a.id}/comments`,
+                                    { body: String(new FormData(form).get('body') || '') },
+                                    'Komentar terkirim.',
+                                  )
+                                )
+                                  form.reset();
+                              }}
+                            >
+                              <label>
+                                Pesan untuk calon mitra
+                                <textarea
+                                  name="body"
+                                  required
+                                  maxLength={800}
+                                  rows={2}
+                                  placeholder="Tulis pertanyaan atau catatan sebelum memutuskan…"
+                                />
+                              </label>
+                              <button
+                                className="button outline"
+                                disabled={Boolean(action.pending)}
+                              >
+                                Kirim komentar
+                              </button>
+                            </form>
+                          </details>
                         </>
                       )}
+                      {a.status !== 'pending' &&
+                        a.comments.map((c, i) => (
+                          <p
+                            key={i}
+                            className="trade-comment"
+                          >
+                            <b>{c.author_id === a.viewer_id ? 'Usaha Anda' : 'Mitra'}:</b> {c.body}
+                          </p>
+                        ))}
                       {a.status === 'accepted' && (
                         <Link
                           className="button outline"

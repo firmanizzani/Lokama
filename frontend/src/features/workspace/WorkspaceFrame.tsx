@@ -1,7 +1,7 @@
 import { ChatHeaderLink } from './ChatHeaderLink';
 import { PartnershipHeader } from '../partnerships/PartnershipHeader';
 import { WorkspaceHeaderActionsTarget, WorkspaceHeadingTarget } from './workspace-heading-context';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { BrandIcon } from '../../shared/components/BrandIcon';
 import { LokaMascot } from '../../shared/components/LokaMascot';
@@ -178,6 +178,50 @@ export function resolveEntry(location: ReturnType<typeof useLocation>) {
   return current;
 }
 
+type NotificationSummary = { read_at?: string };
+
+function NotificationBellLink({
+  token,
+  accountID,
+  isSidebar = false,
+}: {
+  token: string;
+  accountID: string;
+  isSidebar?: boolean;
+}) {
+  const location = useLocation();
+  const notifications = useQuery({
+    ...privateQueryOptions<NotificationSummary[]>('/notifications', token, accountID),
+    enabled: Boolean(token && accountID),
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: false,
+  });
+  const unread = notifications.data?.filter((item) => !item.read_at).length ?? 0;
+  return (
+    <Link
+      className={isSidebar ? 'workspace-nav-entry' : 'icon-button workspace-bell'}
+      to="/app/notifikasi"
+      title="Notifikasi"
+      aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
+      aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
+    >
+      <Bell
+        size={isSidebar ? 17 : 19}
+        aria-hidden="true"
+      />
+      {isSidebar && <span>Notifikasi</span>}
+      {unread > 0 && (
+        <span
+          className={isSidebar ? 'chat-count' : 'chat-unread-badge'}
+          aria-hidden="true"
+        >
+          {unread > 99 ? '99+' : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function WorkspaceHeaderActions({
   placement = 'header',
   showBell = true,
@@ -270,19 +314,11 @@ export function WorkspaceHeaderActions({
       }
     >
       {showBell && (
-        <Link
-          className={isSidebar ? 'workspace-nav-entry' : 'icon-button workspace-bell'}
-          to="/app/notifikasi"
-          title="Notifikasi"
-          aria-label="Notifikasi"
-          aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
-        >
-          <Bell
-            size={isSidebar ? 17 : 19}
-            aria-hidden="true"
-          />
-          {isSidebar && <span>Notifikasi</span>}
-        </Link>
+        <NotificationBellLink
+          token={session.access_token}
+          accountID={session.user.id}
+          isSidebar={isSidebar}
+        />
       )}
       <details
         ref={menu}
@@ -484,23 +520,31 @@ export function WorkspaceFrame({
         />
         <div className="umkm-header-utilities">
           {session && !pending && (
-            <ChatHeaderLink
-              token={session.access_token}
-              accountID={session.user.id}
-            />
+            <>
+              <ChatHeaderLink
+                token={session.access_token}
+                accountID={session.user.id}
+              />
+              <NotificationBellLink
+                token={session.access_token}
+                accountID={session.user.id}
+              />
+            </>
           )}
-          <Link
-            className="icon-button workspace-bell"
-            to="/app/notifikasi"
-            title="Notifikasi"
-            aria-label="Notifikasi"
-            aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
-          >
-            <Bell
-              size={19}
-              aria-hidden="true"
-            />
-          </Link>
+          {(!session || pending) && (
+            <Link
+              className="icon-button workspace-bell"
+              to="/app/notifikasi"
+              title="Notifikasi"
+              aria-label="Notifikasi"
+              aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
+            >
+              <Bell
+                size={19}
+                aria-hidden="true"
+              />
+            </Link>
+          )}
         </div>
       </header>
       <div

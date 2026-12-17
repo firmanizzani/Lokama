@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
   Boxes,
   ChefHat,
   CircleCheck,
@@ -235,14 +234,6 @@ export function PartnershipCard({
         </Link>
       </div>
       {children}
-      {k.status === 'active' && isProducer && (
-        <Link
-          className="partnership-request-link"
-          to={`/app/pasokan?partnership=${k.id}`}
-        >
-          Lihat permintaan toko <ArrowRight size={14} />
-        </Link>
-      )}
     </article>
   );
 }

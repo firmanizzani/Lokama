@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Bell, Check, CircleCheck, Clock3, FileText, Package, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, CircleCheck, Clock3, FileText, Package, X } from 'lucide-react';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
 import { PartnerPageState } from '../partnerships/PartnershipPages';
-import { api } from '../../shared/lib/api';
+import { api, ApiError } from '../../shared/lib/api';
 import { Notice } from '../../shared/components/Notice';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import '../partnerships/partnership-pages.css';
@@ -48,6 +48,7 @@ export function NotificationInbox({
       unit,
     );
   };
+  const unreadCount = query.data?.filter((n) => !n.read_at).length ?? 0;
   async function mark(n: Notification) {
     if (n.read_at) return;
     setPending(n.event_key);
@@ -61,6 +62,33 @@ export function NotificationInbox({
       setPending('');
     }
   }
+  async function markAll() {
+    const unread = query.data?.filter((n) => !n.read_at) ?? [];
+    if (unread.length === 0) return;
+    setPending('__all__');
+    setError('');
+    try {
+      try {
+        await api('/notifications/read-all', { method: 'POST', token, body: {} });
+      } catch (err) {
+        if (!(err instanceof ApiError && (err.status === 404 || err.status === 405))) throw err;
+        for (let i = 0; i < unread.length; i += 6) {
+          await Promise.all(
+            unread
+              .slice(i, i + 6)
+              .map((n) =>
+                api('/notifications/read', { method: 'POST', token, body: { event_key: n.event_key } }),
+              ),
+          );
+        }
+      }
+      await cache.invalidateQueries({ queryKey: ['trade', accountID, '/notifications'] });
+    } catch {
+      setError('Semua notifikasi belum dapat ditandai dibaca. Coba lagi.');
+    } finally {
+      setPending('');
+    }
+  }
   return (
     <>
       {!investor && (
@@ -69,34 +97,50 @@ export function NotificationInbox({
           <p>Pantau pengajuan, kesepakatan, stok, dan setoran usaha Anda.</p>
         </WorkspacePageHeading>
       )}
-      <nav
-        className="partner-notification-tabs"
-        aria-label="Jenis notifikasi"
-      >
-        {(investor
-          ? [
-              ['all', 'Semua'],
-              ['discussions', 'Diskusi'],
-              ['system', 'Sistem'],
-            ]
-          : [
-              ['all', 'Semua'],
-              ['applications', 'Pengajuan'],
-              ['agreements', 'Kesepakatan'],
-              ['system', 'Sistem'],
-            ]
-        ).map(([id, label]) => (
+      <div className="partner-notification-toolbar">
+        <nav
+          className="partner-notification-tabs"
+          aria-label="Jenis notifikasi"
+        >
+          {(investor
+            ? [
+                ['all', 'Semua'],
+                ['discussions', 'Diskusi'],
+                ['system', 'Sistem'],
+              ]
+            : [
+                ['all', 'Semua'],
+                ['applications', 'Pengajuan'],
+                ['agreements', 'Kesepakatan'],
+                ['system', 'Sistem'],
+              ]
+          ).map(([id, label]) => (
+            <button
+              type="button"
+              aria-pressed={id === filter}
+              className={id === filter ? 'active' : ''}
+              key={id}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        {unreadCount > 0 && (
           <button
             type="button"
-            aria-pressed={id === filter}
-            className={id === filter ? 'active' : ''}
-            key={id}
-            onClick={() => setFilter(id)}
+            className="button outline partner-notification-read-all"
+            disabled={pending === '__all__'}
+            onClick={() => void markAll()}
           >
-            {label}
+            <CheckCheck
+              size={16}
+              aria-hidden="true"
+            />
+            {pending === '__all__' ? 'Menandai…' : `Tandai semua dibaca (${unreadCount})`}
           </button>
-        ))}
-      </nav>
+        )}
+      </div>
       {error && <Notice error>{error}</Notice>}
       <section
         className="partner-notifications"

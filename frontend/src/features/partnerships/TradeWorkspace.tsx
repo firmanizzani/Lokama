@@ -31,6 +31,7 @@ import {
   Plus,
   Layers,
   CalendarDays,
+  Sparkles,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { money } from '../../shared/lib/api';
@@ -347,6 +348,321 @@ function OwnOpportunities({
   );
 }
 
+const standardAgreementTerms = {
+  minimum: '10',
+  days: '14',
+  delivery: 'Barang dikirim produsen setiap awal minggu ke toko dalam kondisi baik dan tersegel.',
+  returns:
+    'Produk yang tidak terjual atau mendekati kedaluwarsa (H-7) dikembalikan ke produsen.',
+  loss: 'Barang rusak atau hilang selama berada di toko menjadi tanggung jawab pihak toko.',
+  ending:
+    'Pengakhiran kerja sama disampaikan minimal 7 hari sebelumnya dan seluruh setoran diselesaikan.',
+};
+
+function AgreementProposalForm({
+  partnership: k,
+  action,
+}: {
+  partnership: Partnership;
+  action: ReturnType<typeof useTradeAction>;
+}) {
+  const latest =
+    k.agreements.length > 0
+      ? [...k.agreements].sort((a, b) => b.revision - a.revision)[0]
+      : undefined;
+  const [sale, setSale] = useState('');
+  const [settle, setSettle] = useState('');
+  const [minimum, setMinimum] = useState('');
+  const [days, setDays] = useState('');
+  const [delivery, setDelivery] = useState('');
+  const [returns, setReturns] = useState('');
+  const [loss, setLoss] = useState('');
+  const [ending, setEnding] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const saleNum = Number(sale);
+  const settleNum = Number(settle);
+  const hasPrices =
+    sale.trim() !== '' && settle.trim() !== '' && Number.isFinite(saleNum) && Number.isFinite(settleNum);
+  const margin = saleNum - settleNum;
+  const marginPct = saleNum > 0 ? Math.round((margin / saleNum) * 100) : 0;
+
+  function applyStandardTemplate() {
+    if (!minimum.trim()) setMinimum(standardAgreementTerms.minimum);
+    if (!days.trim()) setDays(standardAgreementTerms.days);
+    setDelivery(standardAgreementTerms.delivery);
+    setReturns(standardAgreementTerms.returns);
+    setLoss(standardAgreementTerms.loss);
+    setEnding(standardAgreementTerms.ending);
+    setFormError('');
+  }
+
+  function copyLatestAgreement() {
+    if (!latest) return;
+    setSale(String(latest.unit_sale_price));
+    setSettle(String(latest.unit_settlement_price));
+    setMinimum(String(latest.min_quantity));
+    setDays(String(latest.settlement_due_days));
+    setDelivery(latest.delivery_terms);
+    setReturns(latest.return_terms);
+    setLoss(latest.loss_terms);
+    setEnding(latest.ending_terms);
+    setFormError('');
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setFormError('');
+    const minimumNum = Number(minimum);
+    const daysNum = Number(days);
+    if (!sale.trim() || !Number.isInteger(saleNum) || saleNum < 1 || saleNum > 1_000_000_000) {
+      setFormError('Isi harga jual per unit dengan angka bulat minimal Rp 1.');
+      return;
+    }
+    if (!settle.trim() || !Number.isInteger(settleNum) || settleNum < 1 || settleNum > 1_000_000_000) {
+      setFormError('Isi harga setor per unit dengan angka bulat minimal Rp 1.');
+      return;
+    }
+    if (settleNum > saleNum) {
+      setFormError('Harga setor tidak boleh melebihi harga jual per unit.');
+      return;
+    }
+    if (
+      !minimum.trim() ||
+      !Number.isInteger(minimumNum) ||
+      minimumNum < 1 ||
+      minimumNum > 1_000_000
+    ) {
+      setFormError('Isi minimal kirim dengan angka minimal 1 unit.');
+      return;
+    }
+    if (!days.trim() || !Number.isInteger(daysNum) || daysNum < 1 || daysNum > 90) {
+      setFormError('Isi tenggat setoran antara 1 sampai 90 hari.');
+      return;
+    }
+    if (
+      [delivery, returns, loss, ending].some(
+        (val) => val.trim().length < 2 || val.trim().length > 800,
+      )
+    ) {
+      setFormError(
+        'Lengkapi ketentuan pengiriman, retur, rusak/hilang, dan pengakhiran (2–800 karakter).',
+      );
+      return;
+    }
+
+    const ok = await action.send(
+      '/partnerships/' + k.id + '/agreements',
+      {
+        expected_version: k.version,
+        unit_sale_price: saleNum,
+        unit_settlement_price: settleNum,
+        min_quantity: minimumNum,
+        settlement_due_days: daysNum,
+        delivery_terms: delivery.trim(),
+        return_terms: returns.trim(),
+        loss_terms: loss.trim(),
+        ending_terms: ending.trim(),
+      },
+      'Versi kesepakatan diusulkan.',
+    );
+    if (ok) {
+      setSale('');
+      setSettle('');
+      setMinimum('');
+      setDays('');
+      setDelivery('');
+      setReturns('');
+      setLoss('');
+      setEnding('');
+    }
+  }
+
+  return (
+    <form
+      className="editor form-stack"
+      noValidate
+      onSubmit={handleSubmit}
+    >
+      <div className="agreement-editor-header">
+        <div>
+          <h2>Ketentuan titip jual</h2>
+          <p>Isi harga dan aturan kerja sama. Kedua pihak menyetujui versi yang sama.</p>
+        </div>
+        <div className="agreement-template-actions">
+          {latest && (
+            <button
+              type="button"
+              className="button outline"
+              onClick={copyLatestAgreement}
+            >
+              Salin versi {latest.revision}
+            </button>
+          )}
+          <button
+            type="button"
+            className="button outline"
+            onClick={applyStandardTemplate}
+          >
+            <Sparkles
+              size={14}
+              aria-hidden="true"
+            />
+            Isi template standar
+          </button>
+        </div>
+      </div>
+
+      <div className="form-grid">
+        <label>
+          Harga jual per unit (Rp) *
+          <input
+            name="sale"
+            type="number"
+            min={1}
+            max={1000000000}
+            placeholder="Contoh: 15000"
+            value={sale}
+            onChange={(e) => setSale(e.target.value)}
+            required
+          />
+          <small className="agreement-field-hint">Harga yang dibayar pembeli di toko.</small>
+        </label>
+        <label>
+          Harga setor per unit (Rp) *
+          <input
+            name="settle"
+            type="number"
+            min={1}
+            max={1000000000}
+            placeholder="Contoh: 12000"
+            value={settle}
+            onChange={(e) => setSettle(e.target.value)}
+            required
+          />
+          <small className="agreement-field-hint">
+            Nominal disetor toko ke produsen per unit laku.
+          </small>
+        </label>
+      </div>
+
+      <div
+        className={
+          hasPrices && settleNum > saleNum
+            ? 'agreement-margin-preview is-error'
+            : hasPrices && saleNum > 0
+              ? 'agreement-margin-preview'
+              : 'agreement-margin-preview is-hint'
+        }
+      >
+        {hasPrices && settleNum > saleNum
+          ? 'Harga setor tidak boleh lebih besar dari harga jual per unit.'
+          : hasPrices && saleNum > 0
+            ? `Bagian / komisi toko: ${money.format(margin)} / unit (${marginPct}%) · Produsen terima: ${money.format(settleNum)} / unit`
+            : 'Isi harga jual dan harga setor untuk melihat perhitungan bagian toko otomatis.'}
+      </div>
+
+      <div className="form-grid">
+        <label>
+          Minimal kirim (unit) *
+          <input
+            name="minimum"
+            type="number"
+            min={1}
+            max={1000000}
+            placeholder="Contoh: 10"
+            value={minimum}
+            onChange={(e) => setMinimum(e.target.value)}
+            required
+          />
+          <small className="agreement-field-hint">Jumlah minimal sekali pengiriman.</small>
+        </label>
+        <label>
+          Tenggat setoran (hari) *
+          <input
+            name="days"
+            type="number"
+            min={1}
+            max={90}
+            placeholder="Contoh: 14"
+            value={days}
+            onChange={(e) => setDays(e.target.value)}
+            required
+          />
+          <small className="agreement-field-hint">Batas pelunasan 1–90 hari setelah tagihan.</small>
+        </label>
+      </div>
+
+      <div className="form-grid">
+        <label>
+          Pengiriman *
+          <textarea
+            name="delivery"
+            required
+            minLength={2}
+            maxLength={800}
+            rows={2}
+            placeholder="Contoh: Dikirim setiap Senin ke toko dalam kondisi tersegel."
+            value={delivery}
+            onChange={(e) => setDelivery(e.target.value)}
+          />
+        </label>
+        <label>
+          Retur *
+          <textarea
+            name="returns"
+            required
+            minLength={2}
+            maxLength={800}
+            rows={2}
+            placeholder="Contoh: Sisa barang atau H-7 kedaluwarsa dikembalikan."
+            value={returns}
+            onChange={(e) => setReturns(e.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="form-grid">
+        <label>
+          Rusak atau hilang *
+          <textarea
+            name="loss"
+            required
+            minLength={2}
+            maxLength={800}
+            rows={2}
+            placeholder="Contoh: Kerusakan atau kehilangan di toko ditanggung toko."
+            value={loss}
+            onChange={(e) => setLoss(e.target.value)}
+          />
+        </label>
+        <label>
+          Pengakhiran *
+          <textarea
+            name="ending"
+            required
+            minLength={2}
+            maxLength={800}
+            rows={2}
+            placeholder="Contoh: Info minimal 7 hari dan setoran lunas."
+            value={ending}
+            onChange={(e) => setEnding(e.target.value)}
+          />
+        </label>
+      </div>
+
+      {formError && <Notice error>{formError}</Notice>}
+
+      <button
+        className="button primary"
+        disabled={Boolean(action.pending)}
+      >
+        {action.pending ? 'Mengirim…' : 'Kirim usulan'}
+      </button>
+    </form>
+  );
+}
+
 function AgreementView({
   g,
   k,
@@ -357,46 +673,80 @@ function AgreementView({
   action: ReturnType<typeof useTradeAction>;
 }) {
   return (
-    <div className="editor agreement">
-      <h3>
-        Versi {g.revision} · {label(g.state)}
-      </h3>
-      <p>
-        Harga jual {money.format(g.unit_sale_price)} · Harga setor{' '}
-        {money.format(g.unit_settlement_price)} · Bagian toko{' '}
-        {money.format(g.unit_sale_price - g.unit_settlement_price)}
-      </p>
-      <p>
-        Minimal {g.min_quantity} unit · Tenggat setoran {g.settlement_due_days} hari ·{' '}
-        {g.acceptances.length} dari 2 persetujuan
-      </p>
-      <details>
+    <div className="editor agreement agreement-view">
+      <div className="agreement-view-header">
+        <div className="agreement-view-title">
+          <h3>Versi {g.revision}</h3>
+          <span
+            className="agreement-state-badge"
+            data-state={g.state}
+          >
+            {label(g.state)}
+          </span>
+        </div>
+        <span className="agreement-approval-pill">
+          {g.acceptances.length} dari 2 persetujuan
+        </span>
+      </div>
+      <div className="agreement-summary-grid">
+        <div>
+          <span>Harga jual</span>
+          <strong>{money.format(g.unit_sale_price)}</strong>
+        </div>
+        <div>
+          <span>Harga setor</span>
+          <strong>{money.format(g.unit_settlement_price)}</strong>
+        </div>
+        <div className="is-accent">
+          <span>Bagian toko</span>
+          <strong>{money.format(g.unit_sale_price - g.unit_settlement_price)}</strong>
+        </div>
+        <div>
+          <span>Minimal kirim</span>
+          <strong>{g.min_quantity} unit</strong>
+        </div>
+        <div>
+          <span>Tenggat setoran</span>
+          <strong>{g.settlement_due_days} hari</strong>
+        </div>
+      </div>
+      <details className="agreement-terms-details">
         <summary>Ketentuan lengkap</summary>
-        <dl>
-          <dt>Pengiriman</dt>
-          <dd>{g.delivery_terms}</dd>
-          <dt>Retur</dt>
-          <dd>{g.return_terms}</dd>
-          <dt>Barang rusak atau hilang</dt>
-          <dd>{g.loss_terms}</dd>
-          <dt>Pengakhiran</dt>
-          <dd>{g.ending_terms}</dd>
+        <dl className="agreement-terms-list">
+          <div>
+            <dt>Pengiriman</dt>
+            <dd>{g.delivery_terms}</dd>
+          </div>
+          <div>
+            <dt>Retur</dt>
+            <dd>{g.return_terms}</dd>
+          </div>
+          <div>
+            <dt>Barang rusak atau hilang</dt>
+            <dd>{g.loss_terms}</dd>
+          </div>
+          <div>
+            <dt>Pengakhiran</dt>
+            <dd>{g.ending_terms}</dd>
+          </div>
         </dl>
       </details>
       {k.status !== 'ended' && g.state === 'proposed' && !g.acceptances.includes(k.viewer_id) && (
-        <button
-          className="button primary"
-          disabled={Boolean(action.pending)}
-          onClick={() =>
-            void action.send(
-              '/agreements/' + g.id + '/accept',
-              version(g.revision),
-              'Persetujuan versi ini tersimpan.',
-            )
-          }
-        >
-          Setujui versi {g.revision}
-        </button>
+        <div className="agreement-view-actions">
+          <button
+            className="button primary"
+            disabled={Boolean(action.pending)}
+            onClick={() =>
+              void action.send(
+                '/agreements/' + g.id + '/accept',
+                version(g.revision),
+                'Persetujuan versi ini tersimpan.',
+              )
+            }
+          >
+            Setujui versi {g.revision}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -420,6 +770,8 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
   const partnerships = usePrivate<Partnership[]>('/partnerships', token, accountID);
   const action = useTradeAction(token);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const negotiatingCount =
+    partnerships.data?.filter((k) => k.status === 'negotiating').length ?? 0;
   const visiblePartnerships = (partnerships.data || []).filter((k) => {
     const isProducer = k.producer_id === k.viewer_id;
     const peer = k.partner_name || (isProducer ? k.retailer_name : k.producer_name);
@@ -440,7 +792,7 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
         ? 'Riwayat Mitra'
         : statusFilter === 'all'
           ? 'Semua Mitra'
-          : 'Mitra Aktif';
+          : 'Daftar Mitra';
   if (view === 'applications')
     return (
       <PartnershipApplications
@@ -545,6 +897,18 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
                   </select>
                 </label>
               </div>
+              {statusFilter === 'active' && negotiatingCount > 0 && (
+                <Notice>
+                  Ada {negotiatingCount} kemitraan baru yang menunggu kesepakatan.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => setParams({ view: 'partners', status: 'negotiating' })}
+                  >
+                    Lihat sekarang
+                  </button>
+                </Notice>
+              )}
               {!partnerships.isPending &&
                 !partnerships.error &&
                 visiblePartnerships.length === 0 && (
@@ -624,119 +988,58 @@ function PartnershipSpace({ token, accountID }: { token: string; accountID: stri
                           />
                         ))}
                         {k.status !== 'ended' && (
-                          <details>
-                            <summary>Usulkan versi kesepakatan</summary>
-                            <Editor
-                              title="Ketentuan titip jual"
-                              action="Kirim usulan"
-                              pending={action.pending}
-                              submit={(f) =>
-                                action.send(
-                                  '/partnerships/' + k.id + '/agreements',
-                                  {
-                                    expected_version: k.version,
-                                    unit_sale_price: integer(f, 'sale'),
-                                    unit_settlement_price: integer(f, 'settle'),
-                                    min_quantity: integer(f, 'minimum'),
-                                    settlement_due_days: integer(f, 'days'),
-                                    delivery_terms: text(f, 'delivery'),
-                                    return_terms: text(f, 'returns'),
-                                    loss_terms: text(f, 'loss'),
-                                    ending_terms: text(f, 'ending'),
-                                  },
-                                  'Versi kesepakatan diusulkan.',
-                                )
-                              }
-                            >
-                              <div className="form-grid">
-                                <label>
-                                  Harga jual per unit (Rp)
-                                  <input
-                                    name="sale"
-                                    type="number"
-                                    min={1}
-                                    max={1000000000}
-                                    required
-                                  />
-                                </label>
-                                <label>
-                                  Harga setor per unit (Rp)
-                                  <input
-                                    name="settle"
-                                    type="number"
-                                    min={1}
-                                    max={1000000000}
-                                    required
-                                  />
-                                </label>
-                              </div>
-                              <div className="form-grid">
-                                <label>
-                                  Minimal kirim
-                                  <input
-                                    name="minimum"
-                                    type="number"
-                                    min={1}
-                                    max={1000000}
-                                    required
-                                  />
-                                </label>
-                                <label>
-                                  Tenggat setoran (hari)
-                                  <input
-                                    name="days"
-                                    type="number"
-                                    min={1}
-                                    max={90}
-                                    required
-                                  />
-                                </label>
-                              </div>
-                              {(
-                                [
-                                  ['delivery', 'Pengiriman'],
-                                  ['returns', 'Retur'],
-                                  ['loss', 'Rusak atau hilang'],
-                                  ['ending', 'Pengakhiran'],
-                                ] as const
-                              ).map(([key, caption]) => (
-                                <label key={key}>
-                                  {caption}
-                                  <textarea
-                                    name={key}
-                                    required
-                                    minLength={2}
-                                    maxLength={800}
-                                    rows={2}
-                                  />
-                                </label>
-                              ))}
-                            </Editor>
+                          <details open={k.status === 'negotiating' && k.agreements.length === 0 ? true : undefined}>
+                            <summary>
+                              {k.agreements.length === 0
+                                ? 'Buat usulan kesepakatan'
+                                : 'Usulkan versi kesepakatan baru'}
+                            </summary>
+                            <AgreementProposalForm
+                              partnership={k}
+                              action={action}
+                            />
                           </details>
                         )}
-                        {k.status !== 'ended' && (
-                          <button
-                            className="button ghost"
-                            disabled={Boolean(action.pending)}
-                            onClick={async () => {
-                              const ok = await confirm({
-                                title: 'Akhiri kemitraan?',
-                                message:
-                                  'Kemitraan akan diakhiri dan pengiriman titipan baru dihentikan. Riwayat transaksi tetap tersimpan.',
-                                confirmLabel: 'Akhiri kemitraan',
-                                danger: true,
-                              });
-                              if (ok)
-                                void action.send(
-                                  '/partnerships/' + k.id + '/end',
-                                  version(k.version),
-                                  'Kemitraan diakhiri.',
-                                );
-                            }}
-                          >
-                            Akhiri kemitraan
-                          </button>
-                        )}
+                        {k.status !== 'ended' && (() => {
+                          const hasPendingObligation =
+                            (k.consigned_quantity ?? 0) > 0 || (k.outstanding_amount ?? 0) > 0;
+                          return (
+                            <>
+                              <button
+                                className="button ghost"
+                                disabled={Boolean(action.pending) || hasPendingObligation}
+                                title={
+                                  hasPendingObligation
+                                    ? 'Selesaikan stok titipan dan setoran terlebih dahulu'
+                                    : undefined
+                                }
+                                onClick={async () => {
+                                  const ok = await confirm({
+                                    title: 'Akhiri kemitraan?',
+                                    message:
+                                      'Kemitraan akan diakhiri dan pengiriman titipan baru dihentikan. Riwayat transaksi tetap tersimpan.',
+                                    confirmLabel: 'Akhiri kemitraan',
+                                    danger: true,
+                                  });
+                                  if (ok)
+                                    void action.send(
+                                      '/partnerships/' + k.id + '/end',
+                                      version(k.version),
+                                      'Kemitraan diakhiri.',
+                                    );
+                                }}
+                              >
+                                Akhiri kemitraan
+                              </button>
+                              {hasPendingObligation && (
+                                <small className="agreement-field-hint">
+                                  Lunasi/konfirmasi setoran dan selesaikan stok titipan di toko
+                                  terlebih dahulu sebelum mengakhiri kemitraan.
+                                </small>
+                              )}
+                            </>
+                          );
+                        })()}
                       </details>
                     </PartnershipCard>
                   ))}

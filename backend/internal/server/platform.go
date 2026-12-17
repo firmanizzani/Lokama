@@ -12,6 +12,7 @@ import (
 func (a api) registerPlatform(v1 fiber.Router) {
 	v1.Get("/notifications", a.authorize, a.notifications)
 	v1.Post("/notifications/read", a.authorize, a.markNotification)
+	v1.Post("/notifications/read-all", a.authorize, a.markAllNotifications)
 	v1.Post("/moderation/reports", a.authorize, a.fileReport)
 	v1.Get("/moderation/reports/me", a.authorize, a.userReports)
 	v1.Get("/admin/reports", a.authorize, a.adminReports)
@@ -86,6 +87,16 @@ func (a api) markNotification(c fiber.Ctx) error {
 	}
 	_, err := a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
   SELECT $1::uuid,event_key FROM events WHERE event_key=$3 ON CONFLICT DO NOTHING`, user.ID, a.sandboxEnabled, in.Key)
+	if err != nil {
+		return tradeError(c, err)
+	}
+	return respond(c, 200, fiber.Map{"status": "read"}, "")
+}
+
+func (a api) markAllNotifications(c fiber.Ctx) error {
+	user := c.Locals("account").(account)
+	_, err := a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
+  SELECT $1::uuid,event_key FROM events ON CONFLICT DO NOTHING`, user.ID, a.sandboxEnabled)
 	if err != nil {
 		return tradeError(c, err)
 	}

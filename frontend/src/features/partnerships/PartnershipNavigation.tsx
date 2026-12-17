@@ -11,7 +11,7 @@ export function PartnershipNavigation() {
         : 'partners'
       : pathname;
   const tabs = [
-    { key: 'partners', path: '/app/kemitraan', label: 'Mitra Aktif' },
+    { key: 'partners', path: '/app/kemitraan', label: 'Daftar Mitra' },
     {
       key: 'applications',
       path: '/app/kemitraan?view=applications',
