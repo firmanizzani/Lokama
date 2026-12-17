@@ -1,102 +1,171 @@
-﻿# Lokama
+<div align="center">
 
-Lokama is a consignment management platform for Indonesian micro, small, and medium enterprises (UMKM). It helps local producers find stores willing to carry their products and gives both sides a shared record of stock, sales, and settlements.
+<img src="frontend/public/images/lokama-logo.png" alt="Logo Lokama" width="88" />
 
-In a consignment partnership, a producer leaves goods with a store and receives their agreed share when the goods sell. Lokama connects that workflow from partner discovery through payment confirmation. It also includes a separate sandbox where businesses and prospective investors can simulate expansion discussions.
+# Lokama
 
-## Features
+### Ekosistem Kemitraan dan Operasional UMKM
 
-| Area | What you can do |
+Temukan mitra titip jual, kelola stok, catat penjualan, dan pantau setoran dalam satu platform.
+
+**SWE Ball Knowledge · TECHCOMFEST 2027**
+
+[Akses Aplikasi](https://lokamahub.vercel.app) · [Panduan Teknis](#panduan-teknis)
+
+</div>
+
+---
+
+## Lomba dan Tim
+
+| Keterangan | Detail |
 | --- | --- |
-| Public discovery | Browse the UMKM directory, product catalog, and map. Explore public profiles and find businesses looking for consignment partners. |
-| Partnerships | Publish opportunities, send applications, and agree on prices and revenue shares. Both parties approve the same agreement version before activation. |
-| Inventory and consignment | Track stock by batch, record shipments and partial receipts, request replenishment, handle returns, reconcile inventory, and monitor expiry dates. |
-| Point of sale | Sell store-owned and consigned products in the same checkout. View transaction history, print receipts, and record corrections. |
-| Settlements | Create invoices from consignment sales, log payments, attach evidence, and confirm receipts. |
-| Reports and AI | Review sales, inventory, and partnership performance. When enabled, the AI assistant can answer supported operational questions and prepare opening-stock drafts for review. |
-| Expansion sandbox | Publish expansion plans, express interest, discuss proposals privately, and grant or revoke access to business report summaries. The sandbox does not process real investments or fund transfers. |
-| Communication and support | Chat with partners, receive notifications, submit support tickets, and report public profiles. Administrators can review reports and moderate accounts or content. |
+| Kompetisi | Web Application Competition TECHCOMFEST 2027 |
+| Subtema | Economy & Digital Empowerment (UMKM/Ekonomi Kreatif) |
+| SDG terkait | SDG 8 — Decent Work and Economic Growth |
+| Tim | **SWE Ball Knowledge** |
 
-The platform has separate workspaces for **UMKM operators**, **prospective investors**, and **administrators**. Public visitors can use the directory, catalog, and map without signing in.
-
-## Tech stack
-
-| Layer | Technologies |
+| Peran | Nama |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite, React Router, and TanStack Query |
-| Interface | Tailwind CSS, project CSS, Radix UI Accordion, Lucide icons, and Motion |
-| Backend | Go 1.26, Fiber v3, and pgx v5 |
-| Database, authentication, and files | Supabase PostgreSQL, Supabase Auth, and Supabase Storage |
-| Maps | Leaflet, OpenStreetMap tiles, and a configurable geocoder that defaults to Photon |
-| Optional AI | OpenAI or Gemini, as configured on the backend |
-| Deployment | Vercel serves the React build and routes API requests to the Go handler |
+| Ketua | **Muhammad Firman Izzani** |
+| Anggota | **Ibnu Ahmad Fauzan** |
+| Anggota | **Muhammad Syarif Hidayah** |
 
-## Run locally
+## Mengapa Lokama?
 
-### Prerequisites
+Produsen lokal membutuhkan toko untuk menjangkau pelanggan. Toko membutuhkan produk yang sesuai dengan pasar mereka. Setelah kerja sama titip jual berjalan, kedua pihak perlu menyepakati harga, melacak barang, dan mencocokkan hasil penjualan dengan setoran.
 
-- Go 1.26, as specified in [go.mod](go.mod)
-- Node.js 24 and npm
-- A Supabase project with Auth, PostgreSQL, and Storage access
+Lokama menghubungkan pencarian mitra dengan pencatatan operasional bersama. Produsen dapat menemukan toko penerima titipan, sementara toko dapat menjual produk sendiri dan titipan melalui kasir yang sama. Pergerakan stok, hak produsen, serta pembayaran tercatat dalam alur yang dapat ditelusuri.
 
-Run commands from the repository root. In PowerShell, create the local environment files:
+Kontribusi yang dituju sejalan dengan subtema digitalisasi UMKM:
+
+- **Memperluas akses pasar** melalui direktori, katalog produk, peta, dan peluang kemitraan.
+- **Meningkatkan efisiensi operasional** melalui pengelolaan barang, penjualan, dan setoran yang saling terhubung.
+- **Mendukung transparansi kerja sama** melalui kesepakatan dua pihak dan konfirmasi pembayaran.
+
+## Fitur Utama
+
+| Fitur | Manfaat |
+| --- | --- |
+| **Direktori dan peta** | Menemukan usaha, produk, dan calon mitra berdasarkan kategori serta wilayah. |
+| **Kemitraan** | Mengajukan kerja sama dan menyepakati harga serta pembagian hasil. Kedua pihak menyetujui versi kesepakatan yang sama sebelum aktivasi. |
+| **Produk dan persediaan** | Mengelola stok per batch, mutasi, rekonsiliasi, serta tanggal kedaluwarsa. |
+| **Konsinyasi** | Mencatat pengiriman, penerimaan sebagian atau seluruh barang, permintaan stok, dan retur. |
+| **Kasir** | Menjual produk sendiri dan titipan sekaligus, menghitung pembagian hasil, serta menyimpan struk dan koreksi transaksi. |
+| **Setoran dan laporan** | Membentuk tagihan dari penjualan titipan, mencatat pembayaran, mengonfirmasi penerimaan, dan meninjau kinerja berdasarkan periode. |
+| **Loka AI** | Pencatatan dan analisis dalam satu panel chat. Kemampuan mengikuti konfigurasi backend, dengan draf perubahan data untuk ditinjau pengguna. |
+| **Peluang ekspansi** | Membagikan rencana usaha, berdiskusi dengan calon investor, dan memberikan akses ringkasan laporan sesuai izin. |
+| **Komunikasi dan admin** | Chat mitra, notifikasi, bantuan, pelaporan konten, serta moderasi dan pemantauan aktivitas platform. |
+
+## Peran Pengguna
+
+- **Pengunjung** dapat menjelajahi direktori, produk, peta, dan peluang publik.
+- **Pengelola UMKM** mengelola operasional dan kemitraan. Satu usaha dapat menjadi produsen sekaligus penerima titipan.
+- **Calon investor** meninjau rencana ekspansi, berdiskusi, dan meminta akses laporan.
+- **Admin** menangani moderasi, dukungan pengguna, dan pemantauan aktivitas.
+
+## Teknologi
+
+| Bagian | Teknologi |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query |
+| Antarmuka | Tailwind CSS, Radix UI, Lucide, Motion |
+| Backend | Go 1.26, Fiber v3, pgx v5 |
+| Data, akun, dan berkas | Supabase PostgreSQL, Auth, dan Storage |
+| Email autentikasi | Brevo melalui Custom SMTP Supabase |
+| Peta dan alamat | Leaflet, OpenStreetMap, Geoapify jika key dikonfigurasi, serta Photon |
+| AI opsional | OpenAI atau Gemini sesuai konfigurasi backend |
+| Hosting | Vercel |
+
+Frontend mengakses API Go melalui `/api/v1`. Backend menerapkan otorisasi dan aturan bisnis sebelum mengakses database serta media. Frontend dan backend tersedia dalam **satu monorepo** untuk memudahkan peninjauan kode.
+
+## Cakupan dan Aset
+
+Dataset pengujian dan gambar ilustrasi digunakan untuk memperagakan alur aplikasi. Ekspansi mencakup simulasi penjajakan kerja sama. Pemrosesan investasi dan transfer modal berada di luar cakupan implementasi saat ini.
+
+Sebagian gambar katalog dibuat dengan bantuan AI. Catatan sumber dan pemetaannya tersedia di [dokumentasi gambar produk](database/seeds/product-images.md). Atribusi OpenStreetMap dan Geoapify disertakan pada fitur terkait. Tim bertanggung jawab atas implementasi, pengujian, dan penjelasan kode saat penjurian.
+
+## Panduan Teknis
+
+<details>
+<summary><strong>Buka panduan instalasi, konfigurasi, pengujian, dan deployment</strong></summary>
+
+### Menjalankan proyek
+
+#### Prasyarat
+
+- Go **1.26**, sesuai `go.mod`.
+- Node.js **24** dan npm.
+- Proyek Supabase dengan PostgreSQL, Auth, dan Storage.
+- API key Geoapify untuk mengaktifkan penyedia autocomplete tersebut.
+- Kredensial penyedia AI jika ingin mengaktifkan Loka AI.
+
+#### 1. Siapkan konfigurasi
+
+Jalankan dari direktori utama repositori. Buat salinan berkas konfigurasi menggunakan PowerShell:
 
 ```powershell
 Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env
 ```
 
-| File | Variables to configure |
+| Berkas | Konfigurasi |
 | --- | --- |
-| `backend/.env` | Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `DATABASE_URL`. Set `MIGRATION_DATABASE_URL` to a direct or session pooler connection with migration permissions. |
-| `frontend/.env` | Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the same Supabase project. Use a publishable or anon key. Leave `VITE_API_BASE_URL` at `/api/v1` for local development. |
+| `backend/.env` | Isi `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, dan `DATABASE_URL`. Untuk migrasi, isi `MIGRATION_DATABASE_URL` menggunakan koneksi direct atau session pooler yang memiliki izin migrasi. |
+| `frontend/.env` | Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` dari proyek yang sama. Gunakan `VITE_API_BASE_URL=/api/v1`. Tambahkan `VITE_GEOAPIFY_API_KEY` untuk autocomplete Geoapify. |
 
-Keep server credentials in backend environment variables. Use a dedicated PostgreSQL runtime login with membership in `lokama_app` and a TLS connection for `DATABASE_URL`. The local `.env` files are ignored by Git.
+Gunakan kredensial database runtime dengan keanggotaan `lokama_app` dan koneksi TLS. Kredensial server disimpan pada backend. Berkas `.env` diabaikan Git. Batasi key Geoapify untuk origin lokal dan domain deployment yang digunakan.
 
-Inspect and apply the SQL migrations:
+#### 2. Terapkan migrasi
+
+Tinjau daftar migrasi, lalu terapkan pada database pengembangan:
 
 ```sh
 go run ./backend/cmd/migrate
 go run ./backend/cmd/migrate -apply
 ```
 
-The migration runner records checksums and applies migrations in order. The application tables live in the `lokama` schema.
+Runner mencatat checksum dan menerapkan migrasi secara berurutan. Tabel aplikasi berada dalam skema `lokama`.
 
-Add `http://localhost:5173/app` and `http://localhost:5173/atur-kata-sandi` to the allowed redirect URLs in Supabase Auth. Then start the API and frontend in separate terminals:
+#### 3. Atur autentikasi dan integrasi
+
+Tambahkan URL berikut pada daftar redirect Supabase Auth:
+
+```text
+http://localhost:5173/app
+http://localhost:5173/atur-kata-sandi
+```
+
+Aktifkan konfirmasi email dan konfigurasi Custom SMTP di Supabase agar pendaftaran serta pemulihan kata sandi dapat mengirim email.
+
+Konfigurasi tambahan tersedia di `backend/.env`:
+
+- **Unggah media** menggunakan `SUPABASE_STORAGE_SERVER_CREDENTIAL`. Bucket yang digunakan adalah `lokama-images` dan `lokama-payment-evidence`.
+- **Loka AI** menggunakan `AI_PROVIDER`, `AI_MODEL`, dan `AI_API_KEY`. Aktifkan kemampuan melalui `AI_RECORD_ENABLED` dan `AI_ANALYZE_ENABLED`.
+- **Simulasi ekspansi** diaktifkan melalui `EXPANSION_SANDBOX=true`.
+
+#### 4. Jalankan backend dan frontend
+
+Buka terminal pertama untuk backend:
 
 ```sh
 go run ./backend
 ```
+
+Buka terminal kedua untuk frontend:
 
 ```sh
 npm ci --prefix frontend
 npm run dev --prefix frontend
 ```
 
-Open [localhost:5173](http://localhost:5173). Vite proxies `/api/v1` to Fiber on port `8080`. Use `/api/v1/health` to check whether the API is responding and `/api/v1/ready` to check database readiness.
+Akses **[http://localhost:5173](http://localhost:5173)**. Vite meneruskan request `/api/v1` ke backend lokal pada port `8080`.
 
-### Optional configuration
+Endpoint `/api/v1/health` memeriksa respons API, sedangkan `/api/v1/ready` memeriksa kesiapan koneksi database.
 
-- **Media uploads.** Set `SUPABASE_STORAGE_SERVER_CREDENTIAL` on the backend. The migrations configure private buckets for profile and product images (`lokama-images`) and settlement evidence (`lokama-payment-evidence`).
-- **AI assistant.** Set `AI_PROVIDER`, `AI_MODEL`, and `AI_API_KEY` on the backend. Enable `AI_RECORD_ENABLED` or `AI_ANALYZE_ENABLED` for the capabilities you want to use.
-- **Expansion sandbox.** Set `EXPANSION_SANDBOX=true` to enable simulation features.
+### Pengujian
 
-## Demo workflow
-
-Use a dedicated demo database. After running migrations and setting up the demo Auth accounts, run `go run ./backend/cmd/seed-demo` to inspect the seed plan. Add `-apply` to load sample businesses, products, inventory, and transactions. The runner expects an existing Auth user for `umkm@lokama.com` or `toko@example.invalid`. You can use `go run ./backend/cmd/seed-chat -apply` to add sample conversations once the required demo accounts are ready.
-
-With the Toko Roti and Brownies Bu Rina accounts in separate browser sessions, follow one box of brownies through the workflow:
-
-1. Open **Kemitraan** in both accounts to see the active agreement.
-2. Record a shipment from the producer and confirm receipt from the store in **Konsinyasi → Pengiriman**.
-3. Sell the consigned product in the store's **Kasir** and review its receipt and stock movement.
-4. Issue an invoice from the producer, record the payment from the store, and confirm it from the producer in **Setoran**.
-
-Additional synthetic datasets and media notes live in [database/seeds](database/seeds).
-
-## Checks
-
-Run the backend tests, static checks, and production frontend build from the repository root:
+Jalankan pemeriksaan backend dan build frontend dari direktori utama:
 
 ```sh
 go test ./...
@@ -104,7 +173,7 @@ go vet ./...
 npm run build --prefix frontend
 ```
 
-To exercise the two-party business workflow using embedded PostgreSQL and mock Auth and Storage services:
+Pengujian integrasi alur bisnis menggunakan PostgreSQL tertanam serta layanan Auth dan Storage tiruan:
 
 ```sh
 npm ci --prefix tests/integration
@@ -112,19 +181,44 @@ go build -o ./lokama-integration.exe ./backend
 node tests/integration/business-flow.mjs ./lokama-integration.exe
 ```
 
-The integration suite uses local ports `44071` and `44072`. You can delete the generated executable after the test run.
+Pengujian tersebut memakai port lokal `44071` dan `44072`.
 
-## Deployment
+Untuk menyiapkan data pengujian pada database khusus pengembangan, tinjau perintah di [backend/cmd](backend/cmd/) dan dataset di [database/seeds](database/seeds/). Perintah seed memerlukan akun Auth yang sesuai dan mengubah isi database ketika dijalankan dengan opsi penerapan.
 
-Set the Vercel project root to the repository root. [vercel.json](vercel.json) defines the frontend build and rewrites, and [api/index.go](api/index.go) is the Go entry point. Configure backend and frontend environment variables in Vercel, apply migrations to the target Supabase project, and add the deployment's Auth redirect URLs. On a preview deployment, check a direct link to a frontend route, `/api/v1/ready`, and the sign-in or password-reset flow.
+### Deployment Vercel
 
-## Repository structure
+1. Gunakan direktori utama repositori sebagai **Root Directory** proyek.
+2. Ikuti konfigurasi build, direktori output, dan rewrite pada [vercel.json](vercel.json).
+3. Isi environment variables backend dan frontend pada Vercel. Variabel `VITE_*` digunakan saat build sehingga pembaruannya memerlukan redeploy.
+4. Terapkan migrasi pada proyek Supabase tujuan.
+5. Atur Site URL serta redirect `/app` dan `/atur-kata-sandi` sesuai domain deployment.
+6. Uji akses langsung ke halaman aplikasi, kesiapan API, pendaftaran, pemulihan kata sandi, dan pencarian alamat pada deployment.
 
-| Path | Contents |
-| --- | --- |
-| [frontend/](frontend/) | Public pages and role-specific workspaces |
-| [backend/internal/server/](backend/internal/server/) | API routes, authorization, and business logic |
-| [backend/cmd/](backend/cmd/) | Migration and demo data commands |
-| [database/migrations/](database/migrations/) | Versioned PostgreSQL migrations |
-| [database/seeds/](database/seeds/) | Demo fixtures |
-| [tests/](tests/) | Unit and integration checks |
+### Struktur Repositori
+
+```text
+Lokama/
+├── frontend/                 # Halaman publik dan dashboard setiap peran
+├── backend/
+│   ├── internal/server/      # Rute API, otorisasi, dan aturan bisnis
+│   └── cmd/                  # Perintah migrasi dan pengisian data pengujian
+├── api/                      # Entry point Go untuk Vercel
+├── database/
+│   ├── migrations/           # Migrasi PostgreSQL berurutan
+│   └── seeds/                # Dataset dan catatan media pengujian
+├── tests/                    # Pengujian unit dan integrasi
+└── vercel.json               # Konfigurasi deployment
+```
+
+
+</details>
+
+---
+
+<div align="center">
+
+**Lokama — SWE Ball Knowledge**
+
+Web Application Competition · TECHCOMFEST 2027
+
+</div>
