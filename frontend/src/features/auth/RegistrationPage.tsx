@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,7 +18,7 @@ import { AuthSplitSurface } from './AuthSplitSurface';
 import { BusinessLocationField } from './BusinessLocationField';
 import { validBusinessPoint, type BusinessPoint } from './business-location';
 import { signupErrorMessage } from './auth-errors';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Account, type OwnedBusiness } from '../../shared/lib/api';
 import { categoryLabel, fallbackCategories, useCategories } from '../../shared/lib/categories';
@@ -64,25 +64,18 @@ const emptyDraft = {
   phone: '',
   description: '',
 };
-const registrationFormDraftKey = 'lokama:umkm-registration-draft:v1';
+const legacyDraftKey = 'lokama:umkm-registration-draft:v1';
 
-type SavedRegistrationForm = {
-  step?: number;
-  data?: Partial<typeof emptyDraft>;
-  street?: string;
-  point?: BusinessPoint | null;
+type RegistrationReturn = {
+  entryKey: string;
+  step: number;
+  data: typeof emptyDraft;
+  street: string;
+  point: BusinessPoint | null;
 };
 
-function readSavedRegistrationForm(): SavedRegistrationForm {
-  try {
-    const raw = sessionStorage.getItem(registrationFormDraftKey);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as SavedRegistrationForm;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+// A legal-page detour can restore the current form once, within this document.
+let registrationReturn: RegistrationReturn | undefined;
 
 export function readRegistrationDraft(value: unknown): RegistrationDraft | null {
   if (!value || typeof value !== 'object') return null;
@@ -175,36 +168,38 @@ function RegistrationFrame({ step, children }: { step: number; children: ReactNo
 export function RegistrationPage() {
   const { session, loading, recovery } = useSession();
   const categories = useCategories().data ?? fallbackCategories;
-  const [savedInitial] = useState(readSavedRegistrationForm);
-  const [step, setStep] = useState(() =>
-    savedInitial.step === 1 ? 1 : 0,
+  const { key: entryKey } = useLocation();
+  const navigationType = useNavigationType();
+  const [savedInitial] = useState(() =>
+    navigationType === 'POP' && registrationReturn?.entryKey === entryKey
+      ? registrationReturn
+      : undefined,
   );
-  const [data, setData] = useState(() => ({ ...emptyDraft, ...savedInitial.data }));
-  const [street, setStreet] = useState(() =>
-    typeof savedInitial.street === 'string' ? savedInitial.street : '',
-  );
-  const [point, setPoint] = useState<BusinessPoint | null>(() =>
-    validBusinessPoint(savedInitial.point) ? savedInitial.point : null,
-  );
+  const [step, setStep] = useState(savedInitial?.step ?? 0);
+  const [data, setData] = useState(savedInitial?.data ?? emptyDraft);
+  const [street, setStreet] = useState(savedInitial?.street ?? '');
+  const [point, setPoint] = useState<BusinessPoint | null>(savedInitial?.point ?? null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const stepHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
+    registrationReturn = undefined;
     try {
-      if (step >= 2) {
-        sessionStorage.removeItem(registrationFormDraftKey);
-        return;
-      }
-      sessionStorage.setItem(
-        registrationFormDraftKey,
-        JSON.stringify({ step, data, street, point }),
-      );
+      sessionStorage.removeItem(legacyDraftKey);
     } catch {
-      // Ignore storage quota or privacy-mode failures.
+      // Storage may be disabled by the browser.
     }
-  }, [step, data, street, point]);
+  }, []);
+
+  function rememberLegalReturn(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.altKey || event.ctrlKey || event.shiftKey
+    ) return;
+    registrationReturn = { entryKey, step, data, street, point };
+  }
 
   if (session)
     return (
@@ -642,8 +637,8 @@ export function RegistrationPage() {
               required
             />
             <span>
-              Saya menyetujui <Link to="/ketentuan">Syarat &amp; Ketentuan</Link> dan{' '}
-              <Link to="/privasi">Kebijakan Privasi</Link>.{' '}
+              Saya menyetujui <Link to="/ketentuan" onClick={rememberLegalReturn}>Syarat &amp; Ketentuan</Link> dan{' '}
+              <Link to="/privasi" onClick={rememberLegalReturn}>Kebijakan Privasi</Link>.{' '}
               <span
                 className="registration-required"
                 aria-hidden="true"

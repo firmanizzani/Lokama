@@ -247,10 +247,6 @@ function BrowseLayout({ mode, children }: { mode: 'business' | 'product'; childr
             className="button primary"
             type="submit"
           >
-            <Search
-              size={15}
-              aria-hidden="true"
-            />
             Cari
           </button>
         </div>

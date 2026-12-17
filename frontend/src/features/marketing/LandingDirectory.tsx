@@ -117,10 +117,6 @@ export function LandingDirectory() {
             maxLength={100}
           />
           <button type="submit">
-            <Search
-              size={15}
-              aria-hidden="true"
-            />
             Cari
           </button>
         </form>

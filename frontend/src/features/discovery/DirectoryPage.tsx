@@ -292,10 +292,6 @@ export function Directory() {
             className="button primary"
             type="submit"
           >
-            <Search
-              size={16}
-              aria-hidden="true"
-            />
             Cari
           </button>
         </div>

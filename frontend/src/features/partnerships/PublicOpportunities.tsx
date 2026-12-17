@@ -160,10 +160,6 @@ export function PublicOpportunities() {
             className="button primary opp-pub-search-btn"
             type="submit"
           >
-            <Search
-              size={15}
-              aria-hidden="true"
-            />
             Cari
           </button>
         </div>
