@@ -10,8 +10,8 @@
   --pub-radius-media: 14px;
   --pub-shadow-card: 0 6px 14px #5632a416;
   --pub-shadow-control: 0 3px 8px #57329612;
-  --pub-h1: clamp(1.85rem, 2.9vw, 2.45rem);
-  --pub-subtitle: 0.95rem;
+  --pub-h1: clamp(1.55rem, 2.3vw, 2.05rem);
+  --pub-subtitle: 0.9rem;
 }
 
 /* 1. Consistent canvas background across all public inner pages */
@@ -626,7 +626,7 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
   body .public-pages > .directory-page > .directory-intro h1,
   body .public-pages > .opp-pub > .opp-pub-head h1,
   body .public-pages > .exp-pub > .exp-pub-head h1 {
-    font-size: clamp(1.55rem, 6.4vw, 1.95rem);
+    font-size: clamp(1.38rem, 5.4vw, 1.7rem);
   }
 
   body
@@ -637,7 +637,7 @@ body .public-pages > .lokama-about .lokama-about-stats a:hover {
   body .public-pages > .directory-page > .directory-intro p,
   body .public-pages > .opp-pub > .opp-pub-head p,
   body .public-pages > .exp-pub > .exp-pub-head p {
-    font-size: 0.89rem;
+    font-size: 0.86rem;
   }
 
   /* Compact mobile pills, tabs, search, and dropdowns across all public pages */
