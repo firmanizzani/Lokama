@@ -12,6 +12,12 @@ import { CategorySelect } from '../../shared/components/CategorySelect';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { CorrectionForm } from '../inventory/ExceptionsWorkspace';
 import { ReportPeriodSelect, type ReportPeriod } from '../workspace/ReportPeriodSelect';
+import { useAccount } from '../auth/session';
+import {
+  PaymentChannelPanel,
+  PaymentMethodPills,
+  saveBusinessPaymentAccount,
+} from './PaymentMethodDetails';
 
 type Offer = {
   product_id: string;
@@ -59,28 +65,18 @@ const showDate = (s?: string) =>
 function MethodSelect({
   setMethod,
   method,
+  disabled,
 }: {
   setMethod?: (value: string) => void;
   method?: string;
+  disabled?: boolean;
 }) {
   return (
-    <label>
-      Metode pembayaran
-      <select
-        name="method"
-        value={method}
-        onChange={(e) => setMethod?.(e.target.value)}
-      >
-        {Object.entries(methods).map(([key, label]) => (
-          <option
-            key={key}
-            value={key}
-          >
-            {label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <PaymentMethodPills
+      value={method || 'cash'}
+      disabled={disabled}
+      onChange={(value) => setMethod?.(value)}
+    />
   );
 }
 
@@ -110,6 +106,8 @@ function Cashier({ token, accountID }: Props) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const key = useRef<{ body: string; key: string } | null>(null);
+  const account = useAccount();
+  const business = account.data?.business;
   const query = useQueryClient();
   const filters = new URLSearchParams({ q, category, source }).toString();
   const catalog = useQuery({
@@ -461,8 +459,9 @@ function Cashier({ token, accountID }: Props) {
               <MethodSelect
                 method={method}
                 setMethod={setMethod}
+                disabled={pending}
               />
-              {method === 'cash' && (
+              {method === 'cash' ? (
                 <>
                   <label>
                     <span className="cashier-cash-label">
@@ -487,6 +486,24 @@ function Cashier({ token, accountID }: Props) {
                   </label>
                   <p>Kembalian {money.format(Math.max(0, Number(cash) - total))}</p>
                 </>
+              ) : (
+                <PaymentChannelPanel
+                  method={method}
+                  amount={total}
+                  merchantName={business?.name || 'Toko Lokama'}
+                  merchantCity={business?.city}
+                  accountHolder={business?.owner_name || business?.name}
+                  storageKey={'business-' + (business?.id || accountID)}
+                  savedAccount={{
+                    bankName: business?.payment_bank_name,
+                    accountNumber: business?.payment_account_number,
+                    accountHolder: business?.payment_account_holder,
+                    qrisMerchantId: business?.qris_merchant_id,
+                  }}
+                  onSaveAccount={(input) => saveBusinessPaymentAccount(token, accountID, query, input)}
+                  recipientRole="toko"
+                  allowQrZoom
+                />
               )}
               <button
                 className="button primary"

@@ -18,6 +18,10 @@ export type SettlementInvoice = {
   created_at: string;
   producer_name: string;
   retailer_name: string;
+  producer_payment_bank_name?: string;
+  producer_payment_account_number?: string;
+  producer_payment_account_holder?: string;
+  producer_qris_merchant_id?: string;
   is_producer: boolean;
   total_amount: number;
   confirmed_amount: number;

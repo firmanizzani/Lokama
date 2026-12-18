@@ -22,6 +22,10 @@ export type OwnedBusiness = Business & {
   id: string;
   version: number;
   visibility: 'private' | 'public';
+  payment_bank_name?: string;
+  payment_account_number?: string;
+  payment_account_holder?: string;
+  qris_merchant_id?: string;
 };
 export type Account = {
   id: string;

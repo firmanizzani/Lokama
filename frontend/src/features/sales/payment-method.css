@@ -1,0 +1,352 @@
+.pay-method-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pay-method-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1.5px solid #e1d7f7;
+  border-radius: 10px;
+  background: #faf8ff;
+  color: #46317b;
+  font-size: 0.78rem;
+  font-weight: 740;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.pay-method-pill:hover:not(:disabled) {
+  border-color: #7c58eb;
+  background: #f3ecff;
+  color: #3a1f86;
+}
+
+.pay-method-pill[aria-pressed='true'] {
+  border-color: #613cda;
+  background: linear-gradient(130deg, #8058ef, #613cda);
+  color: #ffffff;
+  box-shadow: 0 2px 6px #693ec638;
+}
+
+.pay-method-pill:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pay-method-field {
+  display: grid;
+  gap: 6px;
+}
+
+.pay-method-field-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #31235c;
+}
+
+.pay-channel-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dfd3f8;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fcfaff 0%, #f5efff 100%);
+  min-width: 0;
+}
+
+.pay-channel-card.compact {
+  padding: 10px;
+  gap: 8px;
+}
+
+.pay-channel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pay-channel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 780;
+  color: #2f1b6a;
+}
+
+.pay-bank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #5b37d6;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pay-bank-badge.qris {
+  background: #1f1646;
+  letter-spacing: 0.08em;
+}
+
+.pay-channel-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid #d7c7f5;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #5132a8;
+  font-size: 0.72rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.pay-channel-edit-btn:hover {
+  border-color: #7c58eb;
+  background: #f5efff;
+}
+
+.pay-bank-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e4daf8;
+  border-radius: 10px;
+  background: #ffffff;
+  min-width: 0;
+}
+
+.pay-bank-meta {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.pay-bank-number {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #1f1347;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pay-bank-holder {
+  font-size: 0.76rem;
+  color: #5b537a;
+  overflow-wrap: anywhere;
+}
+
+.pay-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #d7c7f5;
+  border-radius: 8px;
+  background: #f6f1ff;
+  color: #4d2bb8;
+  font-size: 0.74rem;
+  font-weight: 740;
+  cursor: pointer;
+  transition:
+    background 130ms ease,
+    border-color 130ms ease;
+}
+
+.pay-copy-btn:hover {
+  background: #ebe0ff;
+  border-color: #7c58eb;
+}
+
+.pay-copy-btn.copied {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pay-channel-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #ffffffcc;
+  border: 1px dashed #d5c5f4;
+  font-size: 0.78rem;
+}
+
+.pay-channel-amount span {
+  color: #5b537a;
+  font-weight: 650;
+}
+
+.pay-channel-amount strong {
+  color: #21144b;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-bank-editor {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #dfd3f8;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.pay-bank-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+
+.pay-bank-editor label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #3c2a6b;
+}
+
+.pay-bank-editor input,
+.pay-bank-editor select {
+  min-height: 36px;
+  padding: 6px 9px;
+  font-size: 0.8rem;
+}
+
+.pay-bank-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pay-bank-editor-actions .button {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+}
+
+.pay-qris-stage {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e4daf8;
+  border-radius: 11px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.pay-qris-merchant {
+  display: grid;
+  gap: 1px;
+}
+
+.pay-qris-merchant strong {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #21144b;
+}
+
+.pay-qris-merchant span {
+  font-size: 0.72rem;
+  color: #5b537a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-qris-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 1.5px solid #e6dcf9;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px #2414500f;
+}
+
+.pay-qris-svg {
+  display: block;
+  width: 142px;
+  height: 142px;
+  transition:
+    width 160ms ease,
+    height 160ms ease;
+}
+
+.pay-channel-card.compact .pay-qris-svg {
+  width: 124px;
+  height: 124px;
+}
+
+.pay-qris-svg.zoomed {
+  width: min(216px, 62vw);
+  height: min(216px, 62vw);
+}
+
+.pay-qris-nmid {
+  font-size: 0.71rem;
+  color: #6b618a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-channel-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #5b537a;
+}
+
+.pay-channel-error {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.pay-db-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.67rem;
+  font-weight: 740;
+}
+
+@media (max-width: 520px) {
+  .pay-bank-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

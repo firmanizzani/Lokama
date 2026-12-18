@@ -53,6 +53,8 @@ import { Notice } from '../../shared/components/Notice';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
+import { useAccount } from '../auth/session';
+import { PaymentChannelPanel, saveBusinessPaymentAccount } from '../sales/PaymentMethodDetails';
 import { SalesComposition, SalesTrend, type DailySale } from '../workspace/WorkspaceOverview';
 
 type Props = { token: string; accountID: string };
@@ -1713,6 +1715,8 @@ function hydrateConversation(messages: StoredAssistantMessage[]): AssistantEntry
 }
 
 export function Assistant({ token, accountID, inPanel = false }: Props & { inPanel?: boolean }) {
+  const account = useAccount();
+  const business = account.data?.business;
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const [input, setInput] = useState(() => (params.get('mode') === 'record' ? 'Tambah stok ' : ''));
@@ -2623,7 +2627,7 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
                                   ))}
                                 </div>
 
-                                {activeMethod === 'cash' && (
+                                {activeMethod === 'cash' ? (
                                   <div className="lokama-sale-cash">
                                     <label>
                                       <span>Uang diterima (Rp)</span>
@@ -2659,6 +2663,26 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
                                         : `Kurang: ${money.format(Math.abs(changeAmount))}`}
                                     </small>
                                   </div>
+                                ) : (
+                                  <PaymentChannelPanel
+                                    method={activeMethod}
+                                    amount={sale.total_amount}
+                                    merchantName={business?.name || 'Toko Lokama'}
+                                    merchantCity={business?.city}
+                                    accountHolder={business?.owner_name || business?.name}
+                                    storageKey={'business-' + (business?.id || accountID)}
+                                    savedAccount={{
+                                      bankName: business?.payment_bank_name,
+                                      accountNumber: business?.payment_account_number,
+                                      accountHolder: business?.payment_account_holder,
+                                      qrisMerchantId: business?.qris_merchant_id,
+                                    }}
+                                    onSaveAccount={(input) =>
+                                      saveBusinessPaymentAccount(token, accountID, queryClient, input)
+                                    }
+                                    recipientRole="toko"
+                                    compact
+                                  />
                                 )}
 
                                 <div className="lokama-assistant-draft-actions">

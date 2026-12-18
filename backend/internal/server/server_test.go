@@ -54,6 +54,7 @@ func TestFoundationRoutes(t *testing.T) {
 		{http.MethodPost, "/api/v1/products/10000000-0000-4000-8000-000000000001/archive"},
 		{http.MethodPost, "/api/v1/products/10000000-0000-4000-8000-000000000001/restore"},
 		{http.MethodDelete, "/api/v1/products/10000000-0000-4000-8000-000000000001"},
+		{http.MethodPatch, "/api/v1/businesses/me/payment-account"},
 	}
 	for _, tt := range mutating {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {

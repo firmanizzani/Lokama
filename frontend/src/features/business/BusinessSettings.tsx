@@ -5,6 +5,7 @@ import {
   Handshake,
   ImagePlus,
   Info,
+  Landmark,
   LockKeyhole,
   LocateFixed,
   Mail,
@@ -30,6 +31,7 @@ import { ChangePasswordForm } from '../auth/ChangePasswordForm';
 import { validBusinessPoint, type BusinessPoint } from '../auth/business-location';
 import { searchStreet, reverseStreet } from '../auth/BusinessLocationField';
 import { streetSearchParts } from '../auth/street-search';
+import { PAYMENT_BANKS, saveBusinessPaymentAccount } from '../sales/PaymentMethodDetails';
 import './business-settings.css';
 const LocationMap = lazy(() => import('../auth/RegistrationLocationMap'));
 const errorText = (error: unknown) =>
@@ -101,6 +103,29 @@ export function BusinessSettings({
   const fileInput = useRef<HTMLInputElement>(null);
   const [visibilityBusy, setVisibilityBusy] = useState(false);
   const [visibilityError, setVisibilityError] = useState('');
+  const [paymentDraft, setPaymentDraft] = useState(() => ({
+    payment_bank_name: business.payment_bank_name || 'BCA',
+    payment_account_number: business.payment_account_number || '',
+    payment_account_holder: business.payment_account_holder || business.owner_name || business.name,
+    qris_merchant_id: business.qris_merchant_id || '',
+  }));
+  const [paymentSaving, setPaymentSaving] = useState(false);
+  const [paymentFeedback, setPaymentFeedback] = useState<{ text: string; error: boolean }>();
+  useEffect(() => {
+    setPaymentDraft({
+      payment_bank_name: business.payment_bank_name || 'BCA',
+      payment_account_number: business.payment_account_number || '',
+      payment_account_holder: business.payment_account_holder || business.owner_name || business.name,
+      qris_merchant_id: business.qris_merchant_id || '',
+    });
+  }, [
+    business.payment_bank_name,
+    business.payment_account_number,
+    business.payment_account_holder,
+    business.qris_merchant_id,
+    business.owner_name,
+    business.name,
+  ]);
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<{ text: string; error: boolean }>();
   const [debouncedAddress, setDebouncedAddress] = useState('');
@@ -818,6 +843,107 @@ export function BusinessSettings({
                   Perubahan foto langsung disimpan.
                 </p>
                 {photoFeedback && <Notice error={photoFeedback.error}>{photoFeedback.text}</Notice>}
+              </section>
+              <section className="settings-panel">
+                <PanelHeading
+                  icon={Landmark}
+                  title="Rekening & QRIS"
+                  description="Tampil di Kasir dan tagihan setoran mitra."
+                />
+                <form
+                  className="form-stack"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (paymentSaving || blocked) return;
+                    setPaymentSaving(true);
+                    setPaymentFeedback(undefined);
+                    try {
+                      await saveBusinessPaymentAccount(token, userID, cache, paymentDraft);
+                      setPaymentFeedback({ text: 'Rekening pembayaran tersimpan.', error: false });
+                    } catch (err) {
+                      setPaymentFeedback({ text: errorText(err), error: true });
+                    } finally {
+                      setPaymentSaving(false);
+                    }
+                  }}
+                >
+                  <label>
+                    Bank / E-Wallet
+                    <select
+                      disabled={blocked || paymentSaving}
+                      value={paymentDraft.payment_bank_name}
+                      onChange={(e) =>
+                        setPaymentDraft((prev) => ({ ...prev, payment_bank_name: e.target.value }))
+                      }
+                    >
+                      {PAYMENT_BANKS.map((bank) => (
+                        <option
+                          key={bank}
+                          value={bank}
+                        >
+                          {bank}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    No. Rekening
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={24}
+                      disabled={blocked || paymentSaving}
+                      value={paymentDraft.payment_account_number}
+                      onChange={(e) =>
+                        setPaymentDraft((prev) => ({
+                          ...prev,
+                          payment_account_number: e.target.value.replace(/[^0-9\s-]/g, ''),
+                        }))
+                      }
+                      placeholder="Contoh: 5420881930"
+                    />
+                  </label>
+                  <label>
+                    Atas Nama Rekening
+                    <input
+                      type="text"
+                      maxLength={90}
+                      disabled={blocked || paymentSaving}
+                      value={paymentDraft.payment_account_holder}
+                      onChange={(e) =>
+                        setPaymentDraft((prev) => ({
+                          ...prev,
+                          payment_account_holder: e.target.value,
+                        }))
+                      }
+                      placeholder="Nama pemilik rekening"
+                    />
+                  </label>
+                  <label>
+                    NMID QRIS (opsional)
+                    <input
+                      type="text"
+                      maxLength={40}
+                      disabled={blocked || paymentSaving}
+                      value={paymentDraft.qris_merchant_id}
+                      onChange={(e) =>
+                        setPaymentDraft((prev) => ({ ...prev, qris_merchant_id: e.target.value }))
+                      }
+                      placeholder="Contoh: ID1020001234567"
+                    />
+                  </label>
+                  {paymentFeedback && (
+                    <Notice error={paymentFeedback.error}>{paymentFeedback.text}</Notice>
+                  )}
+                  <button
+                    type="submit"
+                    className="button outline"
+                    disabled={blocked || paymentSaving}
+                  >
+                    <Save size={16} />
+                    {paymentSaving ? 'Menyimpan…' : 'Simpan Rekening'}
+                  </button>
+                </form>
               </section>
               <section className="settings-panel settings-visibility-panel">
                 <div className="settings-visibility-heading">

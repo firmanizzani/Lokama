@@ -65,6 +65,7 @@ func (a api) registerCatalog(v1 fiber.Router) {
 	v1.Get("/map/businesses", a.mapBusinesses)
 	v1.Get("/map/filters", a.mapFilters)
 	v1.Patch("/businesses/me", a.authorize, a.updateBusiness)
+	v1.Patch("/businesses/me/payment-account", a.authorize, a.updateBusinessPaymentAccount)
 	v1.Post("/businesses/me/hide", a.authorize, a.hideBusiness)
 	v1.Get("/products/public", a.catalog)
 	v1.Get("/products", a.authorize, a.myProducts)
@@ -615,5 +616,46 @@ func (a api) hideBusiness(c fiber.Ctx) error {
 		return catalogError(c, err)
 	}
 	a.invalidateMapCache()
+	return respond(c, 200, result, "")
+}
+
+func (a api) updateBusinessPaymentAccount(c fiber.Ctx) error {
+	user, ok := a.manager(c)
+	if !ok {
+		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	var input struct {
+		BankName      string `json:"payment_bank_name"`
+		AccountNumber string `json:"payment_account_number"`
+		AccountHolder string `json:"payment_account_holder"`
+		QrisID        string `json:"qris_merchant_id"`
+	}
+	if !decodeJSON(c, &input) {
+		return fail(c, 400, "INVALID_REQUEST", "Data rekening pembayaran tidak valid.")
+	}
+	input.BankName = strings.TrimSpace(input.BankName)
+	input.AccountNumber = strings.TrimSpace(input.AccountNumber)
+	input.AccountHolder = strings.TrimSpace(input.AccountHolder)
+	input.QrisID = strings.TrimSpace(input.QrisID)
+	if !validLength(input.BankName, 0, 40) || !validLength(input.AccountNumber, 0, 32) ||
+		!validLength(input.AccountHolder, 0, 90) || !validLength(input.QrisID, 0, 40) {
+		return fail(c, 422, "VALIDATION_FAILED", "Panjang data rekening atau NMID QRIS melebihi batas.")
+	}
+	for _, r := range input.AccountNumber {
+		if !((r >= '0' && r <= '9') || r == ' ' || r == '-') {
+			return fail(c, 422, "VALIDATION_FAILED", "Nomor rekening hanya boleh berisi angka, spasi, atau tanda hubung.")
+		}
+	}
+	if input.AccountNumber != "" && (input.BankName == "" || input.AccountHolder == "") {
+		return fail(c, 422, "VALIDATION_FAILED", "Lengkapi nama bank dan nama pemilik rekening.")
+	}
+	var result business
+	err := a.store.pool.QueryRow(c.Context(), `UPDATE lokama.businesses b
+ SET payment_bank_name=$2, payment_account_number=$3, payment_account_holder=$4, qris_merchant_id=$5, version=b.version+1
+ WHERE b.owner_id=$1::uuid RETURNING `+businessColumns,
+		user.ID, input.BankName, input.AccountNumber, input.AccountHolder, input.QrisID).Scan(result.fields()...)
+	if err != nil {
+		return catalogError(c, err)
+	}
 	return respond(c, 200, result, "")
 }

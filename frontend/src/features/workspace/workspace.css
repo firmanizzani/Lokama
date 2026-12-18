@@ -2320,9 +2320,12 @@ button:disabled {
   width: 32px;
   height: 32px;
 }
-.umkm-sidebar-account summary:hover {
+.umkm-sidebar-account summary:hover,
+.umkm-sidebar-account summary:focus-visible,
+.umkm-sidebar-account[open] summary {
   background: #ffffff24;
   border-color: #ffffff3d;
+  color: #fff;
 }
 .umkm-sidebar-account .workspace-account-label {
   display: grid;

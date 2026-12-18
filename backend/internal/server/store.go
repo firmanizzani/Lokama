@@ -55,13 +55,17 @@ type directoryBusiness struct {
 type business struct {
 	publicBusiness
 	businessContact
-	PhoneVisibility string   `json:"owner_phone_visibility"`
-	StreetAddress   string   `json:"street_address,omitempty"`
-	ID              string   `json:"id"`
-	Visibility      string   `json:"visibility"`
-	Latitude        *float64 `json:"public_latitude"`
-	Longitude       *float64 `json:"public_longitude"`
-	Version         int64    `json:"version"`
+	PhoneVisibility      string   `json:"owner_phone_visibility"`
+	StreetAddress        string   `json:"street_address,omitempty"`
+	ID                   string   `json:"id"`
+	Visibility           string   `json:"visibility"`
+	Latitude             *float64 `json:"public_latitude"`
+	Longitude            *float64 `json:"public_longitude"`
+	PaymentBankName      string   `json:"payment_bank_name"`
+	PaymentAccountNumber string   `json:"payment_account_number"`
+	PaymentAccountHolder string   `json:"payment_account_holder"`
+	QrisMerchantID       string   `json:"qris_merchant_id"`
+	Version              int64    `json:"version"`
 }
 
 type account struct {
@@ -75,14 +79,14 @@ type account struct {
 type store struct{ pool *pgxpool.Pool }
 
 const publicColumns = `b.slug, b.name, b.city, b.description, b.supplies_products, b.accepts_consignment, b.category, b.image_id, b.public_street_address`
-const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version, b.public_latitude, b.public_longitude, b.street_address, b.owner_name, b.owner_phone, b.owner_phone_visibility`
+const businessColumns = publicColumns + `, b.id::text, b.visibility, b.version, b.public_latitude, b.public_longitude, b.street_address, b.owner_name, b.owner_phone, b.owner_phone_visibility, b.payment_bank_name, b.payment_account_number, b.payment_account_holder, b.qris_merchant_id`
 
 func (b *publicBusiness) fields() []any {
 	return []any{&b.Slug, &b.Name, &b.City, &b.Description, &b.Producer, &b.Retailer, &b.Category, &b.ImageID, &b.PublicStreetAddress}
 }
 
 func (b *business) fields() []any {
-	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version, &b.Latitude, &b.Longitude, &b.StreetAddress, &b.OwnerName, &b.OwnerPhone, &b.PhoneVisibility)
+	return append(b.publicBusiness.fields(), &b.ID, &b.Visibility, &b.Version, &b.Latitude, &b.Longitude, &b.StreetAddress, &b.OwnerName, &b.OwnerPhone, &b.PhoneVisibility, &b.PaymentBankName, &b.PaymentAccountNumber, &b.PaymentAccountHolder, &b.QrisMerchantID)
 }
 
 func (s store) account(ctx context.Context, user identity, sandboxEnabled bool) (account, error) {

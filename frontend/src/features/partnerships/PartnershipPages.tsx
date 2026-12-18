@@ -1122,11 +1122,15 @@ export function PartnershipDetail({ token, accountID }: PartnerSession) {
                       <Handshake size={22} />
                       {record ? (producer ? 'Produsen' : 'Penerima titipan') : 'Calon mitra'}
                     </div>
-                    <p>Produk dalam kerja sama</p>
+                    <p className="partner-cooperation-label">Produk dalam kerja sama</p>
                     {record ? (
                       [record].map((p) => (
-                        <p key={p.id}>
-                          <Package size={14} /> {p.product_name}
+                        <p
+                          className="partner-cooperation-product"
+                          key={p.id}
+                        >
+                          <Package size={15} aria-hidden="true" />
+                          <span>{p.product_name}</span>
                         </p>
                       ))
                     ) : (

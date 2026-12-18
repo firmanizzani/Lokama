@@ -164,7 +164,7 @@ func isPublicCacheablePath(path string) bool {
 		"/api/v1/expansion/plans":
 		return true
 	default:
-		return strings.HasPrefix(path, "/api/v1/businesses/") && !strings.HasSuffix(path, "/contact") && path != "/api/v1/businesses/me"
+		return strings.HasPrefix(path, "/api/v1/businesses/") && !strings.HasSuffix(path, "/contact") && !strings.HasPrefix(path, "/api/v1/businesses/me")
 	}
 }
 

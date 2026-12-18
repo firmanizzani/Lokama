@@ -13,6 +13,10 @@ import (
 func (a api) invoices(c fiber.Ctx) error {
 	return a.actorRead(c, `SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
  SELECT i.*,b.name AS producer_name,r.name AS retailer_name,
+  b.payment_bank_name AS producer_payment_bank_name,
+  b.payment_account_number AS producer_payment_account_number,
+  b.payment_account_holder AS producer_payment_account_holder,
+  b.qris_merchant_id AS producer_qris_merchant_id,
   ($1::uuid=k.producer_id) AS is_producer,
   COALESCE((SELECT sum(p.amount) FROM lokama.payments p WHERE p.invoice_id=i.id AND p.status='confirmed'),0) AS confirmed_amount,
   COALESCE((SELECT sum(p.amount) FROM lokama.payments p WHERE p.invoice_id=i.id AND p.status='reported'),0) AS pending_amount,

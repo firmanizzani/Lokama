@@ -240,6 +240,17 @@ export function WorkspaceHeaderActions({
   useEffect(() => {
     if (menu.current) menu.current.open = false;
   }, [location]);
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      const current = menu.current;
+      if (!current?.open) return;
+      if (event.target instanceof Node && !current.contains(event.target)) {
+        current.open = false;
+      }
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
 
   async function signOut() {
     setError('');
@@ -323,9 +334,6 @@ export function WorkspaceHeaderActions({
       <details
         ref={menu}
         className={isSidebar ? 'workspace-account umkm-sidebar-account' : 'workspace-account'}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && event.currentTarget.open) {
             event.stopPropagation();
@@ -361,14 +369,24 @@ export function WorkspaceHeaderActions({
           />
         </summary>
         <div className="workspace-account-links">
-          <Link to="/app/pengaturan">
+          <Link
+            to="/app/pengaturan"
+            onClick={() => {
+              if (menu.current) menu.current.open = false;
+            }}
+          >
             <Settings
               size={16}
               aria-hidden="true"
             />{' '}
             Profil usaha
           </Link>
-          <Link to="/umkm">
+          <Link
+            to="/umkm"
+            onClick={() => {
+              if (menu.current) menu.current.open = false;
+            }}
+          >
             <Store
               size={16}
               aria-hidden="true"
@@ -378,7 +396,10 @@ export function WorkspaceHeaderActions({
           <button
             type="button"
             disabled={pending}
-            onClick={() => void signOut()}
+            onClick={() => {
+              if (menu.current) menu.current.open = false;
+              void signOut();
+            }}
           >
             <LogOut
               size={16}

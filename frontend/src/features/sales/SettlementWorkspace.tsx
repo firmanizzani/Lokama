@@ -19,6 +19,7 @@ import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import { money } from '../../shared/lib/api';
 import { PaymentEvidence } from './PaymentEvidence';
+import { PaymentChannelPanel, PaymentMethodPills, type PaymentMethodCode } from './PaymentMethodDetails';
 import {
   invoiceLabels,
   invoiceRemaining,
@@ -1018,19 +1019,22 @@ function ReportPayment({
   ) => Promise<void>;
 }) {
   const [invoiceID, setInvoiceID] = useState(initialID);
+  const [method, setMethod] = useState<PaymentMethodCode>('transfer');
+  const [amountInput, setAmountInput] = useState('');
   const invoice = invoices.find((item) => item.id === invoiceID);
   const available = invoice ? reportableAmount(invoice) : 0;
+  const displayAmount = Number(amountInput) > 0 ? Number(amountInput) : available;
   return (
     <form
       className="settlement-form"
       onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
-        const amount = Number(fields.get('amount'));
+        const amount = Number(amountInput);
         if (invoice && amount > 0 && amount <= available)
           void onSubmit(invoiceID, {
             amount,
-            method: String(fields.get('method')),
+            method,
             reference: String(fields.get('reference') || '').trim(),
           });
       }}
@@ -1044,7 +1048,10 @@ function ReportPayment({
         <select
           required
           value={invoiceID}
-          onChange={(event) => setInvoiceID(event.target.value)}
+          onChange={(event) => {
+            setInvoiceID(event.target.value);
+            setAmountInput('');
+          }}
         >
           <option value="">Pilih tagihan</option>
           {invoices
@@ -1066,7 +1073,19 @@ function ReportPayment({
         </p>
       )}
       <label>
-        Jumlah setoran (Rp)
+        <span className="cashier-cash-label">
+          Jumlah setoran (Rp)
+          {invoice && available > 0 && (
+            <button
+              type="button"
+              className="text-link"
+              disabled={pending}
+              onClick={() => setAmountInput(String(available))}
+            >
+              Bayar maksimal
+            </button>
+          )}
+        </span>
         <input
           key={invoiceID}
           type="number"
@@ -1074,22 +1093,34 @@ function ReportPayment({
           required
           min={1}
           max={available}
+          value={amountInput}
+          onChange={(event) => setAmountInput(event.target.value)}
           disabled={!invoice || available <= 0}
         />
       </label>
-      <label>
-        Metode pembayaran
-        <select name="method">
-          {Object.entries(paymentMethods).map(([value, caption]) => (
-            <option
-              key={value}
-              value={value}
-            >
-              {caption}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PaymentMethodPills
+        name="method"
+        value={method}
+        disabled={pending}
+        onChange={setMethod}
+      />
+      {invoice && (
+        <PaymentChannelPanel
+          method={method}
+          amount={displayAmount}
+          merchantName={invoice.producer_name}
+          accountHolder={invoice.producer_name}
+          storageKey={'producer-' + invoice.producer_name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
+          savedAccount={{
+            bankName: invoice.producer_payment_bank_name,
+            accountNumber: invoice.producer_payment_account_number,
+            accountHolder: invoice.producer_payment_account_holder,
+            qrisMerchantId: invoice.producer_qris_merchant_id,
+          }}
+          recipientRole="produsen"
+          compact
+        />
+      )}
       <label>
         Referensi / catatan (opsional)
         <textarea
