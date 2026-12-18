@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Account } from '../../shared/lib/api';
+import { api, ApiError, registerAuthRefreshHandler, type Account } from '../../shared/lib/api';
 import { rememberAccountHome } from './account-navigation';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
@@ -58,6 +58,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .then((client) => {
         if (!active) return;
         supabase = client;
+        registerAuthRefreshHandler(async () => {
+          const { data, error } = await client.auth.refreshSession();
+          if (error || !data.session?.access_token) {
+            await client.auth.signOut().catch(() => undefined);
+            return null;
+          }
+          return data.session.access_token;
+        });
         const { data } = client.auth.onAuthStateChange((event, next) => {
           setSession(next);
           setLoading(false);

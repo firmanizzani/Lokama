@@ -74,34 +74,63 @@ export function apiURL(path: string) {
   return (import.meta.env.VITE_API_BASE_URL || '/api/v1') + path;
 }
 
+type AuthRefreshHandler = () => Promise<string | null>;
+let authRefreshHandler: AuthRefreshHandler | null = null;
+let inFlightRefresh: Promise<string | null> | null = null;
+
+export function registerAuthRefreshHandler(handler: AuthRefreshHandler | null) {
+  authRefreshHandler = handler;
+}
+
+function refreshAccessToken(): Promise<string | null> {
+  if (!authRefreshHandler) return Promise.resolve(null);
+  if (!inFlightRefresh) {
+    inFlightRefresh = authRefreshHandler().finally(() => {
+      inFlightRefresh = null;
+    });
+  }
+  return inFlightRefresh;
+}
+
 export async function api<T>(
   path: string,
   { method = 'GET', body, token, key, signal, timeoutMs }: ApiOptions = {},
 ) {
-  const headers = new Headers({ Accept: 'application/json' });
-  if (token) headers.set('Authorization', 'Bearer ' + token);
-  if (key) headers.set('Idempotency-Key', key);
   const raw = body instanceof FormData || body instanceof Blob;
-  if (body !== undefined && !raw) headers.set('Content-Type', 'application/json');
-
   const resolvedTimeout =
     timeoutMs ?? (method === 'GET' ? 8_000 : path.startsWith('/ai/') ? 18_000 : undefined);
   const deadline = resolvedTimeout ? AbortSignal.timeout(resolvedTimeout) : undefined;
   const requestSignal =
     deadline && signal ? AbortSignal.any([signal, deadline]) : (deadline ?? signal);
-  let response: Response;
-  let payload;
-  try {
-    response = await fetch(apiURL(path), {
+
+  async function runFetch(bearerToken?: string) {
+    const reqHeaders = new Headers({ Accept: 'application/json' });
+    if (bearerToken) reqHeaders.set('Authorization', 'Bearer ' + bearerToken);
+    if (key) reqHeaders.set('Idempotency-Key', key);
+    if (body !== undefined && !raw) reqHeaders.set('Content-Type', 'application/json');
+    const res = await fetch(apiURL(path), {
       method,
-      body: body === undefined || raw ? body : JSON.stringify(body),
-      headers,
+      body: body === undefined || raw ? (body as BodyInit | undefined) : JSON.stringify(body),
+      headers: reqHeaders,
       signal: requestSignal,
     });
-    payload = await response.json().catch((error) => {
+    const parsed = await res.json().catch((error) => {
       if (requestSignal?.aborted) throw error;
       return null;
     });
+    return { res, parsed };
+  }
+
+  let response: Response;
+  let payload;
+  try {
+    ({ res: response, parsed: payload } = await runFetch(token));
+    if (response.status === 401 && token) {
+      const freshToken = await refreshAccessToken();
+      if (freshToken && freshToken !== token) {
+        ({ res: response, parsed: payload } = await runFetch(freshToken));
+      }
+    }
   } catch (error) {
     if (signal?.aborted) throw error;
     if (deadline?.aborted) throw new ApiError(504, 'Respons Lokama terlalu lama. Coba lagi.');
