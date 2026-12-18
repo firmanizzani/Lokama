@@ -8,6 +8,7 @@ import {
   Handshake,
   HelpCircle,
   History,
+  Home,
   Info,
   LayoutDashboard,
   LogOut,
@@ -15,7 +16,6 @@ import {
   MessageSquare,
   Search,
   Settings,
-  Store,
   TrendingUp,
   UserRound,
   X,
@@ -300,9 +300,9 @@ export function InvestorFrame({
                 <Settings size={16} />
                 Pengaturan akun
               </Link>
-              <Link to="/umkm">
-                <Store size={16} />
-                Direktori UMKM
+              <Link to="/">
+                <Home size={16} />
+                Beranda Lokama
               </Link>
               <button
                 type="button"

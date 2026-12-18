@@ -8,6 +8,7 @@ import {
   Flag,
   Handshake,
   HelpCircle,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -424,12 +425,12 @@ export function AdminFrame({
                   />{' '}
                   Pengaturan Admin
                 </Link>
-                <Link to="/umkm">
-                  <Store
+                <Link to="/">
+                  <Home
                     size={16}
                     aria-hidden="true"
                   />{' '}
-                  Direktori UMKM
+                  Beranda Lokama
                 </Link>
                 <button
                   type="button"

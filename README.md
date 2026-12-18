@@ -64,6 +64,17 @@ Kontribusi yang dituju sejalan dengan subtema digitalisasi UMKM:
 - **Calon investor** meninjau rencana ekspansi, berdiskusi, dan meminta akses laporan.
 - **Admin** menangani moderasi, dukungan pengguna, dan pemantauan aktivitas.
 
+## Akun Demo
+
+Gunakan satu akun sesuai peran pada [halaman masuk Lokama](https://lokamahub.vercel.app/masuk).
+
+| Peran    | Email                 | Kata sandi |
+| -------- | --------------------- | ---------- |
+| UMKM     | `umkm@lokama.com`     | `demo1234` |
+| Investor | `investor@lokama.com` | `demo1234` |
+| Admin    | `admin@lokama.com`    | `demo1234` |
+
+
 ## Teknologi
 
 | Bagian | Teknologi |
