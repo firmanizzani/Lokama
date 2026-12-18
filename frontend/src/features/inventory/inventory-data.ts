@@ -15,6 +15,7 @@ export type StockBatch = {
   created_at?: string;
   dispatched_at?: string;
   transit_quantity?: number;
+  version?: number;
   status?: string;
 };
 export type Inventory = Record<StockPosition, StockBatch[]>;
@@ -23,6 +24,8 @@ export type Movement = {
   id: string;
   batch_id: string;
   shipment_id?: string | null;
+  owner_id?: string;
+  holder_id?: string;
   product_name: string;
   lot_code: string;
   unit: string;

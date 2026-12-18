@@ -173,6 +173,9 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
   const modal = useRef<HTMLDialogElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const modalTitle = useId();
+  const receiveModal = useRef<HTMLDialogElement>(null);
+  const [receivingBatch, setReceivingBatch] = useState<PositionedBatch | null>(null);
+  const receiveTitle = useId();
   const busy = Boolean(action.pending) || Boolean(deleteBusy);
   useEffect(() => {
     setSearch('');
@@ -212,6 +215,7 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
   );
   const movementRows = (ledger.data ?? []).filter(
     (item) =>
+      item.bucket !== 'transit' &&
       `${item.product_name} ${item.lot_code}`
         .toLocaleLowerCase('id-ID')
         .includes(search.trim().toLocaleLowerCase('id-ID')) &&
@@ -222,6 +226,7 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
   const detailMovements = (ledger.data ?? []).filter(
     (item) =>
       detail &&
+      item.bucket !== 'transit' &&
       (detail.position === 'own'
         ? item.batch_id === detail.id && item.bucket === 'own'
         : item.shipment_id === detail.id),
@@ -285,6 +290,32 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
     ) {
       form.reset();
       modal.current?.close();
+    }
+  }
+
+  function openReceive(batch: PositionedBatch) {
+    if (batch.position !== 'incoming' || !(batch.transit_quantity ?? 0)) return;
+    setReceivingBatch(batch);
+    receiveModal.current?.showModal();
+  }
+
+  async function submitReceive(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!receivingBatch) return;
+    const fields = new FormData(event.currentTarget);
+    const quantity = Number(fields.get('quantity'));
+    if (
+      await action.send(
+        '/shipments/' + encodeURIComponent(receivingBatch.id) + '/receipts',
+        {
+          expected_version: receivingBatch.version ?? 1,
+          quantity,
+        },
+        'Penerimaan barang tercatat. Stok kini tersedia.',
+      )
+    ) {
+      receiveModal.current?.close();
+      setReceivingBatch(null);
     }
   }
 
@@ -451,6 +482,20 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
                         <InventoryBadge tone={batchStatus(detail, today).tone}>
                           {batchStatus(detail, today).label}
                         </InventoryBadge>
+                        {detail.position === 'incoming' && (detail.transit_quantity ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            className="button primary"
+                            disabled={busy}
+                            onClick={() => openReceive(detail)}
+                          >
+                            <PackageCheck
+                              size={15}
+                              aria-hidden="true"
+                            />
+                            Catat penerimaan
+                          </button>
+                        )}
                         {detail.position === 'own' && (
                           <button
                             type="button"
@@ -829,7 +874,9 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
                                   <InventoryBadge tone={state.tone}>{state.label}</InventoryBadge>
                                 </td>
                                 <td>
-                                  {batch.position === 'own' ? (
+                                  {batch.position === 'own' ||
+                                  (batch.position === 'incoming' &&
+                                    (batch.transit_quantity ?? 0) > 0) ? (
                                     <div className="product-row-actions">
                                       <button
                                         type="button"
@@ -862,6 +909,25 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
                                         className="product-actions-popover"
                                         popover="auto"
                                       >
+                                        {batch.position === 'incoming' &&
+                                          (batch.transit_quantity ?? 0) > 0 && (
+                                            <button
+                                              type="button"
+                                              disabled={busy}
+                                              onClick={(event) => {
+                                                event.currentTarget
+                                                  .closest<HTMLElement>('[popover]')
+                                                  ?.hidePopover();
+                                                openReceive(batch);
+                                              }}
+                                            >
+                                              <PackageCheck
+                                                size={16}
+                                                aria-hidden="true"
+                                              />
+                                              Catat penerimaan
+                                            </button>
+                                          )}
                                         <button
                                           type="button"
                                           onClick={(event) => {
@@ -877,24 +943,26 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
                                           />
                                           Lihat detail
                                         </button>
-                                        <button
-                                          type="button"
-                                          className="is-danger"
-                                          disabled={busy}
-                                          aria-label={`Hapus batch ${batch.lot_code}`}
-                                          onClick={(event) => {
-                                            event.currentTarget
-                                              .closest<HTMLElement>('[popover]')
-                                              ?.hidePopover();
-                                            void removeBatch(batch);
-                                          }}
-                                        >
-                                          <Trash2
-                                            size={16}
-                                            aria-hidden="true"
-                                          />
-                                          Hapus
-                                        </button>
+                                        {batch.position === 'own' && (
+                                          <button
+                                            type="button"
+                                            className="is-danger"
+                                            disabled={busy}
+                                            aria-label={`Hapus batch ${batch.lot_code}`}
+                                            onClick={(event) => {
+                                              event.currentTarget
+                                                .closest<HTMLElement>('[popover]')
+                                                ?.hidePopover();
+                                              void removeBatch(batch);
+                                            }}
+                                          >
+                                            <Trash2
+                                              size={16}
+                                              aria-hidden="true"
+                                            />
+                                            Hapus
+                                          </button>
+                                        )}
                                       </div>
                                     </div>
                                   ) : (
@@ -1075,6 +1143,84 @@ export function InventoryWorkspace({ token, accountID }: { token: string; accoun
             </button>
           </footer>
         </form>
+      </dialog>
+      <dialog
+        ref={receiveModal}
+        className="inventory-modal"
+        aria-labelledby={receiveTitle}
+        onClose={() => setReceivingBatch(null)}
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+      >
+        <header>
+          <span className="inventory-modal-icon">
+            <PackageCheck
+              size={26}
+              aria-hidden="true"
+            />
+          </span>
+          <div>
+            <h2 id={receiveTitle}>Catat Penerimaan Titipan</h2>
+            <p>
+              {receivingBatch
+                ? `${receivingBatch.product_name} · ${receivingBatch.partner_name || 'Mitra'} (${receivingBatch.lot_code})`
+                : 'Konfirmasi barang titipan yang sudah tiba di toko.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="inventory-modal-close"
+            disabled={busy}
+            aria-label="Tutup form penerimaan"
+            onClick={() => receiveModal.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </header>
+        {receivingBatch && (
+          <form
+            key={`${receivingBatch.id}-${receivingBatch.version ?? 0}`}
+            onSubmit={submitReceive}
+          >
+            {action.feedback}
+            <fieldset disabled={busy}>
+              <label>
+                Jumlah diterima ({receivingBatch.unit}) <span aria-hidden="true">*</span>
+                <input
+                  name="quantity"
+                  type="number"
+                  min={1}
+                  max={receivingBatch.transit_quantity ?? 1}
+                  step={1}
+                  defaultValue={receivingBatch.transit_quantity ?? 1}
+                  required
+                />
+                <small>
+                  Dalam perjalanan: {n.format(receivingBatch.transit_quantity ?? 0)}{' '}
+                  {receivingBatch.unit}.
+                </small>
+              </label>
+            </fieldset>
+            <footer>
+              <button
+                type="button"
+                className="button outline"
+                disabled={busy}
+                onClick={() => receiveModal.current?.close()}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="button primary"
+                disabled={busy}
+              >
+                {busy ? 'Menyimpan…' : 'Konfirmasi Diterima'}
+              </button>
+            </footer>
+          </form>
+        )}
       </dialog>
       {confirmDialog}
     </>
