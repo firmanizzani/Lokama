@@ -32,7 +32,7 @@ import {
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
 import { supabase } from '../auth/session';
-import { usePrivate } from '../../shared/hooks/usePrivate';
+import { privateQueryOptions, usePrivate } from '../../shared/hooks/usePrivate';
 import './investor.css';
 
 const SupportCenter = lazy(() =>
@@ -94,7 +94,7 @@ const labels: Record<string, string> = {
   revoked: 'Dicabut',
   expired: 'Kedaluwarsa',
   further_review: 'Lanjut kajian',
-  needs_revision: 'Perlu revisi',
+  needs_revision: 'Lanjut kajian',
 };
 const countFormat = new Intl.NumberFormat('id-ID');
 const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
@@ -659,12 +659,12 @@ export function InvestorDashboard({
     businessName: string;
     planTitle: string;
   } | null>(null);
-  const result = usePrivate<Summary[]>(
-    '/expansion/discussions',
-    token,
-    accountID,
-    sectionName !== 'pengaturan',
-  );
+  const result = useQuery({
+    ...privateQueryOptions<Summary[]>('/expansion/discussions', token, accountID),
+    enabled: sectionName !== 'pengaturan',
+    refetchInterval: 8_000,
+    refetchIntervalInBackground: false,
+  });
   useEffect(() => {
     setQuery('');
     setFilter('all');
@@ -1499,11 +1499,16 @@ export function InvestorDashboard({
                 )}
                 {sectionName === 'riwayat' &&
                   (() => {
-                    const historyRows = history.map((item) => ({
-                      ...item,
-                      status:
-                        item.status === 'closed' ? 'closed' : (item.outcome?.outcome ?? item.status),
-                    }));
+                    const historyRows = history.map((item) => {
+                      const rawOutcome =
+                        item.outcome?.outcome === 'needs_revision'
+                          ? 'further_review'
+                          : item.outcome?.outcome;
+                      return {
+                        ...item,
+                        status: item.status === 'closed' ? 'closed' : (rawOutcome ?? item.status),
+                      };
+                    });
                     const visible = historyRows.filter(
                       (item) => filter === 'all' || item.status === filter,
                     );
@@ -1512,7 +1517,6 @@ export function InvestorDashboard({
                         <Filters
                           options={tabs(historyRows, [
                             ['further_review', 'Lanjut kajian'],
-                            ['needs_revision', 'Perlu revisi'],
                             ['closed', 'Selesai'],
                           ])}
                           value={filter}

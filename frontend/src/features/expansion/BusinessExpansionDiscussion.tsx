@@ -11,10 +11,11 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { BrowseStatus } from '../../shared/components/BrowseStatus';
 import { money } from '../../shared/lib/api';
-import { usePrivate } from '../../shared/hooks/usePrivate';
+import { privateQueryOptions, usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import { ExpansionBadge } from './BusinessExpansionUI';
 import {
@@ -42,7 +43,11 @@ export function BusinessExpansionDiscussion({
   accountID,
 }: ExpansionSession & { id: string }) {
   const path = '/expansion/discussions/' + encodeURIComponent(id);
-  const room = usePrivate<ExpansionThreadDetail>(path, token, accountID);
+  const room = useQuery({
+    ...privateQueryOptions<ExpansionThreadDetail>(path, token, accountID),
+    refetchInterval: 5_000,
+    refetchIntervalInBackground: false,
+  });
   const action = useTradeAction(token);
   const [accessOpen, setAccessOpen] = useState(false);
   const [outcomeOpen, setOutcomeOpen] = useState(false);
@@ -485,7 +490,6 @@ export function BusinessExpansionDiscussion({
               disabled={busy}
             >
               <option value="further_review">Lanjut kajian</option>
-              <option value="needs_revision">Perlu revisi</option>
               <option value="closed">Selesai (tutup diskusi)</option>
             </select>
           </label>

@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   FileSearch,
   Handshake,
   Info,
@@ -16,6 +17,7 @@ import {
   Send,
   Store,
   Tag,
+  X,
 } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
@@ -89,7 +91,7 @@ const statuses: Record<string, string> = {
   approved: 'Diizinkan',
   rejected: 'Ditolak',
   revoked: 'Dicabut',
-  needs_revision: 'Perlu revisi',
+  needs_revision: 'Lanjut kajian',
   further_review: 'Lanjut kajian',
   draft: 'Draf',
   published: 'Terbit',
@@ -522,7 +524,8 @@ export function DiscussionRoom({
   const query = useQueryClient();
   const room = useQuery({
     ...privateQueryOptions<Discussion>(path, token, accountID),
-    refetchInterval: inbox ? 8_000 : false,
+    refetchInterval: 5_000,
+    refetchIntervalInBackground: false,
   });
   const lastRead = useRef('');
   const newest = room.data?.messages.at(-1)?.id;
@@ -546,6 +549,8 @@ export function DiscussionRoom({
       });
   }, [accountID, id, investor, isOwner, newest, query, room.dataUpdatedAt, token]);
   const [openReport, setOpenReport] = useState(false);
+  const [meetingOpen, setMeetingOpen] = useState(false);
+  const [meetingAt, setMeetingAt] = useState('');
   const report = usePrivate<Report>(path + '/report', token, accountID, openReport);
   const action = useTradeAction(token);
   const data = room.data;
@@ -564,7 +569,11 @@ export function DiscussionRoom({
     e.preventDefault();
     const form = e.currentTarget;
     try {
-      if (await action.send(path + suffix, format(new FormData(form)), notice)) form.reset();
+      if (await action.send(path + suffix, format(new FormData(form)), notice)) {
+        form.reset();
+        setMeetingAt('');
+        setMeetingOpen(false);
+      }
     } catch {
       /* Input datetime-local controls provide validated local timestamps. */
     }
@@ -648,71 +657,167 @@ export function DiscussionRoom({
                   tabIndex={investor ? 0 : undefined}
                   aria-label={investor ? 'Riwayat pesan' : undefined}
                 >
-                  {data.messages.map((m) => (
-                    <article
-                      className={
-                        inbox ? (m.is_mine ? 'chat-message mine' : 'chat-message') : 'trade-comment'
-                      }
-                      data-mine={m.is_mine}
-                      key={m.id}
-                    >
-                      <b>
-                        {m.is_mine
-                          ? 'Anda'
-                          : m.author_name ||
-                            (data.is_owner
-                              ? data.investor_name || 'Calon investor'
-                              : data.business_name)}
-                      </b>
-                      <p>{m.body}</p>
-                      {inbox ? (
-                        <time dateTime={m.created_at}>
-                          {new Date(m.created_at).toLocaleString('id-ID')}
-                        </time>
-                      ) : (
-                        <small>{new Date(m.created_at).toLocaleString('id-ID')}</small>
-                      )}
-                      {m.meeting_at && (
-                        <p>Usulan pertemuan {new Date(m.meeting_at).toLocaleString('id-ID')}</p>
-                      )}
-                    </article>
-                  ))}
+                  {data.messages.map((m) => {
+                    const createdAt = new Date(m.created_at);
+                    const compactTime = createdAt.toLocaleTimeString('id-ID', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+                    const fullTime = createdAt.toLocaleString('id-ID');
+                    const showAuthor = !inbox && !investor;
+                    return (
+                      <article
+                        className={
+                          inbox
+                            ? m.is_mine
+                              ? 'chat-message mine'
+                              : 'chat-message'
+                            : 'trade-comment'
+                        }
+                        data-mine={m.is_mine}
+                        key={m.id}
+                      >
+                        {showAuthor && (
+                          <b>
+                            {m.is_mine
+                              ? 'Anda'
+                              : m.author_name ||
+                                (data.is_owner
+                                  ? data.investor_name || 'Calon investor'
+                                  : data.business_name)}
+                          </b>
+                        )}
+                        <p>{m.body}</p>
+                        {m.meeting_at && (
+                          <p>Usulan pertemuan {new Date(m.meeting_at).toLocaleString('id-ID')}</p>
+                        )}
+                        {inbox ? (
+                          <time
+                            dateTime={m.created_at}
+                            title={fullTime}
+                          >
+                            {compactTime}
+                          </time>
+                        ) : (
+                          <small title={fullTime}>{compactTime}</small>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
-                {data.status === 'open' && (
-                  <form
-                    className={investor || inbox ? 'form-stack investor-composer' : 'form-stack'}
-                    onSubmit={(e) =>
-                      void submit(e, '/messages', 'Pesan dikirim.', (f) => ({
-                        body: str(f, 'body'),
-                        meeting_at: str(f, 'meeting')
-                          ? new Date(str(f, 'meeting')).toISOString()
-                          : '',
-                      }))
-                    }
-                  >
-                    <label>
-                      Pesan simulasi
-                      <textarea
-                        name="body"
-                        rows={investor || inbox ? 2 : 3}
-                        placeholder={investor || inbox ? 'Ketik pesan…' : undefined}
-                        minLength={2}
-                        maxLength={1200}
-                        required
-                      />
-                    </label>
-                    {investor || inbox ? (
-                      <details className="investor-meeting-option">
-                        <summary>Usulkan waktu pertemuan</summary>
-                        <label>
-                          Waktu pertemuan
-                          <input
-                            name="meeting"
-                            type="datetime-local"
+                {data.status === 'open' &&
+                  (investor || inbox ? (
+                    <div className="investor-compose-wrap">
+                      {meetingOpen && (
+                        <div className="investor-meeting-bar">
+                          <label>
+                            <CalendarDays
+                              size={15}
+                              aria-hidden="true"
+                            />
+                            <span>Usulkan pertemuan</span>
+                            <input
+                              type="datetime-local"
+                              value={meetingAt}
+                              onChange={(event) => setMeetingAt(event.target.value)}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="investor-meeting-close"
+                            aria-label="Tutup usulan pertemuan"
+                            onClick={() => {
+                              setMeetingAt('');
+                              setMeetingOpen(false);
+                            }}
+                          >
+                            <X
+                              size={15}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      )}
+                      <form
+                        className="investor-composer"
+                        onSubmit={(e) =>
+                          void submit(e, '/messages', 'Pesan dikirim.', (f) => ({
+                            body: str(f, 'body'),
+                            meeting_at: meetingAt ? new Date(meetingAt).toISOString() : '',
+                          }))
+                        }
+                      >
+                        <textarea
+                          name="body"
+                          aria-label="Pesan simulasi"
+                          rows={1}
+                          placeholder="Ketik pesan…"
+                          minLength={2}
+                          maxLength={1200}
+                          required
+                          onKeyDown={(event) => {
+                            if (
+                              event.key === 'Enter' &&
+                              !event.shiftKey &&
+                              !event.nativeEvent.isComposing
+                            ) {
+                              event.preventDefault();
+                              event.currentTarget.form?.requestSubmit();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className={
+                            meetingOpen || meetingAt
+                              ? 'button outline investor-compose-icon active'
+                              : 'button outline investor-compose-icon'
+                          }
+                          title="Usulkan waktu pertemuan"
+                          aria-label="Usulkan waktu pertemuan"
+                          aria-pressed={meetingOpen || Boolean(meetingAt)}
+                          onClick={() => setMeetingOpen((current) => !current)}
+                        >
+                          <CalendarDays
+                            size={18}
+                            aria-hidden="true"
                           />
-                        </label>
-                      </details>
-                    ) : (
+                        </button>
+                        <button
+                          type="submit"
+                          className="button primary"
+                          disabled={Boolean(action.pending)}
+                          aria-label="Kirim pesan"
+                        >
+                          <Send
+                            size={18}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </form>
+                    </div>
+                  ) : (
+                    <form
+                      className="form-stack"
+                      onSubmit={(e) =>
+                        void submit(e, '/messages', 'Pesan dikirim.', (f) => ({
+                          body: str(f, 'body'),
+                          meeting_at: str(f, 'meeting')
+                            ? new Date(str(f, 'meeting')).toISOString()
+                            : '',
+                        }))
+                      }
+                    >
+                      <label>
+                        Pesan simulasi
+                        <textarea
+                          name="body"
+                          rows={3}
+                          minLength={2}
+                          maxLength={1200}
+                          required
+                        />
+                      </label>
                       <label>
                         Usulan waktu pertemuan (opsional)
                         <input
@@ -720,25 +825,14 @@ export function DiscussionRoom({
                           type="datetime-local"
                         />
                       </label>
-                    )}
-                    <button
-                      className="button primary"
-                      disabled={Boolean(action.pending)}
-                    >
-                      {investor || inbox ? (
-                        <>
-                          <Send
-                            size={19}
-                            aria-hidden="true"
-                          />
-                          <span className="sr-only">Kirim pesan</span>
-                        </>
-                      ) : (
-                        'Kirim pesan'
-                      )}
-                    </button>
-                  </form>
-                )}
+                      <button
+                        className="button primary"
+                        disabled={Boolean(action.pending)}
+                      >
+                        Kirim pesan
+                      </button>
+                    </form>
+                  ))}
               </div>
               <div className={investor || inbox ? 'investor-conversation-tools' : undefined}>
                 <details
@@ -918,7 +1012,6 @@ export function DiscussionRoom({
                         Hasil diskusi
                         <select name="outcome">
                           <option value="further_review">Lanjut kajian</option>
-                          <option value="needs_revision">Perlu revisi</option>
                           <option value="closed">Selesai (tutup diskusi)</option>
                         </select>
                       </label>

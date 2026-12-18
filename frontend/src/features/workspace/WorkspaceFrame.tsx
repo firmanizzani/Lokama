@@ -751,7 +751,10 @@ export function WorkspaceFrame({
           </WorkspaceHeaderActionsTarget.Provider>
         </WorkspaceHeadingTarget.Provider>
       </div>
-      {session && !pending && location.pathname !== '/app/ai' && (
+      {session &&
+        !pending &&
+        location.pathname !== '/app/ai' &&
+        !location.pathname.startsWith('/app/chat') && (
         <>
           <button
             className="umkm-assistant-launcher"

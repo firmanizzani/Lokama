@@ -74,7 +74,7 @@ export const reviewStatus = {
   rejected: 'Ditolak',
 };
 export const outcomeLabels: Record<string, string> = {
-  needs_revision: 'Perlu revisi',
+  needs_revision: 'Lanjut kajian',
   further_review: 'Lanjut kajian',
   closed: 'Selesai',
 };
