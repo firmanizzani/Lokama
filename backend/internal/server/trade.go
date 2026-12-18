@@ -220,6 +220,9 @@ func (a api) ownOpportunities(c fiber.Ctx) error {
 }
 
 func (a api) createOpportunity(c fiber.Ctx) error {
+	if c.Locals("account").(account).Status != "active" {
+		return fail(c, 403, "FORBIDDEN", "Akun sedang dalam pembatasan sementara oleh admin.")
+	}
 	var in opportunityInput
 	if !decodeJSON(c, &in) || (in.Seeking != "producer" && in.Seeking != "retailer") || !validLength(in.Title, 3, 100) || !validLength(in.Region, 2, 80) ||
 		!validLength(in.Unit, 1, 20) || !validLength(in.Schedule, 2, 120) || !validLength(in.Requirements, 0, 800) || len(in.Category) > 40 || in.Quantity < 1 || in.Quantity > 1000000 {
@@ -245,6 +248,9 @@ func (a api) opportunityTransition(c fiber.Ctx) error {
 	var from, to string
 	switch action {
 	case "publish":
+		if c.Locals("account").(account).Status != "active" {
+			return fail(c, 403, "FORBIDDEN", "Akun sedang dalam pembatasan sementara oleh admin.")
+		}
 		from, to = "draft", "published"
 	case "close":
 		from, to = "published", "closed"
@@ -272,6 +278,9 @@ type applicationInput struct {
 }
 
 func (a api) createApplication(c fiber.Ctx) error {
+	if c.Locals("account").(account).Status != "active" {
+		return fail(c, 403, "FORBIDDEN", "Akun sedang dalam pembatasan sementara oleh admin.")
+	}
 	var in applicationInput
 	if !decodeJSON(c, &in) || !uuidPattern.MatchString(in.ProductID) || len(in.TargetSlug) > 100 || !slugPattern.MatchString(in.TargetSlug) ||
 		(in.Role != "producer" && in.Role != "retailer") || (in.OpportunityID != "" && !uuidPattern.MatchString(in.OpportunityID)) || in.Quantity < 1 || in.Quantity > 1000000 ||

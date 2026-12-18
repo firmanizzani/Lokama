@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Bell,
   BriefcaseBusiness,
+  CheckCheck,
   ChevronDown,
   ClipboardList,
   Flag,
@@ -85,17 +86,24 @@ export function AdminFrame({
   activeSection,
   profile,
   unreadAlerts,
+  onMarkAlertRead,
+  onMarkAllAlertsRead,
+  markingAllAlerts = false,
   token,
   accountID,
   children,
 }: {
   activeSection: AdminSectionId;
   profile: AdminProfileSettings;
-  unreadAlerts: { id: string; title: string; time: string; target: string }[];
+  unreadAlerts: { id: string; title: string; time: string; target: string; read?: boolean }[];
+  onMarkAlertRead?: (id: string) => void;
+  onMarkAllAlertsRead?: () => void;
+  markingAllAlerts?: boolean;
   token?: string;
   accountID?: string;
   children: ReactNode;
 }) {
+  const unreadCount = unreadAlerts.filter((item) => !item.read).length;
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -223,7 +231,7 @@ export function AdminFrame({
                 size={19}
                 aria-hidden="true"
               />
-              {unreadAlerts.length > 0 && <span className="admin-bell-dot" />}
+              {unreadCount > 0 && <span className="admin-bell-dot" />}
             </button>
             {bellOpen && (
               <div
@@ -233,8 +241,24 @@ export function AdminFrame({
               >
                 <div className="admin-popover-head">
                   <span>Notifikasi Moderasi</span>
-                  <span className="admin-pill purple">{unreadAlerts.length} Baru</span>
+                  <span className="admin-pill purple">{unreadCount} Baru</span>
                 </div>
+                {unreadCount > 0 && onMarkAllAlertsRead && (
+                  <div className="admin-popover-actions">
+                    <button
+                      type="button"
+                      className="admin-popover-mark-all"
+                      disabled={markingAllAlerts}
+                      onClick={() => onMarkAllAlertsRead()}
+                    >
+                      <CheckCheck
+                        size={13}
+                        aria-hidden="true"
+                      />
+                      <span>{markingAllAlerts ? 'Menyimpan…' : 'Tandai semua dibaca'}</span>
+                    </button>
+                  </div>
+                )}
                 <div className="admin-popover-list">
                   {unreadAlerts.length === 0 ? (
                     <p className="admin-empty-cell">Tidak ada notifikasi moderasi baru.</p>
@@ -243,8 +267,11 @@ export function AdminFrame({
                       <button
                         key={item.id}
                         type="button"
-                        className="admin-popover-item"
+                        className={
+                          item.read ? 'admin-popover-item read' : 'admin-popover-item unread'
+                        }
                         onClick={() => {
+                          if (!item.read) onMarkAlertRead?.(item.id);
                           setBellOpen(false);
                           navigate(item.target);
                         }}

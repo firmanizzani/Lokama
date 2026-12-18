@@ -1,10 +1,13 @@
 import { AdminEntityPhoto } from './AdminUiPrimitives';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '../../shared/lib/api';
 import { usePrivate } from '../../shared/hooks/usePrivate';
 import { useTradeAction } from '../../shared/hooks/useTradeAction';
 import {
   ADMIN_SECTION_META,
+  formatAdminDateTime,
   mapBackendActivityLogToRow,
   mapBackendExpansionToRow,
   mapBackendInvestorToRow,
@@ -134,8 +137,13 @@ export function AdminDashboard({
     accountID,
     activeSection === 'aktivitas' || activeSection === 'ringkasan',
   );
+  const notificationsQuery = usePrivate<
+    { event_key: string; title: string; target: string; occurred_at: string; read_at?: string | null }[]
+  >('/notifications', token, accountID);
   const settingsQuery = usePrivate<BackendAdminSettings>('/admin/settings', token, accountID);
   const moderationAction = useTradeAction(token);
+  const queryClient = useQueryClient();
+  const [markingAllAlerts, setMarkingAllAlerts] = useState(false);
 
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [modal, setModal] = useState<ActiveModal>(null);
@@ -253,26 +261,60 @@ export function AdminDashboard({
       investorRows.filter((i) => i.profileStatus === 'Ditangguhkan').length,
   };
 
-  const unreadAlerts = [
-    ...mergedReports
-      .filter((r) => r.status === 'Baru')
-      .slice(0, 2)
-      .map((r) => ({
-        id: r.id,
-        title: `Laporan ${r.reportCode}: ${r.targetName}`,
-        time: r.reportedAt,
-        target: '/admin/laporan',
-      })),
-    ...tickets
-      .filter((t) => t.status === 'Baru' || t.status === 'Menunggu Respon')
-      .slice(0, 2)
-      .map((t) => ({
-        id: t.id,
-        title: `Tiket ${t.ticketCode}: ${t.subject}`,
-        time: t.createdAt,
-        target: '/admin/bantuan',
-      })),
-  ];
+  const unreadAlerts = notificationsQuery.data
+    ? notificationsQuery.data.map((item) => ({
+        id: item.event_key,
+        title: item.title,
+        time: formatAdminDateTime(item.occurred_at),
+        target: item.target,
+        read: Boolean(item.read_at),
+      }))
+    : [
+        ...mergedReports
+          .filter((r) => r.status === 'Baru')
+          .map((r) => ({
+            id: r.id,
+            title: `Laporan ${r.reportCode}: ${r.targetName}`,
+            time: r.reportedAt,
+            target: '/admin/laporan',
+            read: false,
+          })),
+        ...tickets
+          .filter((t) => t.status === 'Menunggu Respon')
+          .map((t) => ({
+            id: t.id,
+            title: `Tiket ${t.ticketCode}: ${t.subject}`,
+            time: t.createdAt,
+            target: '/admin/bantuan',
+            read: false,
+          })),
+      ];
+
+  async function markAdminAlertRead(eventKey: string) {
+    try {
+      await api('/notifications/read', {
+        method: 'POST',
+        token,
+        body: { event_key: eventKey },
+      });
+      await queryClient.invalidateQueries({ queryKey: ['trade', accountID, '/notifications'] });
+    } catch {
+      // Abaikan kegagalan senyap saat menandai notifikasi tunggal.
+    }
+  }
+
+  async function markAllAdminAlertsRead() {
+    if (markingAllAlerts) return;
+    setMarkingAllAlerts(true);
+    try {
+      await api('/notifications/read-all', { method: 'POST', token });
+      await queryClient.invalidateQueries({ queryKey: ['trade', accountID, '/notifications'] });
+    } catch {
+      showNotice('Gagal menandai notifikasi sudah dibaca.', true);
+    } finally {
+      setMarkingAllAlerts(false);
+    }
+  }
 
   async function saveAdminSettings(
     nextProfile: AdminProfileSettings,
@@ -325,6 +367,9 @@ export function AdminDashboard({
       activeSection={activeSection}
       profile={profile}
       unreadAlerts={unreadAlerts}
+      onMarkAlertRead={(id) => void markAdminAlertRead(id)}
+      onMarkAllAlertsRead={() => void markAllAdminAlertsRead()}
+      markingAllAlerts={markingAllAlerts}
       token={token}
       accountID={accountID}
     >
@@ -1225,84 +1270,13 @@ export function AdminDashboard({
       )}
 
       {modal?.kind === 'report-review' && (
-        <AdminModal
-          title={`Tinjau Laporan ${modal.row.reportCode}`}
-          subtitle={`${modal.row.targetLabel} · Pelapor: ${modal.row.reporterName}`}
+        <ReportReviewModal
+          key={modal.row.id}
+          row={modal.row}
+          pending={Boolean(moderationAction.pending)}
           onClose={() => setModal(null)}
-        >
-          <dl className="admin-detail-grid">
-            <div>
-              <dt>Kategori</dt>
-              <dd>
-                <StatusPill label={modal.row.category} />
-              </dd>
-            </div>
-            <div>
-              <dt>Status Saat Ini</dt>
-              <dd>
-                <StatusPill label={modal.row.status} />
-              </dd>
-            </div>
-            <div>
-              <dt>Bukti</dt>
-              <dd>{modal.row.hasEvidence ? 'Lampiran bukti tersedia' : 'Tidak ada lampiran'}</dd>
-            </div>
-            <div>
-              <dt>Dilaporkan</dt>
-              <dd>{modal.row.reportedAt}</dd>
-            </div>
-          </dl>
-          <p style={{ fontSize: '0.82rem', color: '#2b2452', lineHeight: 1.5, margin: 0 }}>
-            <strong>Ringkasan Laporan:</strong> {modal.row.summary}
-          </p>
-          {modal.row.rejectionReason && (
-            <p style={{ fontSize: '0.82rem', color: '#a5263d', margin: 0 }}>
-              <strong>Alasan Penolakan:</strong> {modal.row.rejectionReason}
-            </p>
-          )}
-          <form onSubmit={(event) => void handleBackendReportModeration(event, modal.row)}>
-            <div className="admin-form-grid">
-              <label className="admin-field full">
-                <span>Tindakan Moderasi</span>
-                <select
-                  name="action"
-                  defaultValue="dismiss"
-                >
-                  <option value="process">Tandai Diproses</option>
-                  <option value="dismiss">Tutup / Tolak Laporan</option>
-                  <option value="suspend">Batasi Akun Terlapor</option>
-                  <option value="restore">Pulihkan Akun Terlapor</option>
-                </select>
-              </label>
-              <label className="admin-field full">
-                <span>Alasan / Catatan Tindakan</span>
-                <textarea
-                  name="note"
-                  rows={3}
-                  required
-                  minLength={3}
-                  placeholder="Tuliskan catatan tindak lanjut moderasi..."
-                />
-              </label>
-            </div>
-            <div className="admin-modal-footer">
-              <button
-                type="button"
-                className="admin-btn-soft"
-                onClick={() => setModal(null)}
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="admin-btn-primary"
-                disabled={Boolean(moderationAction.pending)}
-              >
-                {moderationAction.pending ? 'Menyimpan…' : 'Simpan Tindakan'}
-              </button>
-            </div>
-          </form>
-        </AdminModal>
+          onSubmit={(event) => handleBackendReportModeration(event, modal.row)}
+        />
       )}
 
       {modal?.kind === 'ticket-reply' && (
@@ -1392,5 +1366,205 @@ export function AdminDashboard({
         </AdminModal>
       )}
     </AdminFrame>
+  );
+}
+
+type ModerationChoice = {
+  value: 'resolve' | 'process' | 'dismiss' | 'suspend' | 'restore';
+  label: string;
+  buttonLabel: string;
+  hint: string;
+  danger?: boolean;
+};
+
+function ReportReviewModal({
+  row,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  row: UserReportRow;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+}) {
+  const isOpen = row.status === 'Baru' || row.status === 'Diproses';
+  const isSuspended = row.backendReport?.account_status === 'suspended';
+
+  const choices: ModerationChoice[] = [];
+  if (row.status === 'Baru') {
+    choices.push({
+      value: 'process',
+      label: 'Tandai Sedang Diproses',
+      buttonLabel: 'Tandai Diproses',
+      hint: 'Ubah status ke Diproses sementara laporan masih diselidiki.',
+    });
+  }
+  if (isOpen) {
+    choices.push({
+      value: 'resolve',
+      label: 'Selesaikan Laporan (Tanpa Batasi Akun)',
+      buttonLabel: 'Selesaikan Laporan',
+      hint: 'Laporan ditandai selesai ditinjau sementara akun terlapor tetap aktif penuh.',
+    });
+    choices.push({
+      value: 'dismiss',
+      label: 'Tolak Laporan',
+      buttonLabel: 'Tolak Laporan',
+      hint: 'Tutup laporan tanpa memberi sanksi ke akun terlapor.',
+    });
+  }
+  if (isOpen && !isSuspended) {
+    choices.push({
+      value: 'suspend',
+      label: 'Batasi Akun Terlapor',
+      buttonLabel: 'Batasi Akun',
+      hint: 'Sembunyikan profil dari direktori publik & tangguhkan kemitraan baru; user tetap dapat masuk dashboard.',
+      danger: true,
+    });
+  }
+  if (isSuspended) {
+    choices.push({
+      value: 'restore',
+      label: 'Pulihkan Akun Terlapor',
+      buttonLabel: 'Pulihkan Akun',
+      hint: 'Cabut pembatasan dan aktifkan kembali akun terlapor.',
+    });
+  }
+
+  const [selectedAction, setSelectedAction] = useState<ModerationChoice['value']>(
+    choices[0]?.value ?? 'dismiss',
+  );
+  const activeChoice = choices.find((c) => c.value === selectedAction) ?? choices[0];
+
+  return (
+    <AdminModal
+      title={`Tinjau Laporan ${row.reportCode}`}
+      subtitle={`${row.targetLabel} · Pelapor: ${row.reporterName}`}
+      onClose={onClose}
+    >
+      <dl className="admin-detail-grid">
+        <div>
+          <dt>Kategori</dt>
+          <dd>
+            <StatusPill label={row.category} />
+          </dd>
+        </div>
+        <div>
+          <dt>Status Laporan</dt>
+          <dd>
+            <StatusPill label={row.status} />
+          </dd>
+        </div>
+        <div>
+          <dt>Status Akun Terlapor</dt>
+          <dd>
+            <StatusPill label={isSuspended ? 'Ditangguhkan' : 'Aktif'} />
+          </dd>
+        </div>
+        <div>
+          <dt>Bukti &amp; Waktu</dt>
+          <dd>
+            {row.hasEvidence ? 'Ada lampiran' : 'Tanpa lampiran'} · {row.reportedAt}
+          </dd>
+        </div>
+      </dl>
+
+      <p style={{ fontSize: '0.82rem', color: '#2b2452', lineHeight: 1.5, margin: 0 }}>
+        <strong>Ringkasan Laporan:</strong> {row.summary}
+      </p>
+      {row.rejectionReason && (
+        <p style={{ fontSize: '0.82rem', color: '#a5263d', margin: 0 }}>
+          <strong>Alasan Penolakan:</strong> {row.rejectionReason}
+        </p>
+      )}
+
+      {choices.length === 0 ? (
+        <>
+          <div className="admin-report-closed">
+            Laporan ini sudah selesai ditinjau dan akun terlapor saat ini berstatus aktif. Tidak
+            ada tindakan moderasi lanjutan yang diperlukan.
+          </div>
+          <div className="admin-modal-footer">
+            <button
+              type="button"
+              className="admin-btn-primary"
+              onClick={onClose}
+            >
+              Tutup
+            </button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={(event) => void onSubmit(event)}>
+          <div className="admin-form-grid">
+            <div className="admin-field full">
+              <span>Pilih Tindakan</span>
+              <div
+                className="admin-action-options"
+                role="radiogroup"
+                aria-label="Pilih tindakan moderasi"
+              >
+                {choices.map((choice) => {
+                  const selected = choice.value === activeChoice?.value;
+                  return (
+                    <label
+                      key={choice.value}
+                      className={[
+                        'admin-action-card',
+                        selected ? 'selected' : '',
+                        choice.danger ? 'danger' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    >
+                      <input
+                        type="radio"
+                        name="action"
+                        value={choice.value}
+                        checked={selected}
+                        disabled={pending}
+                        onChange={() => setSelectedAction(choice.value)}
+                      />
+                      <div>
+                        <strong>{choice.label}</strong>
+                        <small>{choice.hint}</small>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <label className="admin-field full">
+              <span>Alasan / Catatan Tindakan</span>
+              <textarea
+                name="note"
+                rows={3}
+                required
+                minLength={3}
+                placeholder="Tuliskan catatan tindak lanjut moderasi..."
+              />
+            </label>
+          </div>
+          <div className="admin-modal-footer">
+            <button
+              type="button"
+              className="admin-btn-soft"
+              disabled={pending}
+              onClick={onClose}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className={activeChoice?.danger ? 'admin-btn-danger' : 'admin-btn-primary'}
+              disabled={pending}
+            >
+              {pending ? 'Menyimpan…' : (activeChoice?.buttonLabel ?? 'Simpan Tindakan')}
+            </button>
+          </div>
+        </form>
+      )}
+    </AdminModal>
   );
 }

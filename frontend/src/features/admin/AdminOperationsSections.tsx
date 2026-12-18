@@ -335,7 +335,7 @@ export function AdminTicketsSection({
   const [page, setPage] = useState(1);
 
   const waitingCount = useMemo(
-    () => rows.filter((r) => r.status === 'Baru' || r.status === 'Menunggu Respon').length,
+    () => rows.filter((r) => r.status === 'Menunggu Respon').length,
     [rows],
   );
   const inProgressCount = useMemo(() => rows.filter((r) => r.status === 'Diproses').length, [rows]);
@@ -423,9 +423,8 @@ export function AdminTicketsSection({
             }}
           >
             <option value="all">Semua Status</option>
-            <option value="Baru">Baru</option>
-            <option value="Diproses">Diproses</option>
             <option value="Menunggu Respon">Menunggu Respon</option>
+            <option value="Diproses">Diproses</option>
             <option value="Selesai">Selesai</option>
           </select>
           <select
@@ -523,7 +522,7 @@ export function AdminTicketsSection({
                     <td className="admin-date-cell">{row.createdAt}</td>
                     <td className="admin-date-cell">{row.lastRepliedAt}</td>
                     <td>
-                      {row.status === 'Baru' || row.status === 'Menunggu Respon' ? (
+                      {row.status === 'Menunggu Respon' ? (
                         <button
                           type="button"
                           className="admin-btn-xs-primary"

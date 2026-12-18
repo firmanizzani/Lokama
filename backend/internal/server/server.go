@@ -220,7 +220,7 @@ func (a api) authorize(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if session.Status != "active" {
+	if session.Status != "active" && session.Status != "suspended" {
 		return fail(c, 403, "FORBIDDEN", "Akun ini sedang dibatasi.")
 	}
 	c.Locals("account", session)
@@ -333,6 +333,9 @@ func (a api) publish(c fiber.Ctx) error {
 	session := c.Locals("account").(account)
 	if session.Role != "business_manager" {
 		return fail(c, 403, "FORBIDDEN", "Akses khusus pengelola UMKM.")
+	}
+	if session.Status != "active" {
+		return fail(c, 403, "FORBIDDEN", "Akun sedang dalam pembatasan sementara oleh admin.")
 	}
 	var input struct {
 		Version int64 `json:"expected_version"`

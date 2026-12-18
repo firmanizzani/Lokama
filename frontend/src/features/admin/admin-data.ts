@@ -127,7 +127,7 @@ export type SupportTicketRow = {
   userName: string;
   subject: string;
   category: 'Akun & Profil' | 'Verifikasi' | 'Fitur & Layanan' | 'Peluang Ekspansi';
-  status: 'Baru' | 'Diproses' | 'Menunggu Respon' | 'Selesai';
+  status: 'Menunggu Respon' | 'Diproses' | 'Selesai';
   createdAt: string;
   lastRepliedAt: string;
   message: string;
@@ -438,7 +438,7 @@ export function mapBackendPartnershipToRow(item: BackendAdminPartnership): Partn
         ? 'Keluhan Pelaporan'
         : flagType === 'review'
           ? 'Perlu Tinjauan'
-          : 'â€“',
+          : '—',
     updatedAt: formatAdminDate(item.updated_at),
     note: item.admin_flag_note || undefined,
   };
@@ -505,7 +505,7 @@ export type BackendAdminSettings = {
 };
 
 export function formatAdminDateTime(iso?: string | null): string {
-  if (!iso) return 'â€“';
+  if (!iso) return '—';
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return 'Baru saja';
   return dt.toLocaleString('id-ID', {
@@ -518,7 +518,7 @@ export function formatAdminDateTime(iso?: string | null): string {
 
 export function mapBackendTicketToRow(item: BackendAdminTicket): SupportTicketRow {
   const statusMap: Record<string, SupportTicketRow['status']> = {
-    open: 'Baru',
+    open: 'Menunggu Respon',
     in_progress: 'Diproses',
     waiting_response: 'Menunggu Respon',
     resolved: 'Selesai',
@@ -534,9 +534,9 @@ export function mapBackendTicketToRow(item: BackendAdminTicket): SupportTicketRo
     userName: item.user_name || 'Pengguna Lokama',
     subject: item.subject,
     category: validCat,
-    status: statusMap[item.status] ?? 'Baru',
+    status: statusMap[item.status] ?? 'Menunggu Respon',
     createdAt: formatAdminDateTime(item.created_at),
-    lastRepliedAt: item.last_replied_at ? formatAdminDateTime(item.last_replied_at) : 'â€“',
+    lastRepliedAt: item.last_replied_at ? formatAdminDateTime(item.last_replied_at) : '—',
     message: item.message,
     replies: (item.replies ?? []).map((reply) => ({
       sender: reply.sender,

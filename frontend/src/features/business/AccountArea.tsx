@@ -1007,6 +1007,13 @@ export function AccountArea({
         ) : undefined
       }
     >
+      {account.data.status === 'suspended' && (
+        <Notice error>
+          Akun Anda sedang dalam pembatasan sementara oleh admin: profil usaha disembunyikan dari
+          direktori publik dan pengajuan kemitraan baru ditangguhkan. Fitur operasional dan Pusat
+          Bantuan tetap dapat digunakan.
+        </Notice>
+      )}
       {section === 'stock' || section === 'expiry' || section === 'reconciliation' ? (
         <InventoryWorkspace
           token={token}

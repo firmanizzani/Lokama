@@ -1,11 +1,63 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
+
+type adminStubAuth string
+
+func (s adminStubAuth) Verify(_ context.Context, _ string) (identity, error) {
+	return identity{ID: string(s), Email: "umkm@example.com"}, nil
+}
+
+func TestSuspendedAccountRemainsSignedInWithSoftRestrictions(t *testing.T) {
+	const userID = "10000000-0000-4000-8000-000000000099"
+	role := "capital_partner"
+	a := api{
+		auth: adminStubAuth(userID),
+		accountLookup: func(_ context.Context, user identity, _ bool) (account, error) {
+			return account{identity: user, Role: role, Status: "suspended"}, nil
+		},
+	}
+	app := newAppWithAPI(a)
+
+	meReq := httptest.NewRequest(http.MethodGet, "/api/v1/me", nil)
+	meReq.Header.Set("Authorization", "Bearer dummy")
+	meRes, err := app.Test(meReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer meRes.Body.Close()
+	if meRes.StatusCode != 200 {
+		t.Fatalf("/api/v1/me status = %d, want 200", meRes.StatusCode)
+	}
+
+	role = "business_manager"
+	for _, tc := range []struct {
+		path string
+		body string
+	}{
+		{"/api/v1/businesses/me/publish", `{"expected_version":1}`},
+		{"/api/v1/opportunities", `{"seeking":"producer","title":"Peluang Test","category":"makanan","region":"Jakarta","quantity":10,"unit":"pack","schedule":"Mingguan"}`},
+	} {
+		req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Authorization", "Bearer dummy")
+		req.Header.Set("Content-Type", "application/json")
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != 403 {
+			t.Fatalf("%s status = %d, want 403", tc.path, res.StatusCode)
+		}
+	}
+}
 
 func TestAdminRoutesRequireAuth(t *testing.T) {
 	app := newApp(supabaseAuth{}, nil)

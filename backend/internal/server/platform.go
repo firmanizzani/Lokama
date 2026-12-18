@@ -65,12 +65,36 @@ const notificationEvents = `WITH actor AS (SELECT user_id FROM lokama.profiles W
   WHERE $2::boolean AND m.author_user_id<>actor.user_id
  )`
 
+const adminNotificationEvents = `WITH events AS (
+ SELECT 'report:'||r.id||':'||r.status AS event_key,
+  'Laporan #LP-'||upper(left(replace(r.id::text,'-',''),4))||': '||b.name AS title,
+  '/admin/laporan' AS target,r.created_at AS occurred_at
+ FROM lokama.moderation_reports r JOIN lokama.businesses b ON b.id=r.business_id
+ WHERE r.status IN ('open','in_progress')
+ UNION ALL
+ SELECT 'ticket:'||t.id||':'||t.status,
+  'Tiket #BP-'||(10500+t.ticket_number)||': '||t.subject,
+  '/admin/bantuan',t.created_at
+ FROM lokama.support_tickets t WHERE t.status IN ('open','waiting_response')
+)`
+
 func (a api) notifications(c fiber.Ctx) error {
 	user := c.Locals("account").(account)
-	result, err := readJSON(a.store.pool.QueryRow(c.Context(), notificationEvents+`
+	var (
+		result json.RawMessage
+		err    error
+	)
+	if user.Role == "admin" {
+		result, err = readJSON(a.store.pool.QueryRow(c.Context(), adminNotificationEvents+`
+ SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
+  SELECT e.*,r.read_at FROM events e LEFT JOIN lokama.notification_reads r ON r.event_key=e.event_key AND r.user_id=$1::uuid
+  ORDER BY e.occurred_at DESC,e.event_key LIMIT 100) x`, user.ID))
+	} else {
+		result, err = readJSON(a.store.pool.QueryRow(c.Context(), notificationEvents+`
  SELECT COALESCE(jsonb_agg(to_jsonb(x)),'[]'::jsonb) FROM (
   SELECT e.*,r.read_at FROM events e LEFT JOIN lokama.notification_reads r ON r.event_key=e.event_key AND r.user_id=$1::uuid
   ORDER BY e.occurred_at DESC,e.event_key LIMIT 100) x`, user.ID, a.sandboxEnabled))
+	}
 	if err != nil {
 		return tradeError(c, err)
 	}
@@ -85,8 +109,14 @@ func (a api) markNotification(c fiber.Ctx) error {
 	if !decodeJSON(c, &in) || !validLength(in.Key, 1, 130) {
 		return fail(c, 422, "VALIDATION_FAILED", "Notifikasi tidak valid.")
 	}
-	_, err := a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
+	var err error
+	if user.Role == "admin" {
+		_, err = a.store.pool.Exec(c.Context(), adminNotificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
+  SELECT $1::uuid,event_key FROM events WHERE event_key=$2 ON CONFLICT DO NOTHING`, user.ID, in.Key)
+	} else {
+		_, err = a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
   SELECT $1::uuid,event_key FROM events WHERE event_key=$3 ON CONFLICT DO NOTHING`, user.ID, a.sandboxEnabled, in.Key)
+	}
 	if err != nil {
 		return tradeError(c, err)
 	}
@@ -95,8 +125,14 @@ func (a api) markNotification(c fiber.Ctx) error {
 
 func (a api) markAllNotifications(c fiber.Ctx) error {
 	user := c.Locals("account").(account)
-	_, err := a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
+	var err error
+	if user.Role == "admin" {
+		_, err = a.store.pool.Exec(c.Context(), adminNotificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
+  SELECT $1::uuid,event_key FROM events ON CONFLICT DO NOTHING`, user.ID)
+	} else {
+		_, err = a.store.pool.Exec(c.Context(), notificationEvents+` INSERT INTO lokama.notification_reads(user_id,event_key)
   SELECT $1::uuid,event_key FROM events ON CONFLICT DO NOTHING`, user.ID, a.sandboxEnabled)
+	}
 	if err != nil {
 		return tradeError(c, err)
 	}
@@ -179,7 +215,7 @@ func (a api) moderate(c fiber.Ctx) error {
 		Note   string `json:"note"`
 	}
 	if !uuidPattern.MatchString(id) || !decodeJSON(c, &in) ||
-		(in.Action != "suspend" && in.Action != "restore" && in.Action != "dismiss" && in.Action != "process") ||
+		(in.Action != "suspend" && in.Action != "restore" && in.Action != "dismiss" && in.Action != "process" && in.Action != "resolve") ||
 		!validLength(strings.TrimSpace(in.Note), 3, 700) {
 		return fail(c, 422, "VALIDATION_FAILED", "Pilih tindakan dan isi alasan moderasi.")
 	}
@@ -228,8 +264,8 @@ func (a api) moderate(c fiber.Ctx) error {
 		if err := recordAdminLog(ctx, tx, actor.UserID, "Menindaklanjuti laporan pengguna", "Laporan Pengguna", reportCode, note, "menindaklanjuti laporan "+reportCode+" untuk", businessName); err != nil {
 			return nil, err
 		}
-		if in.Action == "process" {
-			return json.Marshal(fiber.Map{"id": id, "action": "process", "status": state, "note": note})
+		if in.Action == "process" || in.Action == "resolve" {
+			return json.Marshal(fiber.Map{"id": id, "action": in.Action, "status": state, "note": note})
 		}
 		return readJSON(tx.QueryRow(ctx, `INSERT INTO lokama.moderation_actions AS v(report_id,actor_user_id,action,note)
    VALUES($1::uuid,$2::uuid,$3,$4) RETURNING to_jsonb(v)-'actor_user_id'`, id, actor.UserID, in.Action, note))
