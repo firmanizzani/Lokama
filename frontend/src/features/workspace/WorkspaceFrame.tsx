@@ -29,7 +29,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Notice } from '../../shared/components/Notice';
 import { supabase, useAccount, useSession } from '../auth/session';
 
@@ -190,6 +190,7 @@ function NotificationBellLink({
   isSidebar?: boolean;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const notifications = useQuery({
     ...privateQueryOptions<NotificationSummary[]>('/notifications', token, accountID),
     enabled: Boolean(token && accountID),
@@ -197,13 +198,33 @@ function NotificationBellLink({
     refetchIntervalInBackground: false,
   });
   const unread = notifications.data?.filter((item) => !item.read_at).length ?? 0;
+  const active = location.pathname === '/app/notifikasi';
   return (
     <Link
       className={isSidebar ? 'workspace-nav-entry' : 'icon-button workspace-bell'}
       to="/app/notifikasi"
-      title="Notifikasi"
-      aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
-      aria-current={location.pathname === '/app/notifikasi' ? 'page' : undefined}
+      title={active && !isSidebar ? 'Tutup notifikasi' : 'Notifikasi'}
+      aria-label={
+        active && !isSidebar
+          ? 'Tutup notifikasi'
+          : unread
+            ? `Notifikasi, ${unread} belum dibaca`
+            : 'Notifikasi'
+      }
+      aria-current={active ? 'page' : undefined}
+      onClick={(event) => {
+        if (!active || isSidebar) return;
+        event.preventDefault();
+        const canGoBack =
+          typeof window.history.state?.idx === 'number'
+            ? window.history.state.idx > 0
+            : window.history.length > 1;
+        if (canGoBack) {
+          navigate(-1);
+        } else {
+          navigate('/app', { replace: true });
+        }
+      }}
     >
       <Bell
         size={isSidebar ? 17 : 19}
