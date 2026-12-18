@@ -1833,11 +1833,20 @@ button:disabled {
 }
 .products-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
+.products-layout > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .products-layout.has-editor {
   grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
+}
+.products-layout .editor :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
 }
 .product-pagination:not(:empty) {
   margin-top: 10px;
@@ -1857,7 +1866,7 @@ button:disabled {
 }
 @media (max-width: 1080px) {
   .products-layout.has-editor {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .products-layout.has-editor > .editor {
     grid-row: 1;
