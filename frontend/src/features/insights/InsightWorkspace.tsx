@@ -1862,6 +1862,26 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
       if (reply.conversation_id) {
         setConversationID(reply.conversation_id);
       }
+      if (
+        options.selection?.kind === 'sale_method' &&
+        reply.kind === 'sale_draft' &&
+        reply.sale_draft?.status === 'pending'
+      ) {
+        const sale = reply.sale_draft;
+        const ok = await submitSaleToPos(sale, sale.method);
+        if (ok) {
+          reply = {
+            ...reply,
+            kind: 'saved',
+            message: `Penjualan sebesar ${money.format(sale.total_amount)} berhasil dicatat ke Kasir.`,
+            sale_draft: {
+              ...sale,
+              cash_received: sale.method === 'cash' ? sale.total_amount : undefined,
+              status: 'saved',
+            },
+          };
+        }
+      }
       void queryClient.invalidateQueries({
         queryKey: ['trade', accountID, '/ai/conversations/current'],
       });
@@ -2015,11 +2035,9 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
     );
   }
 
-  async function confirmSaleDraft(entryID: string, sale: AssistantSaleDraft) {
-    if (draftBusy || busy || action.pending) return;
-    const method = saleEdits[entryID] ?? sale.method;
+  function submitSaleToPos(sale: AssistantSaleDraft, method: 'cash' | 'qris' | 'transfer') {
     const cashReceived = method === 'cash' ? sale.total_amount : null;
-    const ok = await action.send(
+    return action.send(
       '/sales',
       {
         items: sale.items.map((item) => ({
@@ -2034,13 +2052,20 @@ export function Assistant({ token, accountID, inPanel = false }: Props & { inPan
       },
       '',
     );
+  }
+
+  async function confirmSaleDraft(entryID: string, sale: AssistantSaleDraft) {
+    if (draftBusy || busy || action.pending) return;
+    const method = saleEdits[entryID] ?? sale.method;
+    const cashReceived = method === 'cash' ? sale.total_amount : undefined;
+    const ok = await submitSaleToPos(sale, method);
     if (ok) {
       updateSaleDraftInEntries(
         entryID,
         (current) => ({
           ...current,
           method,
-          cash_received: cashReceived ?? undefined,
+          cash_received: cashReceived,
           status: 'saved',
         }),
         true,
