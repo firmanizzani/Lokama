@@ -5106,6 +5106,26 @@ button:disabled {
   overscroll-behavior: contain;
   padding: 14px 16px;
 }
+.chat-date-divider {
+  position: sticky;
+  top: 4px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 10px;
+  pointer-events: none;
+}
+.chat-date-divider span {
+  padding: 3px 11px;
+  border: 1px solid #e3daf6;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(4px);
+  color: #5b4c80;
+  font-size: 0.71rem;
+  font-weight: 720;
+  box-shadow: 0 2px 6px rgba(36, 22, 82, 0.06);
+}
 .chat-message {
   width: fit-content;
   max-width: min(82%, 550px);

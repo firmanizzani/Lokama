@@ -642,7 +642,7 @@ export function InvestorDashboard({
   const sectionName = room ? 'diskusi' : section;
   const latest = useQuery({
     queryKey: ['discovery', 'expansion'],
-    enabled: !sectionName,
+    enabled: !sectionName || sectionName === 'peluang',
     queryFn: ({ signal }) =>
       api<WatchedPlan[]>('/expansion/plans', { signal }).then((response) => response.data),
   });
@@ -773,6 +773,14 @@ export function InvestorDashboard({
   ];
   function remove(id: string) {
     const next = watched.filter((item) => item.id !== id);
+    if (saveWatchlist(accountID, next)) {
+      setWatched(next);
+      setError('');
+    } else setError('Daftar pantauan tidak dapat diperbarui.');
+  }
+  function toggleWatch(plan: WatchedPlan) {
+    const exists = watched.some((item) => item.id === plan.id);
+    const next = exists ? watched.filter((item) => item.id !== plan.id) : [...watched, plan];
     if (saveWatchlist(accountID, next)) {
       setWatched(next);
       setError('');
@@ -1137,7 +1145,7 @@ export function InvestorDashboard({
                       action={
                         <Link
                           className="investor-link"
-                          to="/ekspansi"
+                          to="/mitra-modal/peluang"
                         >
                           Lihat semua
                           <ArrowRight
@@ -1188,6 +1196,96 @@ export function InvestorDashboard({
                     </Panel>
                   </div>
                 )}
+                {sectionName === 'peluang' && (() => {
+                  const catalog = (latest.data ?? []).filter((plan) =>
+                    matches(plan.title, plan.business_name, plan.city),
+                  );
+                  return (
+                    <>
+                      <div className="investor-watch-toolbar">
+                        <span className="investor-watch-count">
+                          Semua ({catalog.length})
+                        </span>
+                      </div>
+                      <BrowseStatus
+                        loading={latest.isPending}
+                        error={latest.error}
+                        empty={catalog.length === 0}
+                        retry={() => void latest.refetch()}
+                      >
+                        <div className="investor-watch-grid">
+                          {catalog.map((plan) => {
+                            const isWatched = watched.some((item) => item.id === plan.id);
+                            const existingDiscussion = all.find((d) => d.plan_id === plan.id);
+                            return (
+                              <article
+                                className="investor-watch-card"
+                                key={plan.id}
+                              >
+                                <div className="investor-watch-cover">
+                                  <ShopPhoto
+                                    name={plan.business_name}
+                                    image={plan.image_id}
+                                  />
+                                </div>
+                                <div className="investor-watch-body">
+                                  <p className="investor-watch-biz">
+                                    {plan.business_name} ·{' '}
+                                    <span className="investor-watch-city">
+                                      <MapPin
+                                        size={12}
+                                        aria-hidden="true"
+                                      />
+                                      {plan.city}
+                                    </span>
+                                  </p>
+                                  <h2>
+                                    <Link to={'/ekspansi/' + plan.id}>{plan.title}</Link>
+                                  </h2>
+                                  <p className="investor-watch-fund">
+                                    Kebutuhan modal <strong>{money.format(plan.funding_need)}</strong>
+                                  </p>
+                                </div>
+                                <div className="investor-watch-actions">
+                                  <Link
+                                    className="investor-link"
+                                    to={
+                                      existingDiscussion
+                                        ? discussionPath(existingDiscussion.id)
+                                        : '/ekspansi/' + plan.id
+                                    }
+                                  >
+                                    {existingDiscussion ? 'Buka diskusi' : 'Lihat rencana'}
+                                    <ArrowRight
+                                      size={14}
+                                      aria-hidden="true"
+                                    />
+                                  </Link>
+                                  <button
+                                    className="investor-icon"
+                                    type="button"
+                                    aria-label={
+                                      isWatched
+                                        ? 'Hapus ' + plan.title + ' dari pantauan'
+                                        : 'Simpan ' + plan.title + ' ke pantauan'
+                                    }
+                                    title={isWatched ? 'Hapus dari pantauan' : 'Simpan ke pantauan'}
+                                    onClick={() => toggleWatch(plan)}
+                                  >
+                                    <Bookmark
+                                      size={17}
+                                      fill={isWatched ? 'currentColor' : 'none'}
+                                    />
+                                  </button>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </BrowseStatus>
+                    </>
+                  );
+                })()}
                 {sectionName === 'pantauan' && (
                   <>
                     <div className="investor-watch-toolbar">

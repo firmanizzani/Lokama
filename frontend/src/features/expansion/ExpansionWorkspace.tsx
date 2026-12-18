@@ -3,7 +3,7 @@ export { ExpansionPublic } from './ExpansionPublic';
 import { InvestorRouteState } from './InvestorRouteState';
 import { WorkspaceFrame } from '../workspace/WorkspaceFrame';
 import { WorkspacePageHeading } from '../workspace/WorkspacePageHeading';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, Fragment, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../../shared/lib/api';
+import { chatDateKey, chatDateLabel } from '../../shared/lib/chat-date';
 import { AddedDate } from '../../shared/components/AddedDate';
 import { BusinessPhoto } from '../../shared/components/BusinessPhoto';
 import { categoryLabel } from '../../shared/lib/categories';
@@ -429,6 +430,7 @@ export function CapitalArea() {
   if (
     section &&
     ![
+      'peluang',
       'pantauan',
       'minat',
       'laporan',
@@ -657,7 +659,7 @@ export function DiscussionRoom({
                   tabIndex={investor ? 0 : undefined}
                   aria-label={investor ? 'Riwayat pesan' : undefined}
                 >
-                  {data.messages.map((m) => {
+                  {data.messages.map((m, index) => {
                     const createdAt = new Date(m.created_at);
                     const compactTime = createdAt.toLocaleTimeString('id-ID', {
                       hour: '2-digit',
@@ -665,18 +667,30 @@ export function DiscussionRoom({
                     });
                     const fullTime = createdAt.toLocaleString('id-ID');
                     const showAuthor = !inbox && !investor;
+                    const dayKey = chatDateKey(m.created_at);
+                    const prevDayKey =
+                      index > 0 ? chatDateKey(data.messages[index - 1].created_at) : '';
+                    const showDateDivider = Boolean(dayKey && dayKey !== prevDayKey);
                     return (
-                      <article
-                        className={
-                          inbox
-                            ? m.is_mine
-                              ? 'chat-message mine'
-                              : 'chat-message'
-                            : 'trade-comment'
-                        }
-                        data-mine={m.is_mine}
-                        key={m.id}
-                      >
+                      <Fragment key={m.id}>
+                        {showDateDivider && (
+                          <div
+                            className="chat-date-divider"
+                            role="separator"
+                          >
+                            <span>{chatDateLabel(m.created_at)}</span>
+                          </div>
+                        )}
+                        <article
+                          className={
+                            inbox
+                              ? m.is_mine
+                                ? 'chat-message mine'
+                                : 'chat-message'
+                              : 'trade-comment'
+                          }
+                          data-mine={m.is_mine}
+                        >
                         {showAuthor && (
                           <b>
                             {m.is_mine
@@ -702,8 +716,9 @@ export function DiscussionRoom({
                           <small title={fullTime}>{compactTime}</small>
                         )}
                       </article>
-                    );
-                  })}
+                    </Fragment>
+                  );
+                })}
                 </div>
                 {data.status === 'open' &&
                   (investor || inbox ? (

@@ -15,6 +15,8 @@ import {
   MessageSquare,
   Search,
   Settings,
+  Store,
+  TrendingUp,
   UserRound,
   X,
 } from 'lucide-react';
@@ -39,6 +41,7 @@ const base = '/mitra-modal';
 const mobile = () => window.matchMedia('(max-width: 760px)').matches;
 export const investorNavigation = [
   ['', 'Dashboard', LayoutDashboard],
+  ['/peluang', 'Peluang Usaha', TrendingUp],
   ['/pantauan', 'Daftar Pantauan', Bookmark],
   ['/minat', 'Minat Kemitraan', Handshake],
   ['/laporan', 'Akses Laporan', FileText],
@@ -49,6 +52,7 @@ export const investorNavigation = [
 ] as const;
 const searchPlaceholders: Record<string, string> = {
   '': 'Cari peluang, UMKM, atau diskusi…',
+  peluang: 'Cari peluang usaha, UMKM, atau kota…',
   pantauan: 'Cari UMKM, rencana, atau kota di pantauan…',
   minat: 'Cari UMKM atau rencana yang diminati…',
   laporan: 'Cari UMKM atau tujuan akses laporan…',
@@ -57,6 +61,7 @@ const searchPlaceholders: Record<string, string> = {
 };
 const descriptions: Record<string, string> = {
   '': 'Pantau peluang, kelola penjajakan, dan ikuti perkembangan UMKM.',
+  peluang: 'Jelajahi peluang ekspansi UMKM yang sedang dibuka dalam mode simulasi.',
   pantauan: 'Kumpulan rencana ekspansi UMKM yang Anda simpan untuk dipantau.',
   minat: 'Kelola minat kemitraan dan perkembangan penjajakan dengan UMKM.',
   laporan: 'Lihat permintaan dan akses laporan yang dibagikan oleh UMKM.',
@@ -123,9 +128,9 @@ export function InvestorFrame({
         ? 'Ruang Diskusi'
         : (investorNavigation.find(([path]) => path === '/' + sectionName)?.[1] ?? 'Dashboard');
   const groups = [
-    { title: 'Utama', items: investorNavigation.slice(0, 2) },
-    { title: 'Penjajakan', items: investorNavigation.slice(2, 6) },
-    { title: 'Akun', items: investorNavigation.slice(6) },
+    { title: 'Utama', items: investorNavigation.slice(0, 3) },
+    { title: 'Penjajakan', items: investorNavigation.slice(3, 7) },
+    { title: 'Akun', items: investorNavigation.slice(7) },
   ];
   return (
     <section
@@ -294,6 +299,10 @@ export function InvestorFrame({
               <Link to={base + '/pengaturan'}>
                 <Settings size={16} />
                 Pengaturan akun
+              </Link>
+              <Link to="/umkm">
+                <Store size={16} />
+                Direktori UMKM
               </Link>
               <button
                 type="button"

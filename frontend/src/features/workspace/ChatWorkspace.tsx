@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowUpRight, CalendarDays, MessageCircle, Search, Send, X } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CatalogImage } from '../../shared/components/Media';
 import { Notice } from '../../shared/components/Notice';
 import { LoadingRows } from '../../shared/components/DashboardSkeleton';
 import { privateQueryOptions } from '../../shared/hooks/usePrivate';
 import { ApiError, api } from '../../shared/lib/api';
+import { chatDateKey, chatDateLabel } from '../../shared/lib/chat-date';
 import { WorkspacePageHeading } from './WorkspacePageHeading';
 
 type ChatSession = { token: string; accountID: string };
@@ -213,20 +214,32 @@ function PartnerConversation({ partner, token, accountID }: ChatSession & { part
             {loadingOlder ? 'Memuat…' : 'Pesan sebelumnya'}
           </button>
         )}
-        {loadedMessages.map((message) => (
-          <div
-            className={message.is_mine ? 'chat-message mine' : 'chat-message'}
-            key={message.id}
-          >
-            <p>{message.body}</p>
-            <time
-              dateTime={message.created_at}
-              title={date.format(new Date(message.created_at))}
-            >
-              {time.format(new Date(message.created_at))}
-            </time>
-          </div>
-        ))}
+        {loadedMessages.map((message, index) => {
+          const dayKey = chatDateKey(message.created_at);
+          const prevDayKey = index > 0 ? chatDateKey(loadedMessages[index - 1].created_at) : '';
+          const showDateDivider = Boolean(dayKey && dayKey !== prevDayKey);
+          return (
+            <Fragment key={message.id}>
+              {showDateDivider && (
+                <div
+                  className="chat-date-divider"
+                  role="separator"
+                >
+                  <span>{chatDateLabel(message.created_at)}</span>
+                </div>
+              )}
+              <div className={message.is_mine ? 'chat-message mine' : 'chat-message'}>
+                <p>{message.body}</p>
+                <time
+                  dateTime={message.created_at}
+                  title={date.format(new Date(message.created_at))}
+                >
+                  {time.format(new Date(message.created_at))}
+                </time>
+              </div>
+            </Fragment>
+          );
+        })}
       </div>
       {error && <Notice error>{error}</Notice>}
       {thread.data?.can_send ? (
